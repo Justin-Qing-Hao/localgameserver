@@ -20,6 +20,7 @@ package controllers.battle
    import org.puremvc.as3.interfaces.INotification;
    import org.puremvc.as3.patterns.command.SimpleCommand;
    
+   import models.vo.RequestVO;
    public class AgainFightCmd extends SimpleCommand
    {
       
@@ -51,6 +52,10 @@ package controllers.battle
          var _loc5_:CreateTeamProxy = null;
          "CMD_AGAIN_FIGHT";
          lev = ItemVoManager.getIns().getLevelConfigVo(int(param1.getBody()));
+         if(lev.difficult == 1 && lev.id % 10 != 0 && lev.id >= 30010 && lev.id < 30900)
+         {
+            lev = ItemVoManager.getIns().getLevelConfigVo(int(lev.id / 10) * 10);
+         }
          YB = int(lev.consume_count);
          type = param1.getType();
          if(lev.difficult == 2 || lev.difficult == 4 || lev.difficult == 41)
@@ -134,7 +139,7 @@ package controllers.battle
          }
          if(type == "fromBattleRePlay" || type == "fromSetReplay")
          {
-            if(param1.code == 500)
+            if(param1.code != 200)
             {
                setTimeout(toExitbattle,2000);
             }
@@ -150,7 +155,7 @@ package controllers.battle
          }
          else if(type == "fromGMRePlay")
          {
-            if(param1.code != 500)
+            if(param1.code == 200)
             {
                _loc3_ = UserModelManager.getIns().getCurretPlayerInfo().pMode;
                _loc2_ = false;
@@ -194,11 +199,38 @@ package controllers.battle
          CommandModelManager.resume();
       }
       
+      private function onElitePaid(reply:Object) : void
+      {
+         if(reply.code != 200)
+         {
+            if(type == "fromSetReplay") CommandModelManager.resume();
+            return;
+         }
+         UserModelManager.getIns().getCurretPlayerInfo().pointTicket = reply.ticket;
+         LevelModelManager.getIns().getRecordById(lev.id).dailyCount = reply.dungeon.dailyCount;
+         facade.sendNotification("UPDATE_ITEM",reply.dungeon);
+         if(type == "fromBattleRePlay" || type == "fromSetReplay")
+         {
+            facade.sendNotification("CMD_EXIT_BATTLE_TO_OTHER_BATTLE_SERVER",new GateWayParam(4,lev.id,null,false));
+         }
+         else
+         {
+            CommandModelManager.goToBattle(lev.id,UserModelManager.getIns().getCurretPlayerInfo().pMode,false,1,null);
+         }
+         facade.sendNotification("CLOSE_MODULE");
+      }
+
       private function onWarnBar(param1:MoonEvent) : void
       {
          var _loc2_:GateWayParam = null;
          var _loc3_:WarnBar = param1.currentTarget as WarnBar;
          _loc3_.newRemoveEventListener("sure",onWarnBar);
+         if(lev.difficult == 1)
+         {
+            var request:RequestVO = new RequestVO("scene.copyHandler.copyBuyCount",{"dungeonId":lev.id},null,onElitePaid);
+            facade.sendNotification("cmdRequestServer",request);
+            return;
+         }
          if(type == "fromBattleRePlay" || type == "fromSetReplay")
          {
             if(lev.difficult == 2 || lev.difficult == 1)

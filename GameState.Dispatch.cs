@@ -87,6 +87,10 @@ internal sealed partial class GameState
 				["msg"] = (reason ?? string.Empty)
 			};
 		}
+		case "scene.copyHandler.copyBuyCount":
+			return BuyStageRuns(P_1, false);
+		case "scene.copyHandler.buyDungeonTreasureCnt":
+			return BuyStageRuns(P_1, true);
 		case "scene.copyHandler.getCard":
 			return StageCard(false);
 		case "scene.copyHandler.turnCard":

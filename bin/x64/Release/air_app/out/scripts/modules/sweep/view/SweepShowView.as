@@ -117,9 +117,7 @@ class Item extends BasicView
                            _loc7_ += "\n宠物经验:" + _loc8_.count + "  ";
                         }
                   }
-                  _loc10_ = TextManager.createTextMultiline(1,30,300,100,18,0);
-                  this.addChild(_loc10_);
-                  _loc10_.text = _loc7_;
+
                }
             }
             else if(ItemType.isSeven(_loc8_.type))
@@ -135,6 +133,12 @@ class Item extends BasicView
             }
             _loc11_++;
          }
+      }
+      if(_loc7_.length > 0)
+      {
+         _loc10_ = TextManager.createTextMultiline(1,30,248,48,16,0);
+         _loc10_.text = _loc7_;
+         this.addChild(_loc10_);
       }
       addPropBodyEvent(propMessage);
       _loc11_ = int(propMessage.array.length);

@@ -88,6 +88,35 @@ internal sealed partial class GameState
         };
     }
 
+    private JsonObject BuyStageRuns(JsonObject request, bool shared)
+    {
+        int id = ReadInt(request,"id",ReadInt(request,"dungeonId",0));
+        int count = request["num"] == null ? 1 : ReadInt(request,"num",0);
+        int mid = shared ? 40010 : StageParent(id);
+        if (info["p1"] == null || (shared ? id != 1400200 : !Elite(mid)) ||
+            count < 1 || count > (shared ? 99 : 1))
+            return Error(400,"关卡或购买数量无效");
+        RefreshStageDay();
+        var record = StageRecord(mid);
+        if (!shared && (record == null || StageUsed(mid)<2))
+            return Error(400,"该关卡仍有可用次数");
+        int unit = shared ? ReadInt(FeatureRow("DungeonTreasureShare",id),"purchaseTicket",0)
+                          : ReadInt(FeatureRow("Dungeon",mid),"consume_count",0);
+        int price = checked(unit * count);
+        int balance = GetMoney("ticket");
+        if (price <= 0 || balance < price) return Error(400,"点券不足或购买价格无效");
+        // The client displays max minus dailyCount. Negative usage represents prepaid runs.
+        if (shared) info["nightmareUsed"] = checked(StageUsed(mid)-count);
+        else record["dailyCount"] = StageUsed(mid)-count;
+        SetMoney("ticket",balance-price);
+        Save();
+        var reply = new JsonObject { ["code"]=200, ["ticket"]=balance-price,
+            ["consume"]=new JsonArray(new JsonObject { ["type"]="coin",["subType"]="ticket",["count"]=price }) };
+        if (shared) StageCounters(reply);
+        else reply["dungeon"] = record.DeepClone();
+        return reply;
+    }
+
     private JsonObject StageRequest(string route, JsonObject payload)
     {
         int mid=StageParent(ReadInt(payload,"mid",0));
@@ -125,8 +154,20 @@ internal sealed partial class GameState
             if(dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next());
         if(drops.Count==0) return Error(400,"未生成奖励，未扣除能量");
         var give=new JsonArray();
-        foreach(JsonObject drop in drops)
+        foreach(var group in drops.OfType<JsonObject>().GroupBy(x => (Type:x["type"].ToString(), Id:x["subType"].ToString())))
         {
+            if (group.Key.Type is not ("coin" or "item"))
+            {
+                foreach (var individual in group)
+                {
+                    var obj = ApplyDropGive(individual);
+                    obj["id"] ??= ReadInt(obj,"subType",0);
+                    give.Add(obj);
+                }
+                continue;
+            }
+            var drop = group.First().DeepClone().AsObject();
+            drop["count"] = group.Sum(x => ReadInt(x,"count",1));
             var reward=ApplyDropGive(drop);
             if (reward["type"]?.ToString()!="coin") reward["id"] ??= ReadInt(reward,"subType",0);
             give.Add(reward);
