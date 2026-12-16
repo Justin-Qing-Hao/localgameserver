@@ -3,7 +3,6 @@ package localfix
    import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
    import flash.display.SimpleButton;
-   import flash.filters.ColorMatrixFilter;
    import flash.utils.Dictionary;
    import flash.utils.getDefinitionByName;
    
@@ -106,7 +105,7 @@ package localfix
          {
             return true;
          }
-         if(name == "dailyFight" || name == "starBox" || READY[name] === true)
+         if(name == "dailyFight" || READY[name] === true)
          {
             return true;
          }
@@ -167,7 +166,7 @@ package localfix
       {
          var i:int = 0;
          var child:SimpleButton = null;
-         var initial:Boolean = false;
+         var active:Boolean = false;
          if(!panel || !isLocal())
          {
             return;
@@ -176,7 +175,6 @@ package localfix
          var buttons:Array = panels[panel] as Array;
          if(buttons == null)
          {
-            initial = true;
             buttons = [];
             panels[panel] = buttons;
          }
@@ -192,37 +190,17 @@ package localfix
          }
          for each(var button:SimpleButton in buttons)
          {
-            var active:Boolean = allowed(button.name);
-            var show:Boolean = active || MENUS[button.name] != null ||
-               (!initial && button.visible && SELECTED[button.name] !== true);
-            button.visible = show;
-            styleButton(button,active);
+            active = allowed(button.name);
+            button.visible = active;
+            button.mouseEnabled = active;
          }
-      }
-      
-      private static function styleButton(button:SimpleButton, active:Boolean) : void
-      {
-         button.mouseEnabled = active;
-         button.enabled = active;
-         if(!active && !button.visible)
-         {
-            return;
-         }
-         var keep:Array = [];
-         for each(var item:Object in button.filters)
-         {
-            if(!(item is ColorMatrixFilter))
-            {
-               keep.push(item);
-            }
-         }
-         if(!active)
-         {
-            keep.push(new ColorMatrixFilter([0.24,0.48,0.08,0,0,0.24,0.48,0.08,0,0,0.24,0.48,0.08,0,0,0,0,0,1,0]));
-         }
-         button.filters = keep;
       }
 
+      public static function includeIcon(icon:Object, index:int, source:Array) : Boolean
+      {
+         var name:String = icon.content;
+         return name == "dailyFight" || READY[name] === true || SELECTED[name] === true;
+      }
       public static function menuUnavailable(name:String) : Boolean
       {
          return isLocal() && MENUS[name] != null && READY[name] !== true;
@@ -240,8 +218,8 @@ package localfix
             var child:DisplayObject = node.getChildAt(i);
             if(child is SimpleButton && MENUS[child.name] != null)
             {
-               child.visible = true;
-               styleButton(SimpleButton(child),allowed(child.name));
+               child.visible = allowed(child.name);
+               SimpleButton(child).mouseEnabled = child.visible;
             }
             else if(child is DisplayObjectContainer)
             {

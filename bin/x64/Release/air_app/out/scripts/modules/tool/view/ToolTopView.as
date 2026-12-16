@@ -33,15 +33,24 @@ package modules.tool.view
          super.render();
          toolEffect = new ToolTopEffect(this);
          toolEffect.topIcons = ItemVoManager.getIns().getConfigVosByKey("ToolTopIcon");
+         if(LocalTopPolicy.isLocal())
+         {
+            toolEffect.topIcons = toolEffect.topIcons.filter(LocalTopPolicy.includeIcon);
+         }
          Unify.arraySortByParam(toolEffect.topIcons,"id");
          fightFun = new SecondLevelMenu(this.moduleName);
          fightDaily = new SecondLevelMenu(this.moduleName);
+         if(LocalTopPolicy.isLocal())
+         {
+            resetButtonPos();
+            return;
+         }
          LocalTopPolicy.apply(this.mainPanel);
       }
       
       public function buttonShowHide(param1:String, param2:Boolean) : void
       {
-         if(mainPanel[param1])
+         if(mainPanel[param1] && LocalTopPolicy.allowed(param1))
          {
             mainPanel[param1].visible = param2;
             resetButtonPos();
