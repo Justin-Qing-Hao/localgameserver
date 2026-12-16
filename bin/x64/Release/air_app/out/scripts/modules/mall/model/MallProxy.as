@@ -2,6 +2,7 @@ package modules.mall.model
 {
    import com.ywxgame.models.manager.ShopMallManager;
    import flash.utils.Dictionary;
+   import localfix.LocalTopPolicy;
    import localfix.MallCatalog;
    import models.managers.DateModelManager;
    import models.managers.UserModelManager;
@@ -48,6 +49,29 @@ package modules.mall.model
          mallData["btn_jr"] = _loc2_;
          mallData["btn_cb"] = _loc1_;
          var _loc4_:Object = ItemVoManager.getIns().getConfigData("Mall");
+         // Local crafting supplies. Clone the permanent ticket item to retain the native Mall schema.
+         if(LocalTopPolicy.isLocal() && _loc4_["3"] && !_loc4_["91001"])
+         {
+            var props:Object = ItemVoManager.getIns().getConfigData("Prop");
+            var supplies:Array = [["91001","101002001","5",501],["91002","101003001","5",502],["91003","101004001","5",503],["91004","101002002","10",504],["91005","101003002","10",505],["91006","101004002","10",506],["91007","101002003","15",507],["91008","101003003","15",508],["91009","101004003","15",509],["91010","101002004","20",510],["91011","101003004","20",511],["91012","101004004","20",512],["91013","101002005","25",513],["91014","101003005","25",514],["91015","101004005","25",515],["91016","101002006","30",516],["91017","101003006","30",517],["91018","101004006","30",518]];
+            for each(var spec:Array in supplies)
+            {
+               var listing:Object = {};
+               for(var field:String in _loc4_["3"])
+               {
+                  listing[field] = _loc4_["3"][field];
+               }
+               listing.id = spec[0];
+               listing.sell_subType = spec[1];
+               listing.name = props[spec[1]].name;
+               listing.consume_count = spec[2];
+               listing.order = spec[3];
+               listing.recommend = 0;
+               listing.recommendOrder = 9999;
+               listing.label = 0;
+               _loc4_[listing.id] = listing;
+            }
+         }
          for(var _loc11_:String in _loc4_)
          {
             _loc10_ = new MallVo();
