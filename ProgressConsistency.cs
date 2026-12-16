@@ -490,7 +490,7 @@ internal static class ProgressConsistency
 		{
 			return Error("没有进行中的关卡，未重复结算");
 		}
-		int mid = N(jsonObject["mid"], -1);
+		int mid = ((GameState)P_0).StageParent(N(jsonObject["mid"], -1));
 		if (P_1["rnd"] != null && N(P_1["rnd"], int.MinValue) != (N(jsonObject["serverRnd"]) ^ N(jsonObject["rnd"])))
 		{
 			return Error("关卡结算标识不匹配");
@@ -542,6 +542,7 @@ internal static class ProgressConsistency
 					}
 				}
 				RecordWin(P_0, mid, num3, num2);
+				((GameState)P_0).SpendStageRun(mid);
 			}
 			JsonArray jsonArray4 = (flag ? CompleteQuests(P_0, mid) : new JsonArray());
 			for (int j = 0; j < 2; j++)

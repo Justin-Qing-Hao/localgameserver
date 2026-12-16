@@ -59,16 +59,17 @@ internal static class StageChecks
         if (args.Length>0)
         {
             Console.WriteLine("save copy: elite "+Status(1001)+" nightmare "+Status(1201));
-            Check(entry["quest"].AsArray().Any(q=>(int)q["id"]==1001 && (int)q["status"]==2),"elite missing from entry");
-            Check(Commit(1001)["give"].AsArray().Count==3,"branch rewards");
-            Commit(1001,false);
+            Check(Status(10)>=2 && Status(1009)>=1,"restore parent");
+            if(Status(10)==2) Commit(10);
+            Check((bool)Call("canEnterCopy",new(){["mid"]=10})["canEnter"],"stage 10 locked");
+            Console.WriteLine("recovered 9, quest 10 and elite 1009");
             return;
         }
         if(Status(1)==1){Start(1001); Finish(1);}
         if(Status(1)==2) Commit(1);
         for(int i=1;i<=9;i++)
         {
-            Start(i);
+            Start(i==9?1006:i);
             var end=Finish();
             if(i<=3)
             {
@@ -84,7 +85,7 @@ internal static class StageChecks
         Console.WriteLine("main streak OK");
         for(int i=1;i<=9;i++)
         {
-            Start(30000+10*i);
+            Start(i==9?30091:30000+10*i);
             Finish(i==1?1:7);
             if(i<=2) Draw();
             Check(Status(1000+i)==2,"elite "+i);
@@ -101,6 +102,14 @@ internal static class StageChecks
         Check(Status(1201)==2,"nightmare quest");
         Commit(1201);
         Commit(1201,false);
+        var sweep=Call("sweep",new(){["mid"]=40010});
+        Check((int)sweep["dungeonTreasure"]["1400200"]["remainCnt"]==0,"shared count");
+        Call("createSinglePlayerCopy",new(){["mid"]=40020},false);
+        Call("sweep",new(){["mid"]=40010},false);
+        Check((int)Call("sweep",new(){["mid"]=30040})["dungeon"]["dailyCount"]==2,"elite count");
+        Call("sweep",new(){["mid"]=30040},false);
+        Call("sweep",new(){["mid"]=30050});
+        game.info["stageCountDay"]="20000101";
         Start(40010);
         Finish(3);
         Check(Call("getCard")["items"].AsArray().Count==3,"two star preview");

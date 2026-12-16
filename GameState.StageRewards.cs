@@ -42,7 +42,9 @@ internal sealed partial class GameState
         int start = ReadInt(activeCopy, "treasureStart", drops.Count);
         var result = new JsonArray();
         for (int i = start; i < drops.Count; i++) result.Add(drops[i]?.DeepClone());
-        return new JsonObject { ["code"] = 200, ["drop"] = result };
+        var reply = new JsonObject { ["code"] = 200, ["drop"] = result };
+        StageCounters(reply,1);
+        return reply;
     }
 
     private void PrepareStageCards(int mid, JsonObject result)

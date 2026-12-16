@@ -1,0 +1,142 @@
+using System;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+internal sealed partial class GameState
+{
+    private const string NightmarePool = "1400200";
+    private static string StageDay => DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).ToString("yyyyMMdd");
+    private static bool Elite(int id) => id is >= 30010 and <= 30800 && id % 10 == 0;
+    private static bool Nightmare(int id) => id is >= 40010 and <= 40270 && id % 10 == 0;
+
+    internal int StageParent(int mid)
+    {
+        if (mid is not (>= 1002 and < 2000 or >= 30011 and < 40000)) return mid;
+        var row = FeatureRow("Dungeon",mid);
+        if (row == null) return mid;
+        int parent = ReadInt(row,"comefromId",-1);
+        if (parent is not (>=1 and <=80) && !Elite(parent)) return mid;
+        var main = FeatureRow("Dungeon",parent);
+        if (main == null || ReadInt(row,"nextId",-1) != ReadInt(main,"nextId",-2)) return mid;
+        string name = ReadString(row,"name","");
+        return name.EndsWith("-BOSS") || name.EndsWith("-宫殿") ? parent : mid;
+    }
+
+    private JsonObject StageRecord(int mid) =>
+        (info["dungeon"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(x=>ReadInt(x,"id",0)==mid);
+
+    private void RestoreStageProgress()
+    {
+        if (info["dungeon"] is not JsonArray list) return;
+        foreach (var child in list.OfType<JsonObject>().ToArray())
+        {
+            int mid=ReadInt(child,"id",0), wins=ReadInt(child,"passNum",0);
+            if (wins<=0) continue;
+            int parent=StageParent(mid);
+            if (parent==mid || StageRecord(parent) is JsonObject prior && ReadInt(prior,"passNum",0)>0) continue;
+            int bits=ReadInt(child,"starInfo",0);
+            ProgressConsistency.RecordWin(this,parent,Math.Max(1,ReadInt(child,"star",0)),bits|1);
+            var record=StageRecord(parent);
+            record["passNum"]=wins;
+            record["allCount"]=Math.Max(wins,ReadInt(child,"allCount",0));
+        }
+    }
+
+    private void RefreshStageDay()
+    {
+        string day=StageDay;
+        if (ReadString(info,"stageCountDay","")!=day)
+        {
+            if (info["dungeon"] is JsonArray list)
+                foreach (var record in list.OfType<JsonObject>())
+                {
+                    int id=ReadInt(record,"id",0);
+                    if (Elite(id)||Nightmare(id)) record["dailyCount"]=0;
+                }
+            info["stageCountDay"]=day;
+            info["nightmareUsed"]=0;
+        }
+        if (ReadString(info,"sweepEnergyDay","")!=day)
+        {
+            int level=ReadInt(info["vip"] as JsonObject,"level",0);
+            int max=ReadInt(FeatureRow("VIP",level),"sweepEnergyMax",30);
+            info["sweepEnergy"]=Math.Max(max,ReadInt(info,"sweepEnergy",0));
+            info["sweepEnergyDay"]=day;
+        }
+    }
+
+    private int StageUsed(int mid) => Nightmare(mid) ? ReadInt(info,"nightmareUsed",0)
+        : ReadInt(StageRecord(mid),"dailyCount",0);
+
+    internal void SpendStageRun(int mid)
+    {
+        if (!Elite(mid) && !Nightmare(mid)) return;
+        RefreshStageDay();
+        int used=StageUsed(mid);
+        if (used>=2) throw new InvalidOperationException("今日次数已用完");
+        if (Nightmare(mid)) info["nightmareUsed"]=used+1;
+        var record=StageRecord(mid);
+        record["dailyCount"]=ReadInt(record,"dailyCount",0)+1;
+    }
+
+    private void StageCounters(JsonObject reply,int reserved=0)
+    {
+        reply["everyDaySetting"] ??= new JsonObject();
+        reply["dungeonTreasure"] ??= new JsonObject();
+        reply["dungeonTreasure"][NightmarePool]=new JsonObject {
+            ["remainCnt"]=Math.Max(0,2-ReadInt(info,"nightmareUsed",0)-reserved)
+        };
+    }
+
+    private JsonObject StageRequest(string route, JsonObject payload)
+    {
+        int mid=StageParent(ReadInt(payload,"mid",0));
+        if (Elite(mid)||Nightmare(mid))
+        {
+            RefreshStageDay();
+            if (StageUsed(mid)>=2)
+            {
+                string msg=Nightmare(mid)?"今日噩梦共享次数已用完":"该精英关卡今日次数已用完";
+                return route=="scene.copyHandler.canEnterCopy"
+                    ? new JsonObject { ["code"]=200, ["canEnter"]=false, ["msg"]=msg }
+                    : Error(400,msg);
+            }
+            if (route=="scene.copyHandler.sweep") return SweepStage(mid);
+        }
+        return HandleCore(route,payload);
+    }
+
+    private JsonObject SweepStage(int mid)
+    {
+        if (activeCopy!=null) return Error(400,"请先结束当前战斗");
+        var row=FeatureRow("Sweep",mid);
+        var record=StageRecord(mid);
+        if (row==null || ReadInt(row,"type",-1)!=(Elite(mid)?0:4)) return Error(400,"该关卡未开放速通");
+        int gate=ReadInt(row,"openSweepDungeonId",-1);
+        if (record==null || !IsDungeonPassed(mid) || gate>0 && !IsDungeonPassed(gate)
+            || ReadInt(record,"star",0)<ReadInt(row,"star",3)) return Error(400,"请先满足通关和星级条件");
+        var cost=FeatureRow("ConsumeConfig",ReadInt(row,"consumeId",0));
+        int price=ReadInt(cost,"consume_count",0);
+        if(price<=0 || ReadString(cost,"consume_subType","")!="sweepEnergy") return Error(400,"速通消耗配置无效");
+        int balance=ReadInt(info,"sweepEnergy",0);
+        if(balance<price) return Error(400,"速通能量不足");
+        var drops=new JsonArray();
+        foreach(int id in StageNumbers(row["dropId"]))
+            if(dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next());
+        if(drops.Count==0) return Error(400,"未生成奖励，未扣除能量");
+        var give=new JsonArray();
+        foreach(JsonObject drop in drops)
+        {
+            var reward=ApplyDropGive(drop);
+            if (reward["type"]?.ToString()!="coin") reward["id"] ??= ReadInt(reward,"subType",0);
+            give.Add(reward);
+        }
+        info["sweepEnergy"]=balance-price;
+        SpendStageRun(mid);
+        Save();
+        var result=new JsonObject { ["code"]=200,["give"]=give,["dungeon"]=record.DeepClone(),
+            ["consume"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="sweepEnergy",["count"]=price}) };
+        StageCounters(result);
+        return result;
+    }
+}

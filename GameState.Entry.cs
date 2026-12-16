@@ -53,12 +53,16 @@ internal sealed partial class GameState
 			try
 			{
 				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
-				jsonObject3 = HandleCore(route, payload);
+				jsonObject3 = route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
+					? StageRequest(route,payload) : HandleCore(route,payload);
 				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
 				if (ReadInt(jsonObject3, "code", 0) == 200)
 				{
 					if (route == "scene.copyHandler.finishSingleCopy" && stage > 0)
-						PrepareStageCards(stage, jsonObject3);
+						{
+						PrepareStageCards(StageParent(stage), jsonObject3);
+						if (Nightmare(stage)) StageCounters(jsonObject3);
+					}
 					else if (route is "connector.entryHandler.entry" or "scene.copyHandler.createSinglePlayerCopy")
 						stageCards = null;
 				}
@@ -350,6 +354,8 @@ internal sealed partial class GameState
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);
 		StoryPrototype.OnEnter(this, jsonObject);
+		RestoreStageProgress();
+		RefreshStageDay();
 		// A newly initialized story slot resets its starting currencies.
 		SetMoney("ticket", ReadInt(wallet, "ticket", 0));
 		UpdateActiveRecordSummary(jsonObject);
@@ -367,6 +373,8 @@ internal sealed partial class GameState
 	{
 		JsonObject jsonObject = CollectionBonus.Entry(this);
 		FirstRecharge.Decorate(this, jsonObject);
+		StageCounters(jsonObject);
+		jsonObject["sweepEnergy"]=ReadInt(info,"sweepEnergy",0);
 		return jsonObject;
 	}
 
