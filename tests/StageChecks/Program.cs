@@ -155,6 +155,25 @@ internal static class StageChecks
         Call("sweep",new(){["mid"]=30050,["type"]=0},false);
         Check(game.GetMoney("ticket")==100 && (int)game.info["sweepEnergy"]==5,"failed repeat changed resources");
         Console.WriteLine("repeat prices and insufficient balance OK");
+        game.SetMoney("ticket",500);
+        ProgressConsistency.RecordWin(game,30780,3,7);
+        game.info["sweepEnergy"]=30;
+        int[] materials={101002026,101003026,101004026};
+        for(int round=0;round<3;round++)
+        {
+            var previous=materials.Select(game.GetBagItemCount).ToArray();
+            var awards=Call("sweep",new(){["mid"]=30780,["type"]=round==2?1:0})["give"].AsArray();
+            int total=0;
+            for(int i=0;i<3;i++)
+            {
+                var qty=(int)awards[i]["count"];
+                Check(int.Parse(awards[i]["subType"].ToString())==materials[i] && qty>0 &&
+                    game.GetBagItemCount(materials[i])==previous[i]+qty,"elite materials");
+                total+=qty;
+            }
+            Check(total==8,"elite total");
+            Console.WriteLine(string.Join("/",awards.Take(3).Select(x=>x["count"].ToString())));
+        }
         game.info["stageCountDay"]="20000101";
         Start(40010);
         Finish(3);

@@ -166,6 +166,21 @@ internal sealed partial class GameState
         foreach(int id in StageNumbers(row["dropId"]))
             if(dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next());
         if(drops.Count==0) return Error(400,"未生成奖励，未扣除能量");
+        if (Elite(mid))
+        {
+            // Keep the configured total, reserve one of each base material, then roll independently.
+            var materials = StageNumbers(row["showItem"]).Take(3).ToArray();
+            var pool = drops.OfType<JsonObject>().Where(x => x["type"]?.ToString()=="item"
+                && materials.Contains(ReadInt(x,"subType",0))).ToArray();
+            if (materials.Length == 3 && pool.Length >= 3)
+            {
+                var counts = new[] {1,1,1};
+                for (int i=3; i<pool.Length; i++) counts[Random.Shared.Next(3)]++;
+                foreach (var item in pool) drops.Remove(item);
+                for (int i=0; i<3; i++)
+                    drops.Insert(i,CreateDrop(i,0,0,"item",materials[i].ToString(),counts[i]));
+            }
+        }
         var give=new JsonArray();
         foreach(var group in drops.OfType<JsonObject>().GroupBy(x => (Type:x["type"].ToString(), Id:x["subType"].ToString())))
         {
