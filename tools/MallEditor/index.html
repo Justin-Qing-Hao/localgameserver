@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>造梦西游 · 商城配货</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#163147;font:14px/1.6 "Microsoft YaHei",sans-serif}
+header{background:#103449;color:white;padding:20px 4%;display:flex;align-items:center;gap:24px}h1{font-size:21px;margin:0}header span{color:#9ee5d7}
+main{max-width:1520px;margin:24px auto;padding:0 3%;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+section,aside{background:white;border:1px solid #dae4e7;border-radius:14px;overflow:hidden}
+nav,footer{display:flex;gap:8px;padding:16px;align-items:center;flex-wrap:wrap}
+input,button,select{font:inherit;border:1px solid #ccd9df;border-radius:7px;padding:7px 10px;background:white;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{border-color:#00927d}button:disabled{opacity:.45;cursor:default}
+#query{flex:1;min-width:150px}#kind{max-width:160px}input[type=checkbox]{accent-color:#008675;width:17px;height:17px}
+table{border-collapse:collapse;width:100%;text-align:left}td,th{border-bottom:1px solid #edf1f3;padding:10px}th{background:#edf4f6;position:sticky;top:0}small{display:block;color:#657a8a}tr:has(:checked){background:#e4f8f3}tr:hover{background:#f3faf9}td:last-child{min-width:88px;color:#007964}
+aside{position:sticky;top:12px;padding:18px}h2{margin:0 0 12px;font-size:17px}#cart{max-height:42vh;overflow:auto;margin:16px 0}.line{display:flex;gap:6px;align-items:center;margin:8px 0}.line span{flex:1}input[type=number]{width:92px}
+#save{width:100%;background:#007d70;color:white;font-weight:bold;padding:11px}#status{overflow-wrap:anywhere;color:#935008}#num{margin-right:auto}.scroll{max-height:68vh;overflow:auto}summary{cursor:pointer}details{max-width:450px}details p{white-space:pre-wrap}
+@media(max-width:880px){main{grid-template-columns:1fr}aside{position:static}.scroll{max-height:45vh}}
+</style>
+<header><h1>造梦西游 · 商城配货</h1><span id="total">正在读取物品…</span></header>
+<main><section><nav><input id="query" placeholder="搜索名称、编号或说明"><select id="kind"><option value="">全部类型</option></select><select id="filter"><option value="">所有物品</option><option value="new">可新增</option><option value="old">已有配置</option><option value="chosen">已勾选</option></select></nav>
+<div class="scroll"><table><thead><tr><th><input type="checkbox" id="all" title="勾选本页"></th><th>物品 / 编号</th><th>类型</th><th>品质</th><th>商城状态</th></tr></thead><tbody id="rows"></tbody></table></div>
+<footer><span id="num"></span><button id="prev">上一页</button><button id="next">下一页</button></footer></section>
+<aside><h2 id="count">待上架 · 0</h2><small>点券商城 / 道具　每份 1 件，常驻不限购</small>
+<div class="line"><span>点券单价</span><input id="price" type="number" value="10" min="1" max="1000000"><button id="apply">批量设置</button></div>
+<div id="cart"></div><button id="clear">清空选择</button><p><small>点击物品名称查看说明。已有配置包含限时商品，避免重复添加。特殊道具的使用效果取决于游戏支持情况。</small></p>
+<button id="save" disabled>写入客户端和服务端</button><p role="status" id="status"></p></aside></main>
+<script>
+const $=id=>document.getElementById(id), selected=new Map()
+let data=[],page=0,current=[]
+function el(tag,text){let e=document.createElement(tag);e.textContent=text;return e}
+function valid(v){return Number.isInteger(v)&&v>0&&v<=1000000}
+function choose(p,on){if(on)selected.set(p.id,{id:p.id,name:p.name,price:+$('price').value});else selected.delete(p.id)}
+function render(){
+ const q=$('query').value.trim().toLowerCase(), mode=$('filter').value
+ const matches=data.filter(p=>(!$('kind').value||p.kind===$('kind').value)&&[p.name,p.id,p.desc].join(' ').toLowerCase().includes(q)&&(!mode||(mode==='chosen'?selected.has(p.id):mode==='new'?p.valid&&!p.listed:p.listed)))
+ const pages=Math.max(1,Math.ceil(matches.length/40))
+ page=Math.max(0,Math.min(page,pages-1))
+ current=matches.slice(page*40,page*40+40)
+ $('rows').replaceChildren()
+ for(const p of current){
+  const r=$('rows').insertRow(), box=el('input','')
+  box.type='checkbox';box.checked=selected.has(p.id);box.disabled=!!p.listed||!p.valid
+  box.onchange=()=>{choose(p,box.checked);render()}
+  r.insertCell().append(box)
+  const detail=el('details','');detail.append(el('summary',p.name),el('p',p.desc||'暂无说明'))
+  r.insertCell().append(detail,el('small',p.id))
+  r.insertCell().textContent=p.kind;r.insertCell().textContent=p.quality
+  r.insertCell().textContent=!p.valid?'两端不一致':p.listed?(p.limited?'限时配置':'已有配置'):'可新增'
+ }
+ const available=current.filter(p=>p.valid&&!p.listed)
+ $('all').disabled=!available.length;$('all').checked=!!available.length&&available.every(p=>selected.has(p.id))
+ $('num').textContent=matches.length+' 条 · 第 '+(page+1)+' / '+pages+' 页'
+ $('prev').disabled=!page;$('next').disabled=page+1>=pages
+ $('count').textContent='待上架 · '+selected.size
+ $('cart').replaceChildren()
+ for(const p of selected.values()){
+  const row=el('div',''), price=el('input',''), del=el('button','×'), name=el('span',p.name)
+  name.append(el('small',p.id));row.className='line';price.type='number';price.min=1;price.max=1000000;price.value=p.price
+  price.oninput=()=>p.price=+price.value;del.onclick=()=>{selected.delete(p.id);render()}
+  row.append(name,price,del);$('cart').append(row)
+ }
+ $('save').disabled=!selected.size
+}
+async function load(){
+ const res=await fetch('/items');if(!res.ok)throw Error(await res.text())
+ data=await res.json();$('total').textContent='全部物品 '+data.length+' 种'
+ $('kind').length=1
+ for(const name of [...new Set(data.map(p=>p.kind))].sort((a,b)=>a.localeCompare(b,'zh'))) $('kind').add(new Option(name,name))
+ render()
+}
+for(const key of ['query','filter','kind'])$(key).oninput=()=>{page=0;render()}
+$('prev').onclick=()=>{page--;render();$('rows').parentElement.parentElement.scrollTop=0}
+$('next').onclick=()=>{page++;render();$('rows').parentElement.parentElement.scrollTop=0}
+$('all').onchange=()=>{for(const p of current)if(p.valid&&!p.listed)choose(p,$('all').checked);render()}
+$('clear').onclick=()=>{selected.clear();render()}
+$('apply').onclick=()=>{if(!$('price').reportValidity())return;for(const p of selected.values())p.price=+$('price').value;render()}
+$('save').onclick=async()=>{
+ const batch=[...selected.values()]
+ if(!batch.length||batch.some(p=>!valid(p.price)))return $('status').textContent='单价必须为 1 到 1000000 的整数'
+ const main=document.querySelector('main');main.inert=true
+ $('status').textContent='正在备份、打包和校验，请稍候…'
+ try{
+  const res=await fetch('/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch.map(({id,price})=>({id,price})))})
+  $('status').textContent=await res.text()
+  if(res.ok){selected.clear();await load()}
+ }catch(e){$('status').textContent=e.message}finally{main.inert=false}
+}
+load().catch(e=>$('status').textContent=e.message)
+</script></html>
