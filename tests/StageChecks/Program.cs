@@ -83,6 +83,36 @@ internal static class StageChecks
         Commit(2,false);
         Check(Status(1001)==1 && Status(1201)<0,"unlock rules");
         Console.WriteLine("main streak OK");
+        game.info["p1"]["level"]=20;
+        var daily=Call("scene.dailyHandler.getLocalDaily");
+        Check(Status(1101)==1,"tower quest missing");
+        string session="";
+        foreach(int room in new[]{100011,100012,100014})
+        {
+            var begin=Call("createSinglePlayerCopy",new(){["mid"]=room,["rnd"]=123,
+                ["localDailyToken"]=daily["token"].DeepClone(),["localDailyDay"]=daily["day"].DeepClone(),
+                ["localDailySession"]=session});
+            session=begin["localDailySession"].ToString();
+            var win=Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                ["localDailySession"]=session,["localDailyNext"]=room==100011?100012:room==100012?100014:0});
+            Check(Status(1101)==(room==100014?2:1),"tower room "+room);
+        }
+        Check(game.GetBagItemCount(101301004)>0,"tower drop");
+        Commit(1101);
+        Commit(1101,false);
+        foreach(int mat in new[]{101002001,101003001,101004001})game.EnsureBagItemCountAtLeast(mat,6);
+        string magic="scene.magicWeaponHandler.";
+        var relic=Call(magic+"compose",new(){["magicWeaponId"]=130010001,["index"]=0})["give"][0]["data"];
+        string eid=relic["entityId"].ToString();
+        Call(magic+"upgrade",new(){["entityId"]=eid,["type"]=0});
+        Call(magic+"tryResetAttr",new(){["entityId"]=eid});
+        Call(magic+"confirmResetAttr",new(){["confirm"]=0});
+        Call(magic+"confirmResetAttr",new(){["confirm"]=1},false);
+        var reset=Call(magic+"tryResetAttrFree",new(){["entityId"]=eid})["newMagicWeapon"];
+        game=new GameState(path,cfg);
+        Enter();
+        Check(Status(1101)==3 && game.FindMagicWeapon(eid)["growthRate"].ToString()==reset["growthRate"].ToString(),"relic persistence");
+        Console.WriteLine("tower and relic OK");
         for(int i=1;i<=9;i++)
         {
             Start(i==9?30091:30000+10*i);

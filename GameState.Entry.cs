@@ -9,7 +9,7 @@ internal sealed partial class GameState
 {
 	internal JsonObject Handle(string route, JsonObject payload)
 	{
-		if (route != "scene.localAdminHandler.save" &&
+		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily") &&
 			(route.StartsWith("scene.local", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.demonTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.rebirthTowerHandler.", StringComparison.Ordinal) ||
@@ -335,6 +335,8 @@ internal sealed partial class GameState
 	{
 		// 账号级钱包：切档时各存档位的账号快照会覆盖 user，这里先取后用，保证充值对所有存档生效
 		JsonObject wallet = AccountWallet.Capture(this);
+		pendingMagicWeapon = null;
+		pendingMagicWeaponEntityId = string.Empty;
 		ExtraRecords.BeforeEnter(this, payload);
 		AccountWallet.Restore(this, wallet);
 		ClientTitleCompatibility.CleanInfo(info);

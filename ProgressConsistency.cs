@@ -386,7 +386,7 @@ internal static class ProgressConsistency
 		JsonObject jsonObject = Table(s, "TaskType");
 		foreach (JsonNode item in jsonArray2)
 		{
-			if (item is JsonObject jsonObject2 && N(jsonObject2["status"]) == 1 && jsonObject[N(jsonObject2["id"]).ToString()] is JsonObject jsonObject3 && N(jsonObject3["dungeonId"], -1) == mid)
+			if (item is JsonObject jsonObject2 && N(jsonObject2["status"]) == 1 && jsonObject[N(jsonObject2["id"]).ToString()] is JsonObject jsonObject3 && N(jsonObject3[QuestRecovery.TowerBranch(jsonObject3) ? "targetId" : "dungeonId"], -1) == mid)
 			{
 				int num = N(jsonObject3["taskType"], -1);
 				if (num == 0 || (num == 3 && mid == 1001))

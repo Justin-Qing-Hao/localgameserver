@@ -1,5 +1,6 @@
 package models.proxys
 {
+   import localfix.LocalDailyUI;
    import com.wdcgame.net.AssetManager;
    import com.ywxgame.models.manager.BagModelManager;
    import com.ywxgame.models.manager.PetHorseManager;
@@ -256,7 +257,11 @@ package models.proxys
          var param:Object;
          var isCloseSelf:Boolean;
          var timeNum:int;
-         if(["petTower","petTrial","tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","nineTower","tenYama","treeKing","fuLuShou","btn_fls","forest","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
+         if(["petTower","petTrial","tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","tenYama","treeKing","fuLuShou","btn_fls","forest","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
+         {
+            return;
+         }
+         if(param1 == "nineTower" && LocalDailyUI.interceptModule(param1))
          {
             return;
          }

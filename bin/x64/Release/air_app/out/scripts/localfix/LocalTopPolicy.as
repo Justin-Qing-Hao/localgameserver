@@ -35,7 +35,7 @@ package localfix
          "petWar":"灵宠乱斗"
       };
       
-      private static const READY:Object = {};
+      private static const READY:Object = {"nineTower":true};
       
       private static const CORE:Array = ["level","dungeonId","taskId","hideAfterDungeonId","roleConditions"];
       
@@ -161,6 +161,7 @@ package localfix
          {
             return;
          }
+         getDefinitionByName("localfix.LocalDailyUI").bind(panel);
          var buttons:Array = panels[panel] as Array;
          if(buttons == null)
          {

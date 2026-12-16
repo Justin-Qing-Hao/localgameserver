@@ -293,9 +293,10 @@ internal sealed partial class GameState
 		case "scene.magicWeaponHandler.advance":
 			return UpgradeMagicWeapon(P_1, advance: true);
 		case "scene.magicWeaponHandler.tryResetAttr":
+			return ResetMagicAttribute(P_1, false);
 		case "scene.magicWeaponHandler.tryResetAttrFree":
 		case "scene.magicWeaponHandler.tryResetAttrFreeVIP":
-			return ResetMagicAttribute(P_1, confirm: false);
+			return ResetMagicAttribute(P_1, false, immediate: true);
 		case "scene.magicWeaponHandler.confirmResetAttr":
 			return ResetMagicAttribute(P_1, confirm: true);
 		case "scene.magicWeaponHandler.inlayRune":

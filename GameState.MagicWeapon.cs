@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -123,7 +123,7 @@ internal sealed partial class GameState
 		return RelicLifecycle.Upgrade(this, payload, advance);
 	}
 
-	private JsonObject ResetMagicAttribute(JsonObject payload, bool confirm, bool luckyOnly = false)
+	private JsonObject ResetMagicAttribute(JsonObject payload, bool confirm, bool luckyOnly = false, bool immediate = false)
 	{
 		string text = ReadString(payload, "entityId", pendingMagicWeaponEntityId);
 		JsonObject jsonObject = FindMagicWeapon(text);
@@ -132,7 +132,15 @@ internal sealed partial class GameState
 			return Error(404, "Magic weapon " + text + " was not found");
 		}
 		JsonObject jsonObject2;
-		if (confirm && pendingMagicWeapon != null && pendingMagicWeaponEntityId == text)
+		if (confirm && (pendingMagicWeapon == null || pendingMagicWeaponEntityId != text))
+			return Error(400, "没有待确认的洗练结果");
+		if (confirm && ReadInt(payload, "confirm", 1) == 0)
+		{
+			pendingMagicWeapon = null;
+			pendingMagicWeaponEntityId = string.Empty;
+			return new JsonObject { ["code"]=200, ["magicWeapon"]=jsonObject.DeepClone() };
+		}
+		if (confirm)
 		{
 			jsonObject2 = pendingMagicWeapon.DeepClone().AsObject();
 		}
@@ -149,7 +157,7 @@ internal sealed partial class GameState
 				jsonObject2["fiveElements"] = CollectionBonus.NativeRelicElements(this, payload);
 			}
 		}
-		if (confirm)
+		if (confirm || immediate)
 		{
 			jsonObject.Clear();
 			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
@@ -328,6 +336,7 @@ internal sealed partial class GameState
 		{
 			return jsonObject;
 		}
+		if (info["p2"]?["equipments"]?["amulet"] is JsonObject second && ReadString(second,"entityId","")==entityId) return second;
 		return info["bag"]?["magicWeapon"]?[entityId]?.AsObject();
 	}
 
