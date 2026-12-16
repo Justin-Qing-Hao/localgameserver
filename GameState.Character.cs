@@ -16,9 +16,6 @@ internal sealed partial class GameState
 			item["baoZhuLv"] = ReadInt(info["p1"]?["baoZhu"] as JsonObject, "lv", 0);
 		}
 		JsonObject result = EquipmentContract.Put(this, payload);
-		if (ReadInt(result,"code",0)==200 && item?["type"]?.ToString()=="fashion" &&
-			info["p"+(ReadInt(payload,"index",0)+1)] is JsonObject role)
-			role["showFashion"] ??= 1;
 		RefreshEquippedFashionBaoZhu();
 		Save();
 		return result;

@@ -9,8 +9,7 @@ internal sealed partial class GameState
 {
 	internal JsonObject Handle(string route, JsonObject payload)
 	{
-		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily"
-			or "scene.dailyHandler.exchangeLocalCount" or "scene.activityHandler.getLocalMonthCards") &&
+		if (route != "scene.localAdminHandler.save" &&
 			(route.StartsWith("scene.local", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.demonTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.rebirthTowerHandler.", StringComparison.Ordinal) ||
@@ -53,7 +52,7 @@ internal sealed partial class GameState
 			JsonObject snapshot = RuntimeStateGuard.Capture(this);
 			try
 			{
-				jsonObject3 = NativeAction(route,payload) ?? HandleCore(route, payload);
+				jsonObject3 = HandleCore(route, payload);
 				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
 			}
 			catch (Exception ex)
@@ -157,20 +156,7 @@ internal sealed partial class GameState
 
 	private JsonArray BuildCopyDrops(int mid, int rnd)
 	{
-		var drops = BlessingRewards.BuildDrops(this, mid, rnd);
-		if (mid is >= 1 and <= 3)
-		{
-			int role = GetBaseRoleId(ReadInt(info["p1"] as JsonObject, "charId", 2001)) % 10;
-			int id = 110100000 + role * 1000 + mid;
-			if (ReadInt(FeatureRow("Equipment", id), "roleConditions", 0) == role)
-			{
-				for (int i=drops.Count-1;i>=0;i--)
-					if (drops[i]["type"]?.ToString()=="equipment") drops.RemoveAt(i);
-				for (int i=0;i<drops.Count;i++) drops[i]["dropIndex"]=i;
-				drops.Add(CreateDrop(drops.Count, new[] { 0, 10601, 10802, 11103 }[mid], 0, "equipment", id.ToString(), 1));
-			}
-		}
-		return drops;
+		return BlessingRewards.BuildDrops(this, mid, rnd);
 	}
 
 	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed)
@@ -356,12 +342,6 @@ internal sealed partial class GameState
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);
 		StoryPrototype.OnEnter(this, jsonObject);
-		RepairFirstItems();
-		NormalizeFashionExp();
-		RefreshEquippedFashionBaoZhu();
-		NormalizePetMountState();
-		NormalizeFairyState(seedMaterials: false);
-		RefreshSweepEnergy();
 		// A newly initialized story slot resets its starting currencies.
 		SetMoney("ticket", ReadInt(wallet, "ticket", 0));
 		UpdateActiveRecordSummary(jsonObject);
@@ -378,7 +358,7 @@ internal sealed partial class GameState
 	private JsonObject BuildClientEntryInfo()
 	{
 		JsonObject jsonObject = CollectionBonus.Entry(this);
-		DecorateRewards(jsonObject);
+		FirstRecharge.Decorate(this, jsonObject);
 		return jsonObject;
 	}
 
@@ -526,8 +506,6 @@ internal sealed partial class GameState
 		{
 			list.Add((item, true));
 		}
-		if (info["p2"]?["equipments"]?["pet"] is JsonObject secondPet)
-			list.Add((secondPet, true));
 		if (info["bag"]?["pet"] is JsonObject jsonObject)
 		{
 			foreach (KeyValuePair<string, JsonNode> item5 in jsonObject)

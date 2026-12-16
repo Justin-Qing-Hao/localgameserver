@@ -9,7 +9,7 @@ internal static class FeatureAvailabilityContract
 		string text = null;
 		if (route == "scene.characterHandler.advanceWeaponSpirit" || route == "scene.characterHandler.setShowWeaponSpirit")
 		{
-			return ((GameState)state).SpiritAction(route, request);
+			text = "本地版暂未实现器灵激活、进阶及显隐设置，未扣除材料或货币";
 		}
 		else if (route == "scene.mailHandler.changeMailStatus" || route == "scene.mailHandler.getAndRemoveMail")
 		{

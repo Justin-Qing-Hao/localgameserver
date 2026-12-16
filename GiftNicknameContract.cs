@@ -130,7 +130,6 @@ internal static class GiftNicknameContract
 
 	private static JsonObject PropTable(object s)
 	{
-		if (s is GameState game) return game.FeatureTable("Prop");
 		string text = Path.Combine((string)Field(s, "featureConfigRoot"), "Prop.json");
 		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
 		if (!(JsonNode.Parse(json) is JsonObject result))

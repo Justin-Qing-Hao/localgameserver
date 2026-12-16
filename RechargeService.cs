@@ -135,12 +135,7 @@ internal static class RechargeService
 			["remain"] = remain,
 			["total"] = vipExp
 		});
-		lock (s.stateGate)
-        {
-            foreach (var activity in s.NativeProgress())
-                Broadcast("onRechargeActivityFinish", activity.Value.AsObject());
-        }
-        JsonObject jsonObject = Snapshot(s);
+		JsonObject jsonObject = Snapshot(s);
 		jsonObject["ok"] = true;
 		jsonObject["add"] = (int)points;
 		jsonObject["yuan"] = yuan;

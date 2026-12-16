@@ -31,8 +31,6 @@ internal sealed partial class GameState
 		}
 		switch (P_0)
 		{
-		case "scene.copyHandler.sweep":
-			return SweepStage(P_1);
 		case "scene.activityHandler.getRechargeActivityReward":
 			return FirstRecharge.Claim(this, P_1);
 		case "gate.gateHandler.queryEntry":
@@ -364,13 +362,10 @@ internal sealed partial class GameState
 		case "scene.equipSecondHandler.changeWingQuality":
 			return ChangeWingQuality(P_1);
 		case "scene.equipSecondHandler.tryResetFeather":
-			return RepairFeatherWash(P_1, 0);
 		case "scene.equipSecondHandler.resetFeather":
-			return RepairFeatherWash(P_1, 1);
 		case "scene.equipSecondHandler.featherLuckReset":
-			return RepairFeatherWash(P_1, 2);
 		case "scene.equipSecondHandler.confirmResetFeather":
-			return RepairConfirmFeather(P_1);
+			return EchoFeatureMutation(P_1, "feather");
 		case "scene.equipSecondHandler.disassembledFeather":
 		case "scene.equipSecondHandler.oneKeyDisassembledFeather":
 			return DisassembleWingFeather(P_1);

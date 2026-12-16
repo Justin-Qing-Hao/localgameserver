@@ -103,7 +103,6 @@ internal static class RechargePage
     <div class="preview">到账 <b id="preview">0</b> 点券</div>
     <button class="pay" id="pay">立即充值</button>
     <div class="msg" id="msg"></div>
-    <p>首次充值后可在游戏内领取首充礼包。</p>
   </div>
 
   <div class="note">
@@ -185,7 +184,6 @@ internal static class RechargePage
     var yuan = selected;
     var custom = Number($("amount").value);
     if ($("amount").value !== "") yuan = custom;
-    
     if (!Number.isInteger(yuan) || yuan > 100000) { say("请输入 1 至 100000 之间的整数金额", false); return; }
     if (!(yuan > 0)) { say("请先选择或输入充值金额", false); return; }
 
@@ -218,7 +216,7 @@ internal static class RechargePage
     selected = Number.isInteger(v) && v > 0 && v <= 100000 ? v : 0;
     render();
   };
-  $("pay").onclick = function(){pay(0);};
+  $("pay").onclick = pay;
 
   buildPresets();
   render();

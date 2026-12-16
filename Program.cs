@@ -369,12 +369,6 @@ internal class Program
 					}
 					string method = array2[0];
 					string path = Uri.UnescapeDataString(array2[1].Split('?')[0]);
-					if (path.StartsWith("/__zm5", StringComparison.Ordinal) || path == "/client-diag")
-					{
-						if (method == "POST") await ReadRequestBody(stream, array);
-						await WriteHttp(stream, 200, "text/plain", Encoding.ASCII.GetBytes("OK"));
-						return;
-					}
 					DiagnosticLog.Write("[http] " + array2[0] + " " + path);
 					if (path == "/recharge" || path == "/recharge/" || path.StartsWith("/recharge/", StringComparison.Ordinal))
 					{

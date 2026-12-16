@@ -29,8 +29,8 @@ internal sealed partial class GameState
 		return FairyContract.UpgradeFairyHalo(this, payload);
 	}
 
-	private void NormalizeFairyState(bool seedMaterials = true)
+	private void NormalizeFairyState()
 	{
-		FairyContract.NormalizeFairyState(this, seedMaterials);
+		FairyContract.NormalizeFairyState(this);
 	}
 }

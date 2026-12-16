@@ -425,7 +425,7 @@ internal static class FairyContract
 			["gemHole"] = new JsonObject()
 		};
 	}
-	internal static void NormalizeFairyState(GameState s, bool seedMaterials)
+	internal static void NormalizeFairyState(GameState s)
 	{
 		JsonObject jsonObject = s.info["bag"]?.AsObject() ?? GameState.CreateBag();
 		s.info["bag"] = jsonObject;
@@ -446,13 +446,6 @@ internal static class FairyContract
 				s.EnsureFairyFields(jsonObject3, definition, keyValuePair.Key);
 			}
 		}
-		foreach (string key in new[]{"p1","p2"})
-		{
-			if (s.info[key]?["equipments"]?["fairy"] is JsonObject equipped &&
-				s.fairyCatalog.TryGetDefinition(GameState.ReadInt(equipped,"id",0), Math.Max(1,GameState.ReadInt(equipped,"step",1)),out var def))
-				s.EnsureFairyFields(equipped,def,GameState.ReadString(equipped,"entityId",""));
-		}
-		if (!seedMaterials) return;
 		HashSet<int> hashSet = (from item in jsonObject2.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>()
 			select GameState.ReadInt(item, "id", 0) into num3
 			where num3 > 0
