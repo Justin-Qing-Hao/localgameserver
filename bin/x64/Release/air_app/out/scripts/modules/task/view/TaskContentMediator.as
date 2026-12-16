@@ -63,6 +63,11 @@ package modules.task.view
                facade.sendNotification("CLOSE_MODULE");
                return;
             }
+            if([100011,100021,100031,100041,100051,100061,100071,100081,100091].indexOf(int(_loc2_.dungeonId)) >= 0 && LocalDailyUI.interceptModule("nineTower"))
+            {
+               facade.sendNotification("CLOSE_MODULE");
+               return;
+            }
             if(_loc2_.dungeonId > 0)
             {
                if(_loc2_.openModule == "createTeam")
