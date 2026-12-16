@@ -134,7 +134,7 @@ package modules.tool.view
       {
          removeEffect(param1);
          var _loc3_:DisplayObject = mainPanel[param1];
-         if(effects[param1] == null && _loc3_.visible)
+         if(effects[param1] == null && _loc3_.visible && LocalTopPolicy.allowed(param1))
          {
             effects[param1] = getMovieClip("effect2");
             effects[param1].gotoAndStop(param2);

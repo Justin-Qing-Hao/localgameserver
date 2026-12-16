@@ -3,6 +3,7 @@ package localfix
    import flash.display.DisplayObject;
    import flash.display.DisplayObjectContainer;
    import flash.display.SimpleButton;
+   import flash.filters.ColorMatrixFilter;
    import flash.utils.Dictionary;
    import flash.utils.getDefinitionByName;
    
@@ -17,6 +18,20 @@ package localfix
       };
       
       private static const MENUS:Object = {
+         "wishPool":"许愿池",
+         "collect":"收集",
+         "monsterCard":"怪物卡",
+         "union":"联盟",
+         "pvpMatch":"匹配",
+         "cloudLadder":"天梯",
+         "helpFight":"助战",
+         "teacherStudent":"师徒",
+         "btn_sgzz":"时光之舟",
+         "growth":"成长之路",
+         "btn_hd":"活动",
+         "monthCard":"月卡",
+         "dailyTask":"日常任务",
+         "achieve":"成就",
          "arena":"竞技场",
          "arenaPet":"斗宠大会",
          "btn_fls":"福禄寿",
@@ -91,25 +106,21 @@ package localfix
          {
             return true;
          }
+         if(name == "dailyFight" || name == "starBox" || READY[name] === true)
+         {
+            return true;
+         }
          if(MENUS[name] != null)
          {
-            return READY[name] === true;
+            return false;
          }
          if(SELECTED[name] !== true)
          {
             return false;
          }
-         if(name == "btn_hd")
-         {
-            return true;
-         }
          try
          {
-            if(name == "growth")
-            {
-               return getDefinitionByName("models.managers.UserModelManager").getIns().getCurretPlayerInfo() != null;
-            }
-            return coreOpen(name) && (name != "starBox" || coreOpen("cardHouse"));
+            return coreOpen(name);
          }
          catch(e:Error)
          {
@@ -156,7 +167,7 @@ package localfix
       {
          var i:int = 0;
          var child:SimpleButton = null;
-         var show:Boolean = false;
+         var initial:Boolean = false;
          if(!panel || !isLocal())
          {
             return;
@@ -165,6 +176,7 @@ package localfix
          var buttons:Array = panels[panel] as Array;
          if(buttons == null)
          {
+            initial = true;
             buttons = [];
             panels[panel] = buttons;
          }
@@ -180,12 +192,37 @@ package localfix
          }
          for each(var button:SimpleButton in buttons)
          {
-            show = allowed(button.name);
+            var active:Boolean = allowed(button.name);
+            var show:Boolean = active || MENUS[button.name] != null ||
+               (!initial && button.visible && SELECTED[button.name] !== true);
             button.visible = show;
-            button.mouseEnabled = show;
+            styleButton(button,active);
          }
       }
       
+      private static function styleButton(button:SimpleButton, active:Boolean) : void
+      {
+         button.mouseEnabled = active;
+         button.enabled = active;
+         if(!active && !button.visible)
+         {
+            return;
+         }
+         var keep:Array = [];
+         for each(var item:Object in button.filters)
+         {
+            if(!(item is ColorMatrixFilter))
+            {
+               keep.push(item);
+            }
+         }
+         if(!active)
+         {
+            keep.push(new ColorMatrixFilter([0.24,0.48,0.08,0,0,0.24,0.48,0.08,0,0,0.24,0.48,0.08,0,0,0,0,0,1,0]));
+         }
+         button.filters = keep;
+      }
+
       public static function menuUnavailable(name:String) : Boolean
       {
          return isLocal() && MENUS[name] != null && READY[name] !== true;
@@ -201,10 +238,10 @@ package localfix
          while(i < node.numChildren)
          {
             var child:DisplayObject = node.getChildAt(i);
-            if(child is SimpleButton && menuUnavailable(child.name))
+            if(child is SimpleButton && MENUS[child.name] != null)
             {
-               child.visible = false;
-               SimpleButton(child).mouseEnabled = false;
+               child.visible = true;
+               styleButton(SimpleButton(child),allowed(child.name));
             }
             else if(child is DisplayObjectContainer)
             {

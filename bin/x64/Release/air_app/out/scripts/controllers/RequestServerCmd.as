@@ -79,7 +79,7 @@ package controllers
          {
             requestvo.alwaycallBackFunc.call(null,param1);
          }
-         if(param1.code == 501)
+         if(param1.code == 501 || (GameData.isDevelopLocal && param1.code == 400 && param1.error == "单机版不支持联机玩法"))
          {
             return;
          }
