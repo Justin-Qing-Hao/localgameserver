@@ -123,6 +123,7 @@ internal sealed partial class GameState
         if (Elite(mid)||Nightmare(mid))
         {
             RefreshStageDay();
+            if (route=="scene.copyHandler.sweep") return SweepStage(mid,ReadInt(payload,"type",0)==1);
             if (StageUsed(mid)>=2)
             {
                 string msg=Nightmare(mid)?"今日噩梦共享次数已用完":"该精英关卡今日次数已用完";
@@ -130,12 +131,12 @@ internal sealed partial class GameState
                     ? new JsonObject { ["code"]=200, ["canEnter"]=false, ["msg"]=msg }
                     : Error(400,msg);
             }
-            if (route=="scene.copyHandler.sweep") return SweepStage(mid);
+
         }
         return HandleCore(route,payload);
     }
 
-    private JsonObject SweepStage(int mid)
+    private JsonObject SweepStage(int mid, bool confirmed)
     {
         if (activeCopy!=null) return Error(400,"请先结束当前战斗");
         var row=FeatureRow("Sweep",mid);
@@ -148,7 +149,19 @@ internal sealed partial class GameState
         int price=ReadInt(cost,"consume_count",0);
         if(price<=0 || ReadString(cost,"consume_subType","")!="sweepEnergy") return Error(400,"速通消耗配置无效");
         int balance=ReadInt(info,"sweepEnergy",0);
-        if(balance<price) return Error(400,"速通能量不足");
+        // Only the confirmed repeat action may spend tickets. Buy only the missing resources.
+        bool extraRun = StageUsed(mid) >= 2;
+        int energy = Math.Clamp(balance,0,price);
+        if (!confirmed && (extraRun || energy < price))
+            return Error(400,"次数或速通能量不足，请确认再次速通费用");
+        int runPrice = Nightmare(mid)
+            ? ReadInt(FeatureRow("DungeonTreasureShare",1400200),"purchaseTicket",0)
+            : ReadInt(FeatureRow("Dungeon",mid),"consume_count",0);
+        int energyRate = ReadInt(FeatureRow("Common",1),"sweepEnergyTicket",2);
+        if ((extraRun && runPrice <= 0) || energyRate <= 0) return Error(400,"速通价格配置无效");
+        int tickets = checked((extraRun ? runPrice : 0) + (price-energy)*energyRate);
+        int wallet = GetMoney("ticket");
+        if (tickets > wallet) return Error(400,"点券不足");
         var drops=new JsonArray();
         foreach(int id in StageNumbers(row["dropId"]))
             if(dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next());
@@ -172,11 +185,21 @@ internal sealed partial class GameState
             if (reward["type"]?.ToString()!="coin") reward["id"] ??= ReadInt(reward,"subType",0);
             give.Add(reward);
         }
-        info["sweepEnergy"]=balance-price;
-        SpendStageRun(mid);
+        var consume = new JsonArray();
+        if (energy > 0)
+        {
+            info["sweepEnergy"]=balance-energy;
+            consume.Add(new JsonObject { ["type"]="coin", ["subType"]="sweepEnergy", ["count"]=energy });
+        }
+        if (tickets > 0)
+        {
+            SetMoney("ticket",wallet-tickets);
+            consume.Add(new JsonObject { ["type"]="coin", ["subType"]="ticket", ["count"]=tickets });
+        }
+        if (!extraRun) SpendStageRun(mid);
         Save();
         var result=new JsonObject { ["code"]=200,["give"]=give,["dungeon"]=record.DeepClone(),
-            ["consume"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="sweepEnergy",["count"]=price}) };
+            ["consume"]=consume, ["ticket"]=wallet-tickets, ["sweepEnergy"]=balance-energy };
         StageCounters(result);
         return result;
     }

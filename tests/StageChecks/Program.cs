@@ -132,6 +132,29 @@ internal static class StageChecks
         Check(game.GetMoney("ticket")==500,"failed purchase");
         Check((int)Call("buyDungeonTreasureCnt",new(){["id"]=1400200})["ticket"]==300,"replay");
         Console.WriteLine("stage purchase and sweep OK");
+        void Repeat(int mid,int energy,int cost,int remaining)
+        {
+            game.info["sweepEnergy"]=energy;
+            var before=game.GetMoney("ticket");
+            var reply=Call("sweep",new(){["mid"]=mid,["type"]=1});
+            int left=mid==40010 ? (int)reply["dungeonTreasure"]["1400200"]["remainCnt"] : 2-(int)reply["dungeon"]["dailyCount"];
+            Check(left==remaining && game.GetMoney("ticket")==before-cost && (int)game.info["sweepEnergy"]==Math.Max(0,energy-10),"repeat "+mid+" cost "+cost);
+            Check(reply["give"].AsArray().Count>0 && reply["consume"].AsArray().Where(x=>x["subType"].ToString()=="ticket").Sum(x=>(int)x["count"])==cost,"repeat response");
+        }
+        game.SetMoney("ticket",2000);
+        Repeat(30060,0,20,0);
+        Repeat(30060,10,100,0);
+        Repeat(30060,0,120,0);
+        Repeat(40010,0,20,0);
+        Repeat(40010,10,200,0);
+        Repeat(40010,0,220,0);
+        Repeat(40010,5,210,0);
+        game.SetMoney("ticket",100);
+        game.info["sweepEnergy"]=5;
+        Call("sweep",new(){["mid"]=40010,["type"]=1},false);
+        Call("sweep",new(){["mid"]=30050,["type"]=0},false);
+        Check(game.GetMoney("ticket")==100 && (int)game.info["sweepEnergy"]==5,"failed repeat changed resources");
+        Console.WriteLine("repeat prices and insufficient balance OK");
         game.info["stageCountDay"]="20000101";
         Start(40010);
         Finish(3);
