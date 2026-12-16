@@ -369,6 +369,20 @@ internal class Program
 					}
 					string method = array2[0];
 					string path = Uri.UnescapeDataString(array2[1].Split('?')[0]);
+					int end = path.Length > 1 ? path.IndexOf('/', 1) : -1;
+					if (method == "GET" && path.StartsWith("/__zm5", StringComparison.Ordinal)
+						&& end > 0
+						&& path[1..end] is "__zm5st" or "__zm5rb" or "__zm5aw" or "__zm5fz" or "__zm5pf" or "__zm5sc" or "__zm5sp" or "__zm5stuck_js")
+					{
+						// A failed trace request can trigger another Flash IOError report.
+						string tag = path[(end + 1)..];
+						bool frame = path[1..end] == "__zm5st" && tag.Length > 7 && tag[0] == 'S'
+							&& tag.EndsWith("_error", StringComparison.Ordinal) && int.TryParse(tag.AsSpan(1, tag.Length - 7), out _);
+						if (!frame)
+							DiagnosticLog.Write("[client] " + path[..Math.Min(1024, path.Length)].Replace('\r', ' ').Replace('\n', ' '));
+						await WriteHttp(stream, 200, "image/gif", Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="));
+						return;
+					}
 					DiagnosticLog.Write("[http] " + array2[0] + " " + path);
 					if (path == "/recharge" || path == "/recharge/" || path.StartsWith("/recharge/", StringComparison.Ordinal))
 					{
