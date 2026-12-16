@@ -1,0 +1,334 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+internal sealed partial class GameState
+{
+	internal void EnsureBagItemCountAtLeast(int id, int count)
+	{
+		if (id <= 0 || count <= 0)
+		{
+			return;
+		}
+		JsonObject jsonObject = info["bag"]["item"].AsObject();
+		JsonObject jsonObject2 = jsonObject.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>().FirstOrDefault((JsonObject item) => ReadInt(item, "id", 0) == id);
+		if (jsonObject2 != null)
+		{
+			if (ReadInt(jsonObject2, "count", 0) < count)
+			{
+				jsonObject2["count"] = count;
+			}
+			return;
+		}
+		string text = $"local_item_{id}";
+		jsonObject[text] = new JsonObject
+		{
+			["id"] = id,
+			["entityId"] = text,
+			["type"] = "item",
+			["part"] = "item",
+			["count"] = count
+		};
+	}
+
+	internal void EnsureFairyFields(JsonObject fairy, FairyDefinition definition, string entityId)
+	{
+		Ensure(fairy, "id", definition.OriginalId);
+		Ensure(fairy, "entityId", entityId);
+		Ensure(fairy, "type", "fairy");
+		Ensure(fairy, "part", "fairy");
+		Ensure(fairy, "index", 0);
+		Ensure(fairy, "count", 1);
+		Ensure(fairy, "step", definition.Step);
+		Ensure(fairy, "name", definition.Name);
+		Ensure(fairy, "resourceId", definition.ResourceId);
+		Ensure(fairy, "quality", definition.Quality);
+		Ensure(fairy, "level", 1);
+		Ensure(fairy, "exp", 0);
+		Ensure(fairy, "expMax", fairyCatalog.GetExpMax(ReadInt(fairy, "level", 1)));
+		Ensure(fairy, "haloLevel", 0);
+		Ensure(fairy, "atk", definition.Atk);
+		Ensure(fairy, "critical", definition.Critical);
+		Ensure(fairy, "hit", definition.Hit);
+		Ensure(fairy, "lucky", definition.Lucky);
+		Ensure(fairy, "skills", definition.Skills);
+		EnsureObjectOn(fairy, "train");
+		JsonObject obj = fairy["train"].AsObject();
+		string[] array = new string[4] { "atk", "critical", "hit", "lucky" };
+		foreach (string key in array)
+		{
+			Ensure(obj, key, 0);
+		}
+		EnsureObjectOn(fairy, "inlay");
+		EnsureObjectOn(fairy, "gemHole");
+	}
+
+	private JsonObject PetSkillResponse(JsonObject pet, int skillId, int level, JsonObject payload)
+	{
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = pet.DeepClone(),
+			["skillId"] = skillId,
+			["level"] = level,
+			["entityId"] = ReadString(pet, "entityId", string.Empty),
+			["consume"] = new JsonArray(),
+			["give"] = new JsonArray()
+		};
+	}
+
+	private JsonObject? FindPetFromPayload(JsonObject payload)
+	{
+		string text = ReadString(payload, "petEntityId", ReadString(payload, "entityId", string.Empty));
+		if (!string.IsNullOrWhiteSpace(text))
+		{
+			JsonObject jsonObject = FindPet(text);
+			if (jsonObject != null)
+			{
+				return jsonObject;
+			}
+		}
+		int id = ReadInt(payload, "petId", ReadInt(payload, "id", 0));
+		if (id <= 0 || !(info["bag"]?["pet"] is JsonObject source))
+		{
+			return null;
+		}
+		return source.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>().FirstOrDefault((JsonObject p) => ReadInt(p, "id", 0) == id);
+	}
+
+	private void SavePetState(JsonObject pet)
+	{
+		RecalculatePetFightPower(pet);
+		if (ReadInt(pet, "fightStatus", -1) >= 0)
+		{
+			JsonObject jsonObject = info["p1"]?.AsObject();
+			if (jsonObject != null)
+			{
+				SaveActiveRoleLoadout(jsonObject);
+			}
+		}
+		Save();
+	}
+
+	private JsonObject ComposeMagicWeapon(JsonObject payload)
+	{
+		return RelicLifecycle.Compose(this, payload);
+	}
+
+	private JsonObject UpgradeMagicWeapon(JsonObject payload, bool advance)
+	{
+		return RelicLifecycle.Upgrade(this, payload, advance);
+	}
+
+	private JsonObject ResetMagicAttribute(JsonObject payload, bool confirm, bool luckyOnly = false)
+	{
+		string text = ReadString(payload, "entityId", pendingMagicWeaponEntityId);
+		JsonObject jsonObject = FindMagicWeapon(text);
+		if (jsonObject == null)
+		{
+			return Error(404, "Magic weapon " + text + " was not found");
+		}
+		JsonObject jsonObject2;
+		if (confirm && pendingMagicWeapon != null && pendingMagicWeaponEntityId == text)
+		{
+			jsonObject2 = pendingMagicWeapon.DeepClone().AsObject();
+		}
+		else
+		{
+			jsonObject2 = jsonObject.DeepClone().AsObject();
+			if (luckyOnly)
+			{
+				jsonObject2["lucky"] = Random.Shared.Next(1, 101);
+			}
+			else
+			{
+				jsonObject2["growthRate"] = Math.Min(CollectionBonus.NativeRelicCap(this, payload), Math.Max(1, ReadInt(jsonObject2, "growthRate", 1) + 1));
+				jsonObject2["fiveElements"] = CollectionBonus.NativeRelicElements(this, payload);
+			}
+		}
+		if (confirm)
+		{
+			jsonObject.Clear();
+			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
+			{
+				jsonObject[item.Key] = item.Value?.DeepClone();
+			}
+			pendingMagicWeaponEntityId = string.Empty;
+			pendingMagicWeapon = null;
+			SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+			Save();
+		}
+		else
+		{
+			pendingMagicWeaponEntityId = text;
+			pendingMagicWeapon = jsonObject2.DeepClone().AsObject();
+		}
+		return new JsonObject
+		{
+			["code"] = 200,
+			["type"] = ReadInt(payload, "type", 0),
+			["newMagicWeapon"] = jsonObject2,
+			["magicWeapon"] = (confirm ? jsonObject.DeepClone() : jsonObject2.DeepClone()),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject InlayRune(JsonObject payload)
+	{
+		string text = ReadString(payload, "entityId", string.Empty);
+		string text2 = ReadString(payload, "runeEntityId", string.Empty);
+		JsonObject jsonObject = FindMagicWeapon(text);
+		if (jsonObject == null)
+		{
+			return Error(404, "Magic weapon was not found");
+		}
+		JsonObject jsonObject2 = FindRune(text2);
+		if (jsonObject2 == null)
+		{
+			return Error(404, "Rune was not found");
+		}
+		int num = Math.Clamp(ReadInt(payload, "i", ReadInt(payload, "index", 0)), 0, 2);
+		JsonObject jsonObject3 = (JsonObject)(jsonObject["inlay"] = jsonObject["inlay"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject4 = jsonObject2.DeepClone().AsObject();
+		jsonObject4["part"] = num;
+		jsonObject3[num.ToString()] = jsonObject4;
+		info["bag"]?["rune"]?.AsObject().Remove(text2);
+		SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["entityId"] = text,
+			["runeEntityId"] = text2,
+			["index"] = num,
+			["magicWeapon"] = jsonObject.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject UninlayRune(JsonObject payload)
+	{
+		string text = ReadString(payload, "entityId", string.Empty);
+		JsonObject jsonObject = FindMagicWeapon(text);
+		if (jsonObject == null)
+		{
+			return Error(404, "Magic weapon was not found");
+		}
+		int num = Math.Clamp(ReadInt(payload, "i", ReadInt(payload, "index", 0)), 0, 2);
+		JsonObject jsonObject2 = jsonObject["inlay"]?.AsObject();
+		JsonObject jsonObject3 = null;
+		if (jsonObject2?[num.ToString()] is JsonObject jsonObject4)
+		{
+			jsonObject3 = jsonObject4.DeepClone().AsObject();
+			jsonObject2.Remove(num.ToString());
+			AddItemObjectToBag(info["bag"].AsObject(), jsonObject3);
+		}
+		SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["entityId"] = text,
+			["index"] = num,
+			["rune"] = jsonObject3,
+			["magicWeapon"] = jsonObject.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject ResetRuneAttribute(JsonObject payload, bool confirm)
+	{
+		string text = ReadString(payload, "entityId", pendingRuneEntityId);
+		JsonObject jsonObject = FindRune(text);
+		if (jsonObject == null)
+		{
+			return Error(404, "Rune was not found");
+		}
+		JsonObject jsonObject2;
+		if (confirm && pendingRune != null && pendingRuneEntityId == text)
+		{
+			jsonObject2 = pendingRune.DeepClone().AsObject();
+		}
+		else
+		{
+			jsonObject2 = jsonObject.DeepClone().AsObject();
+			jsonObject2["value"] = Random.Shared.Next(1, 101);
+			jsonObject2["attr"] = Random.Shared.Next(1, 101);
+		}
+		if (confirm)
+		{
+			jsonObject.Clear();
+			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
+			{
+				jsonObject[item.Key] = item.Value?.DeepClone();
+			}
+			pendingRuneEntityId = string.Empty;
+			pendingRune = null;
+			Save();
+		}
+		else
+		{
+			pendingRuneEntityId = text;
+			pendingRune = jsonObject2.DeepClone().AsObject();
+		}
+		return new JsonObject
+		{
+			["code"] = 200,
+			["entityId"] = text,
+			["newAttr"] = jsonObject2,
+			["rune"] = (confirm ? jsonObject.DeepClone() : jsonObject2),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject InheritRune(JsonObject payload)
+	{
+		string text = ReadString(payload, "entityId", string.Empty);
+		string entityId = ReadString(payload, "targetId", string.Empty);
+		JsonObject jsonObject = FindRune(text);
+		JsonObject jsonObject2 = FindRune(entityId);
+		if (jsonObject == null || jsonObject2 == null)
+		{
+			return Error(404, "Rune was not found");
+		}
+		string[] array = new string[4] { "value", "attr", "level", "quality" };
+		foreach (string propertyName in array)
+		{
+			if (jsonObject[propertyName] != null)
+			{
+				jsonObject2[propertyName] = jsonObject[propertyName].DeepClone();
+			}
+		}
+		info["bag"]?["rune"]?.AsObject().Remove(text);
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["delId"] = text,
+			["rune"] = jsonObject2.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject? FindRune(string entityId)
+	{
+		if (string.IsNullOrWhiteSpace(entityId))
+		{
+			return null;
+		}
+		return info["bag"]?["rune"]?[entityId]?.AsObject();
+	}
+
+	internal JsonObject? FindMagicWeapon(string entityId)
+	{
+		if (info["p1"]?["equipments"]?["amulet"] is JsonObject jsonObject && ReadString(jsonObject, "entityId", string.Empty) == entityId)
+		{
+			return jsonObject;
+		}
+		return info["bag"]?["magicWeapon"]?[entityId]?.AsObject();
+	}
+
+}

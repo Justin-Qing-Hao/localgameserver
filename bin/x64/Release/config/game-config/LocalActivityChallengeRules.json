@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "timezone": "UTC+08:00",
+  "stages": {
+    "500120": {
+      "group": 20,
+      "name": "GM切磋（普通）",
+      "freeLimit": 2,
+      "paidCost": 200,
+      "level": 30,
+      "requiredDungeons": "3",
+      "taskId": 1,
+      "hideAfterDungeonId": 0,
+      "roleConditions": 0,
+      "fixedAttribute": 1
+    },
+    "500127": {
+      "group": 20,
+      "name": "GM切磋（噩梦）",
+      "freeLimit": 2,
+      "paidCost": 200,
+      "level": 30,
+      "requiredDungeons": "3",
+      "taskId": 1,
+      "hideAfterDungeonId": 0,
+      "roleConditions": 0,
+      "fixedAttribute": 0
+    },
+    "500106": {
+      "group": 24,
+      "name": "黑白无常（普通）",
+      "freeLimit": 2,
+      "paidCost": 200,
+      "level": 30,
+      "requiredDungeons": "3",
+      "taskId": 1,
+      "hideAfterDungeonId": 0,
+      "roleConditions": 0,
+      "fixedAttribute": 1
+    },
+    "500133": {
+      "group": 24,
+      "name": "黑白无常（噩梦）",
+      "freeLimit": 2,
+      "paidCost": 200,
+      "level": 30,
+      "requiredDungeons": "3",
+      "taskId": 1,
+      "hideAfterDungeonId": 0,
+      "roleConditions": 0,
+      "fixedAttribute": 0
+    }
+  }
+}

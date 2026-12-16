@@ -1,0 +1,77 @@
+package nape.constraint
+{
+   import zpp_nape.util.ZPP_ConstraintList;
+   
+   public final class ConstraintIterator
+   {
+      
+      public static var zpp_pool:ConstraintIterator = null;
+      
+      public var zpp_next:ConstraintIterator = null;
+      
+      public var zpp_inner:ConstraintList = null;
+      
+      public var zpp_i:int = 0;
+      
+      public var zpp_critical:Boolean = false;
+      
+      public function ConstraintIterator()
+      {
+      }
+      
+      public static function get(param1:ConstraintList) : ConstraintIterator
+      {
+         var _loc2_:* = null as ConstraintIterator;
+         var _loc3_:* = null as ConstraintIterator;
+         if(ConstraintIterator.zpp_pool == null)
+         {
+            ZPP_ConstraintList.§internal§ = true;
+            _loc3_ = new ConstraintIterator();
+            ZPP_ConstraintList.§internal§ = false;
+            _loc2_ = _loc3_;
+         }
+         else
+         {
+            _loc3_ = ConstraintIterator.zpp_pool;
+            ConstraintIterator.zpp_pool = _loc3_.zpp_next;
+            _loc2_ = _loc3_;
+         }
+         _loc2_.zpp_i = 0;
+         _loc2_.zpp_inner = param1;
+         _loc2_.zpp_critical = false;
+         return _loc2_;
+      }
+      
+      public function next() : Constraint
+      {
+         zpp_critical = false;
+         var _temp_2:* = zpp_inner;
+         var _loc1_:int;
+         zpp_i = int((_loc1_ = zpp_i) + 1);
+         return _temp_2.at(_loc1_);
+      }
+      
+      public function hasNext() : Boolean
+      {
+         zpp_inner.zpp_inner.valmod();
+         var _loc2_:ConstraintList = zpp_inner;
+         _loc2_.zpp_inner.valmod();
+         if(_loc2_.zpp_inner.zip_length)
+         {
+            _loc2_.zpp_inner.zip_length = false;
+            _loc2_.zpp_inner.user_length = _loc2_.zpp_inner.inner.length;
+         }
+         var _loc1_:int = _loc2_.zpp_inner.user_length;
+         zpp_critical = true;
+         if(zpp_i < _loc1_)
+         {
+            return true;
+         }
+         zpp_next = ConstraintIterator.zpp_pool;
+         ConstraintIterator.zpp_pool = this;
+         zpp_inner = null;
+         return false;
+      }
+   }
+}
+

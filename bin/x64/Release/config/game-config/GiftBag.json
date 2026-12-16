@@ -1,0 +1,162 @@
+{
+  "1": {
+    "saveType": 0,
+    "count": "1,1",
+    "type": "item",
+    "subType": "101012001,101018001",
+    "id": 1,
+    "activityId": -1,
+    "vipLevel": "1",
+    "timeType": 1
+  },
+  "2": {
+    "saveType": 0,
+    "count": "2,1",
+    "type": "item",
+    "subType": "101012001,101018001",
+    "id": 2,
+    "activityId": -1,
+    "vipLevel": "2",
+    "timeType": 1
+  },
+  "3": {
+    "saveType": 0,
+    "count": "3,2",
+    "type": "item",
+    "subType": "101012001,101018001",
+    "id": 3,
+    "activityId": -1,
+    "vipLevel": "3",
+    "timeType": 1
+  },
+  "4": {
+    "saveType": 0,
+    "count": "5,2,1",
+    "type": "item",
+    "subType": "101012001,101018001,101098098",
+    "id": 4,
+    "activityId": -1,
+    "vipLevel": "4",
+    "timeType": 1
+  },
+  "5": {
+    "saveType": 0,
+    "count": "7,3,1",
+    "type": "item",
+    "subType": "101012001,101018001,101098098",
+    "id": 5,
+    "activityId": -1,
+    "vipLevel": "5",
+    "timeType": 1
+  },
+  "6": {
+    "saveType": 0,
+    "count": "10,3,1",
+    "type": "item",
+    "subType": "101012001,101018001,101098099",
+    "id": 6,
+    "activityId": -1,
+    "vipLevel": "6",
+    "timeType": 1
+  },
+  "7": {
+    "saveType": 0,
+    "count": "13,4,1",
+    "type": "item",
+    "subType": "101012001,101018001,101098099",
+    "id": 7,
+    "activityId": -1,
+    "vipLevel": "7",
+    "timeType": 1
+  },
+  "8": {
+    "saveType": 0,
+    "count": "3,2,3,10",
+    "type": "item",
+    "subType": "101001001,101301001,101005001,101012001",
+    "id": 8,
+    "activityId": -1,
+    "vipLevel": "1;2;3;4;5;6;7;8",
+    "timeType": 0
+  },
+  "9": {
+    "saveType": 0,
+    "count": "1,1,1,1",
+    "type": "item",
+    "subType": "101099006,101099007,101099008,101012002",
+    "id": 9,
+    "activityId": -1,
+    "vipLevel": "2;3;4;5;6;7;8",
+    "timeType": 0
+  },
+  "10": {
+    "saveType": 0,
+    "count": "1,1,1,2",
+    "type": "item",
+    "subType": "101201002,101202002,101203002,101012002",
+    "id": 10,
+    "activityId": -1,
+    "vipLevel": "3;4;5;6;7;8",
+    "timeType": 0
+  },
+  "11": {
+    "saveType": 0,
+    "count": "1,1,1,3",
+    "type": "item",
+    "subType": "101101004,101097100,101097101,101012002",
+    "id": 11,
+    "activityId": -1,
+    "vipLevel": "4;5;6;7;8",
+    "timeType": 0
+  },
+  "12": {
+    "saveType": 0,
+    "count": "1;1,2,30",
+    "type": "feather;item",
+    "subType": "160000004;101101001,101006201,101026002",
+    "id": 12,
+    "activityId": -1,
+    "vipLevel": "5;6;7;8",
+    "timeType": 0
+  },
+  "13": {
+    "saveType": 0,
+    "count": "1,1,1,50",
+    "type": "item",
+    "subType": "101101037,101101038,101707006,101026002",
+    "id": 13,
+    "activityId": -1,
+    "vipLevel": "6;7;8",
+    "timeType": 0
+  },
+  "14": {
+    "saveType": 0,
+    "count": "1;1,1,100",
+    "type": "feather;item",
+    "subType": "160000005;101030051,101006302,101026002",
+    "id": 14,
+    "activityId": -1,
+    "vipLevel": "7;8",
+    "timeType": 0
+  },
+  "15": {
+    "saveType": 0,
+    "count": "15,5,1",
+    "type": "item",
+    "subType": "101012001,101018001,101098100",
+    "id": 15,
+    "activityId": -1,
+    "vipLevel": "8",
+    "timeType": 1
+  },
+  "16": {
+    "saveType": 0,
+    "count": "1,1,1,6",
+    "type": "item",
+    "subType": "101099041,101099042,101099043,101020004",
+    "id": 16,
+    "activityId": -1,
+    "vipLevel": "8",
+    "timeType": 0
+  }
+}

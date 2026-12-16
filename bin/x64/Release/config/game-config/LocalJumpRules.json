@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "jump": {
+    "freeNum": 3,
+    "freeResurrectionNum": 3,
+    "id": 1,
+    "activityId": 2014,
+    "itemId": 101022011,
+    "meterMax": 200,
+    "challengeAgainTicket": 100,
+    "perMeter": 60,
+    "perItem": "0,0;20,1;40,2;60,3;80,4;100,5;120,6;140,7;160,8;180,9;200,10;9999999,10",
+    "endRewardId": 4045
+  },
+  "reward": {
+    "count": "1",
+    "type": "item",
+    "subType": "101098022",
+    "id": 4045,
+    "describe1": "-1",
+    "describe": "七夕达到终点的额外奖励"
+  },
+  "gate": {
+    "level": 20,
+    "content": "七夕跳一跳",
+    "id": 15,
+    "activityId": 2014,
+    "name": "jumpOneJump",
+    "hideAfterDungeonId": 0,
+    "taskId": 1,
+    "dungeonId": "1",
+    "roleConditions": 0
+  }
+}

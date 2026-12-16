@@ -1,0 +1,26 @@
+package modules.helpTip
+{
+   import modules.BasicMediator;
+   
+   public class HelpTipMediator extends BasicMediator
+   {
+      
+      private var viewer:HelpTipModule;
+      
+      public function HelpTipMediator(param1:String = null, param2:Object = null)
+      {
+         super(param1,param2);
+         viewer = param2 as HelpTipModule;
+      }
+      
+      override protected function buttonHandler(param1:String) : void
+      {
+         super.buttonHandler(param1);
+      }
+      
+      override public function onRemove() : void
+      {
+      }
+   }
+}
+

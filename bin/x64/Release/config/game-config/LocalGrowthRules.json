@@ -1,0 +1,382 @@
+{
+  "version": 1,
+  "period": "BeijingDayMondayWeek",
+  "tasks": {
+    "990019": {
+      "id": 990019,
+      "name": "使用点券",
+      "level": 20,
+      "levelMax": 999,
+      "dungeonId": -1,
+      "showPreTaskId": 990008,
+      "activePoint": 100,
+      "targetDescribe": null,
+      "openModule": "mall",
+      "openModuleParam": null,
+      "kind": "ticket",
+      "target": 1000,
+      "sourceRewardId": 10416
+    },
+    "990027": {
+      "id": 990027,
+      "name": "使用10000灵魂",
+      "level": 1,
+      "levelMax": 30,
+      "dungeonId": -1,
+      "showPreTaskId": -1,
+      "activePoint": 20,
+      "targetDescribe": null,
+      "openModule": "-1",
+      "openModuleParam": null,
+      "kind": "spirit",
+      "target": 10000,
+      "sourceRewardId": 10422
+    },
+    "990001": {
+      "id": 990001,
+      "name": "每日登录",
+      "level": 1,
+      "levelMax": 999,
+      "dungeonId": -1,
+      "showPreTaskId": -1,
+      "activePoint": 10,
+      "targetDescribe": null,
+      "openModule": "-1",
+      "openModuleParam": null,
+      "kind": "login",
+      "target": 1,
+      "sourceRewardId": 10401
+    },
+    "990005": {
+      "id": 990005,
+      "name": "精英挑战",
+      "level": 6,
+      "levelMax": 999,
+      "dungeonId": 3,
+      "showPreTaskId": -1,
+      "activePoint": 15,
+      "targetDescribe": null,
+      "openModule": "createTeam",
+      "openModuleParam": null,
+      "kind": "elite",
+      "target": 3,
+      "sourceRewardId": 10405,
+      "mids": [
+        30720,
+        30740,
+        30780,
+        30770,
+        30760,
+        30800,
+        30730,
+        30750,
+        30790,
+        30010,
+        30020,
+        30030,
+        30040,
+        30050,
+        30060,
+        30070,
+        30080,
+        30090,
+        30100,
+        30110,
+        30120,
+        30130,
+        30140,
+        30150,
+        30160,
+        30170,
+        30180,
+        30190,
+        30200,
+        30210,
+        30220,
+        30230,
+        30240,
+        30250,
+        30260,
+        30270,
+        30280,
+        30290,
+        30300,
+        30310,
+        30320,
+        30330,
+        30340,
+        30350,
+        30360,
+        30370,
+        30380,
+        30390,
+        30400,
+        30410,
+        30420,
+        30430,
+        30440,
+        30450,
+        30460,
+        30470,
+        30480,
+        30490,
+        30500,
+        30510,
+        30520,
+        30530,
+        30540,
+        30550,
+        30560,
+        30570,
+        30580,
+        30590,
+        30600,
+        30610,
+        30620,
+        30630,
+        30640,
+        30650,
+        30660,
+        30670,
+        30680,
+        30690,
+        30700,
+        30710
+      ]
+    },
+    "990006": {
+      "id": 990006,
+      "name": "噩梦挑战",
+      "level": 1,
+      "levelMax": 999,
+      "dungeonId": 30090,
+      "showPreTaskId": -1,
+      "activePoint": 10,
+      "targetDescribe": null,
+      "openModule": "createTeam",
+      "openModuleParam": "1",
+      "kind": "nightmare",
+      "target": 1,
+      "sourceRewardId": 10406,
+      "mids": [
+        40010,
+        40020,
+        40030,
+        40040,
+        40050,
+        40060,
+        40070,
+        40080,
+        40090,
+        40100,
+        40110,
+        40120,
+        40130,
+        40140,
+        40150,
+        40160,
+        40170,
+        40180,
+        40190,
+        40200,
+        40210,
+        40220,
+        40230,
+        40240,
+        40250,
+        40260,
+        40270
+      ]
+    },
+    "990008": {
+      "id": 990008,
+      "name": "使用点券",
+      "level": 20,
+      "levelMax": 999,
+      "dungeonId": -1,
+      "showPreTaskId": -1,
+      "activePoint": 30,
+      "targetDescribe": null,
+      "openModule": "mall",
+      "openModuleParam": null,
+      "kind": "ticket",
+      "target": 100,
+      "sourceRewardId": 10408
+    },
+    "990011": {
+      "id": 990011,
+      "name": "神兽森林",
+      "level": 12,
+      "levelMax": 999,
+      "dungeonId": 6,
+      "showPreTaskId": -1,
+      "activePoint": 10,
+      "targetDescribe": null,
+      "openModule": "forest",
+      "openModuleParam": null,
+      "kind": "forest",
+      "target": 2,
+      "sourceRewardId": 10411,
+      "mids": [
+        300101,
+        300102,
+        300103,
+        300104,
+        300105,
+        300106,
+        300107,
+        300108,
+        300109,
+        300110,
+        300111,
+        300112
+      ]
+    }
+  },
+  "rewards": {
+    "1": {
+      "id": 1,
+      "period": "day",
+      "point": 30,
+      "enabled": true,
+      "reason": "",
+      "items": [
+        {
+          "id": 101026001,
+          "count": 5,
+          "name": "宝石结晶"
+        }
+      ]
+    },
+    "2": {
+      "id": 2,
+      "period": "day",
+      "point": 60,
+      "enabled": true,
+      "reason": "",
+      "items": [
+        {
+          "id": 101026001,
+          "count": 5,
+          "name": "宝石结晶"
+        }
+      ]
+    },
+    "3": {
+      "id": 3,
+      "period": "day",
+      "point": 90,
+      "enabled": true,
+      "reason": "",
+      "items": [
+        {
+          "id": 101018001,
+          "count": 1,
+          "name": "仙织革"
+        }
+      ]
+    },
+    "4": {
+      "id": 4,
+      "period": "day",
+      "point": 120,
+      "enabled": true,
+      "reason": "",
+      "items": [
+        {
+          "id": 101026001,
+          "count": 5,
+          "name": "宝石结晶"
+        }
+      ]
+    },
+    "5": {
+      "id": 5,
+      "period": "day",
+      "point": 150,
+      "enabled": false,
+      "reason": "速通水晶的使用链尚未接入，整档暂不可领取",
+      "items": [
+        {
+          "id": 101026001,
+          "count": 10,
+          "name": "宝石结晶"
+        },
+        {
+          "id": 101051001,
+          "count": 1,
+          "name": "普通聚灵珠"
+        },
+        {
+          "id": 101037001,
+          "count": 1,
+          "name": "速通水晶"
+        }
+      ]
+    },
+    "11": {
+      "id": 11,
+      "period": "week",
+      "point": 450,
+      "enabled": false,
+      "reason": "2级宝石盒的随机开箱链尚未接入，整档暂不可领取",
+      "items": [
+        {
+          "id": 101098002,
+          "count": 1,
+          "name": "2级宝石盒"
+        }
+      ]
+    },
+    "12": {
+      "id": 12,
+      "period": "week",
+      "point": 900,
+      "enabled": true,
+      "reason": "",
+      "items": [
+        {
+          "id": 101097015,
+          "count": 1,
+          "name": "小袋宝石结晶"
+        }
+      ]
+    }
+  },
+  "unsupportedTaskIds": [
+    990016,
+    990017,
+    990018,
+    990020,
+    990021,
+    990022,
+    990023,
+    990024,
+    990025,
+    990026,
+    990028,
+    990029,
+    990030,
+    990031,
+    990032,
+    990002,
+    990003,
+    990004,
+    990007,
+    990009,
+    990010,
+    990012,
+    990013,
+    990014,
+    990015
+  ],
+  "notes": [
+    "仅统计部署后真实成功事件，不补算历史活跃",
+    "任务领取只增加日/周活跃分；未接入斗神积分不发放",
+    "每日奖励不含未接入清禾积分；90分仙织革数量修正为1",
+    "每日150分、每周450分整档暂不可领取；不发替代奖励",
+    "神兽森林/精英/噩梦只统计已有单人挑战成功结算，原进入条件及费用不改",
+    "点券和灵魂消费以服务端consume且钱包实际净减少为准；客户端计数无效",
+    "图鉴为原九类只读资料，不代表所有物品玩法已实现"
+  ]
+}

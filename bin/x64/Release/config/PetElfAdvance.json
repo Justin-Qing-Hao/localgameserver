@@ -1,0 +1,1532 @@
+{
+  "240250104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240250104,
+    "name": "竹隐",
+    "refineNum": 5,
+    "targetId": 240250105,
+    "petElfNum": 1
+  },
+  "240250105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240250105,
+    "name": "竹隐",
+    "refineNum": 5,
+    "targetId": 240250106,
+    "petElfNum": 1
+  },
+  "240250101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240250101,
+    "name": "竹隐",
+    "refineNum": 5,
+    "targetId": 240250102,
+    "petElfNum": 0
+  },
+  "240250102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240250102,
+    "name": "竹隐",
+    "refineNum": 5,
+    "targetId": 240250103,
+    "petElfNum": 0
+  },
+  "240250103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240250103,
+    "name": "竹隐",
+    "refineNum": 5,
+    "targetId": 240250104,
+    "petElfNum": 1
+  },
+  "240010501": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010501,
+    "name": "草木蝶",
+    "refineNum": 5,
+    "targetId": 240010502,
+    "petElfNum": 0
+  },
+  "240010502": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010502,
+    "name": "草木蝶",
+    "refineNum": 5,
+    "targetId": 240010503,
+    "petElfNum": 0
+  },
+  "240010503": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010503,
+    "name": "草木蝶",
+    "refineNum": 5,
+    "targetId": 240010504,
+    "petElfNum": 1
+  },
+  "240010504": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010504,
+    "name": "草木蝶",
+    "refineNum": 5,
+    "targetId": 240010505,
+    "petElfNum": 1
+  },
+  "240010505": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010505,
+    "name": "草木蝶",
+    "refineNum": 5,
+    "targetId": 240010506,
+    "petElfNum": 1
+  },
+  "240100101": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240100101,
+    "name": "雪团",
+    "refineNum": 5,
+    "targetId": 240100102,
+    "petElfNum": 0
+  },
+  "240100102": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240100102,
+    "name": "雪团",
+    "refineNum": 5,
+    "targetId": 240100103,
+    "petElfNum": 0
+  },
+  "240100103": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240100103,
+    "name": "雪团",
+    "refineNum": 5,
+    "targetId": 240100104,
+    "petElfNum": 1
+  },
+  "240100104": {
+    "count": 11,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240100104,
+    "name": "雪团",
+    "refineNum": 5,
+    "targetId": 240100105,
+    "petElfNum": 1
+  },
+  "240100105": {
+    "count": 18,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240100105,
+    "name": "雪团",
+    "refineNum": 5,
+    "targetId": 240100106,
+    "petElfNum": 1
+  },
+  "240110101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240110101,
+    "name": "冰灵",
+    "refineNum": 5,
+    "targetId": 240110102,
+    "petElfNum": 0
+  },
+  "240110102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240110102,
+    "name": "冰灵",
+    "refineNum": 5,
+    "targetId": 240110103,
+    "petElfNum": 0
+  },
+  "240110103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240110103,
+    "name": "冰灵",
+    "refineNum": 5,
+    "targetId": 240110104,
+    "petElfNum": 1
+  },
+  "240110104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240110104,
+    "name": "冰灵",
+    "refineNum": 5,
+    "targetId": 240110105,
+    "petElfNum": 1
+  },
+  "240110105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240110105,
+    "name": "冰灵",
+    "refineNum": 5,
+    "targetId": 240110106,
+    "petElfNum": 1
+  },
+  "240260105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240260105,
+    "name": "豹灵",
+    "refineNum": 5,
+    "targetId": 240260106,
+    "petElfNum": 1
+  },
+  "240260101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240260101,
+    "name": "豹灵",
+    "refineNum": 5,
+    "targetId": 240260102,
+    "petElfNum": 0
+  },
+  "240260102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240260102,
+    "name": "豹灵",
+    "refineNum": 5,
+    "targetId": 240260103,
+    "petElfNum": 0
+  },
+  "240260103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240260103,
+    "name": "豹灵",
+    "refineNum": 5,
+    "targetId": 240260104,
+    "petElfNum": 1
+  },
+  "240260104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240260104,
+    "name": "豹灵",
+    "refineNum": 5,
+    "targetId": 240260105,
+    "petElfNum": 1
+  },
+  "240270101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240270101,
+    "name": "锦瑶",
+    "refineNum": 5,
+    "targetId": 240270102,
+    "petElfNum": 0
+  },
+  "240270102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240270102,
+    "name": "锦瑶",
+    "refineNum": 5,
+    "targetId": 240270103,
+    "petElfNum": 0
+  },
+  "240270103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240270103,
+    "name": "锦瑶",
+    "refineNum": 5,
+    "targetId": 240270104,
+    "petElfNum": 1
+  },
+  "240270105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240270105,
+    "name": "锦瑶",
+    "refineNum": 5,
+    "targetId": 240270106,
+    "petElfNum": 1
+  },
+  "240270104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240270104,
+    "name": "锦瑶",
+    "refineNum": 5,
+    "targetId": 240270105,
+    "petElfNum": 1
+  },
+  "240120101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240120101,
+    "name": "诛惩之灵",
+    "refineNum": 5,
+    "targetId": 240120102,
+    "petElfNum": 0
+  },
+  "240120102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240120102,
+    "name": "诛惩之灵",
+    "refineNum": 5,
+    "targetId": 240120103,
+    "petElfNum": 0
+  },
+  "240120103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240120103,
+    "name": "诛惩之灵",
+    "refineNum": 5,
+    "targetId": 240120104,
+    "petElfNum": 1
+  },
+  "240120104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240120104,
+    "name": "诛惩之灵",
+    "refineNum": 5,
+    "targetId": 240120105,
+    "petElfNum": 1
+  },
+  "240120105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240120105,
+    "name": "诛惩之灵",
+    "refineNum": 5,
+    "targetId": 240120106,
+    "petElfNum": 1
+  },
+  "240010801": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010801,
+    "name": "震雷蝶",
+    "refineNum": 5,
+    "targetId": 240010802,
+    "petElfNum": 0
+  },
+  "240010802": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010802,
+    "name": "震雷蝶",
+    "refineNum": 5,
+    "targetId": 240010803,
+    "petElfNum": 0
+  },
+  "240010803": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010803,
+    "name": "震雷蝶",
+    "refineNum": 5,
+    "targetId": 240010804,
+    "petElfNum": 1
+  },
+  "240010804": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010804,
+    "name": "震雷蝶",
+    "refineNum": 5,
+    "targetId": 240010805,
+    "petElfNum": 1
+  },
+  "240010805": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010805,
+    "name": "震雷蝶",
+    "refineNum": 5,
+    "targetId": 240010806,
+    "petElfNum": 1
+  },
+  "240130102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240130102,
+    "name": "鹰眼",
+    "refineNum": 5,
+    "targetId": 240130103,
+    "petElfNum": 0
+  },
+  "240130103": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240130103,
+    "name": "鹰眼",
+    "refineNum": 5,
+    "targetId": 240130104,
+    "petElfNum": 1
+  },
+  "240130104": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240130104,
+    "name": "鹰眼",
+    "refineNum": 5,
+    "targetId": 240130105,
+    "petElfNum": 1
+  },
+  "240130105": {
+    "count": 14,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240130105,
+    "name": "鹰眼",
+    "refineNum": 5,
+    "targetId": 240130106,
+    "petElfNum": 1
+  },
+  "240130101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240130101,
+    "name": "鹰眼",
+    "refineNum": 5,
+    "targetId": 240130102,
+    "petElfNum": 0
+  },
+  "240010301": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010301,
+    "name": "盈波蝶",
+    "refineNum": 5,
+    "targetId": 240010302,
+    "petElfNum": 0
+  },
+  "240010302": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010302,
+    "name": "盈波蝶",
+    "refineNum": 5,
+    "targetId": 240010303,
+    "petElfNum": 0
+  },
+  "240010303": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010303,
+    "name": "盈波蝶",
+    "refineNum": 5,
+    "targetId": 240010304,
+    "petElfNum": 1
+  },
+  "240010304": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010304,
+    "name": "盈波蝶",
+    "refineNum": 5,
+    "targetId": 240010305,
+    "petElfNum": 1
+  },
+  "240010305": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010305,
+    "name": "盈波蝶",
+    "refineNum": 5,
+    "targetId": 240010306,
+    "petElfNum": 1
+  },
+  "240140101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240140101,
+    "name": "水之灵",
+    "refineNum": 5,
+    "targetId": 240140102,
+    "petElfNum": 0
+  },
+  "240140102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240140102,
+    "name": "水之灵",
+    "refineNum": 5,
+    "targetId": 240140103,
+    "petElfNum": 0
+  },
+  "240140103": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240140103,
+    "name": "水之灵",
+    "refineNum": 5,
+    "targetId": 240140104,
+    "petElfNum": 1
+  },
+  "240140104": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240140104,
+    "name": "水之灵",
+    "refineNum": 5,
+    "targetId": 240140105,
+    "petElfNum": 1
+  },
+  "240150101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240150101,
+    "name": "花之灵",
+    "refineNum": 5,
+    "targetId": 240150102,
+    "petElfNum": 0
+  },
+  "240150102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240150102,
+    "name": "花之灵",
+    "refineNum": 5,
+    "targetId": 240150103,
+    "petElfNum": 0
+  },
+  "240150103": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240150103,
+    "name": "花之灵",
+    "refineNum": 5,
+    "targetId": 240150104,
+    "petElfNum": 1
+  },
+  "240150104": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240150104,
+    "name": "花之灵",
+    "refineNum": 5,
+    "targetId": 240150105,
+    "petElfNum": 1
+  },
+  "240150105": {
+    "count": 14,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240150105,
+    "name": "花之灵",
+    "refineNum": 5,
+    "targetId": 240150106,
+    "petElfNum": 1
+  },
+  "240160101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240160101,
+    "name": "木之灵",
+    "refineNum": 5,
+    "targetId": 240160102,
+    "petElfNum": 0
+  },
+  "240160102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240160102,
+    "name": "木之灵",
+    "refineNum": 5,
+    "targetId": 240160103,
+    "petElfNum": 0
+  },
+  "240160103": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240160103,
+    "name": "木之灵",
+    "refineNum": 5,
+    "targetId": 240160104,
+    "petElfNum": 1
+  },
+  "240160104": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240160104,
+    "name": "木之灵",
+    "refineNum": 5,
+    "targetId": 240160105,
+    "petElfNum": 1
+  },
+  "240010601": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010601,
+    "name": "沙岩蝶",
+    "refineNum": 5,
+    "targetId": 240010602,
+    "petElfNum": 0
+  },
+  "240010602": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010602,
+    "name": "沙岩蝶",
+    "refineNum": 5,
+    "targetId": 240010603,
+    "petElfNum": 0
+  },
+  "240010603": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010603,
+    "name": "沙岩蝶",
+    "refineNum": 5,
+    "targetId": 240010604,
+    "petElfNum": 1
+  },
+  "240010604": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010604,
+    "name": "沙岩蝶",
+    "refineNum": 5,
+    "targetId": 240010605,
+    "petElfNum": 1
+  },
+  "240010605": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010605,
+    "name": "沙岩蝶",
+    "refineNum": 5,
+    "targetId": 240010606,
+    "petElfNum": 1
+  },
+  "240010101": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010101,
+    "name": "灵光蝶",
+    "refineNum": 5,
+    "targetId": 240010102,
+    "petElfNum": 0
+  },
+  "240010102": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010102,
+    "name": "灵光蝶",
+    "refineNum": 5,
+    "targetId": 240010103,
+    "petElfNum": 0
+  },
+  "240010103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010103,
+    "name": "灵光蝶",
+    "refineNum": 5,
+    "targetId": 240010104,
+    "petElfNum": 1
+  },
+  "240010104": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010104,
+    "name": "灵光蝶",
+    "refineNum": 5,
+    "targetId": 240010105,
+    "petElfNum": 1
+  },
+  "240010105": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010105,
+    "name": "灵光蝶",
+    "refineNum": 5,
+    "targetId": 240010106,
+    "petElfNum": 1
+  },
+  "240170101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240170101,
+    "name": "镇煞之灵",
+    "refineNum": 5,
+    "targetId": 240170102,
+    "petElfNum": 0
+  },
+  "240170102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240170102,
+    "name": "镇煞之灵",
+    "refineNum": 5,
+    "targetId": 240170103,
+    "petElfNum": 0
+  },
+  "240170103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240170103,
+    "name": "镇煞之灵",
+    "refineNum": 5,
+    "targetId": 240170104,
+    "petElfNum": 1
+  },
+  "240170104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240170104,
+    "name": "镇煞之灵",
+    "refineNum": 5,
+    "targetId": 240170105,
+    "petElfNum": 1
+  },
+  "240170105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240170105,
+    "name": "镇煞之灵",
+    "refineNum": 5,
+    "targetId": 240170106,
+    "petElfNum": 1
+  },
+  "240020101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240020101,
+    "name": "小石头",
+    "refineNum": 5,
+    "targetId": 240020102,
+    "petElfNum": 0
+  },
+  "240020102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240020102,
+    "name": "小石头",
+    "refineNum": 5,
+    "targetId": 240020103,
+    "petElfNum": 0
+  },
+  "240020103": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240020103,
+    "name": "小石头",
+    "refineNum": 5,
+    "targetId": 240020104,
+    "petElfNum": 1
+  },
+  "240020104": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240020104,
+    "name": "小石头",
+    "refineNum": 5,
+    "targetId": 240020105,
+    "petElfNum": 1
+  },
+  "240020105": {
+    "count": 14,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240020105,
+    "name": "小石头",
+    "refineNum": 5,
+    "targetId": 240020106,
+    "petElfNum": 1
+  },
+  "240180101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240180101,
+    "name": "啸天",
+    "refineNum": 5,
+    "targetId": 240180102,
+    "petElfNum": 0
+  },
+  "240180102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240180102,
+    "name": "啸天",
+    "refineNum": 5,
+    "targetId": 240180103,
+    "petElfNum": 0
+  },
+  "240180103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240180103,
+    "name": "啸天",
+    "refineNum": 5,
+    "targetId": 240180104,
+    "petElfNum": 1
+  },
+  "240180104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240180104,
+    "name": "啸天",
+    "refineNum": 5,
+    "targetId": 240180105,
+    "petElfNum": 1
+  },
+  "240180105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240180105,
+    "name": "啸天",
+    "refineNum": 5,
+    "targetId": 240180106,
+    "petElfNum": 1
+  },
+  "240030101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240030101,
+    "name": "审判之灵",
+    "refineNum": 5,
+    "targetId": 240030102,
+    "petElfNum": 0
+  },
+  "240030102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240030102,
+    "name": "审判之灵",
+    "refineNum": 5,
+    "targetId": 240030103,
+    "petElfNum": 0
+  },
+  "240030103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240030103,
+    "name": "审判之灵",
+    "refineNum": 5,
+    "targetId": 240030104,
+    "petElfNum": 1
+  },
+  "240030104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240030104,
+    "name": "审判之灵",
+    "refineNum": 5,
+    "targetId": 240030105,
+    "petElfNum": 1
+  },
+  "240030105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240030105,
+    "name": "审判之灵",
+    "refineNum": 5,
+    "targetId": 240030106,
+    "petElfNum": 1
+  },
+  "240190101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240190101,
+    "name": "醒狮",
+    "refineNum": 5,
+    "targetId": 240190102,
+    "petElfNum": 0
+  },
+  "240190102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240190102,
+    "name": "醒狮",
+    "refineNum": 5,
+    "targetId": 240190103,
+    "petElfNum": 0
+  },
+  "240190103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240190103,
+    "name": "醒狮",
+    "refineNum": 5,
+    "targetId": 240190104,
+    "petElfNum": 1
+  },
+  "240190104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240190104,
+    "name": "醒狮",
+    "refineNum": 5,
+    "targetId": 240190105,
+    "petElfNum": 1
+  },
+  "240190105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240190105,
+    "name": "醒狮",
+    "refineNum": 5,
+    "targetId": 240190106,
+    "petElfNum": 1
+  },
+  "240010401": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010401,
+    "name": "爆炎蝶",
+    "refineNum": 5,
+    "targetId": 240010402,
+    "petElfNum": 0
+  },
+  "240010402": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010402,
+    "name": "爆炎蝶",
+    "refineNum": 5,
+    "targetId": 240010403,
+    "petElfNum": 0
+  },
+  "240010403": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010403,
+    "name": "爆炎蝶",
+    "refineNum": 5,
+    "targetId": 240010404,
+    "petElfNum": 1
+  },
+  "240010404": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010404,
+    "name": "爆炎蝶",
+    "refineNum": 5,
+    "targetId": 240010405,
+    "petElfNum": 1
+  },
+  "240010405": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010405,
+    "name": "爆炎蝶",
+    "refineNum": 5,
+    "targetId": 240010406,
+    "petElfNum": 1
+  },
+  "240040102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240040102,
+    "name": "雷隐",
+    "refineNum": 5,
+    "targetId": 240040103,
+    "petElfNum": 0
+  },
+  "240040103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240040103,
+    "name": "雷隐",
+    "refineNum": 5,
+    "targetId": 240040104,
+    "petElfNum": 1
+  },
+  "240040104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240040104,
+    "name": "雷隐",
+    "refineNum": 5,
+    "targetId": 240040105,
+    "petElfNum": 1
+  },
+  "240040105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240040105,
+    "name": "雷隐",
+    "refineNum": 5,
+    "targetId": 240040106,
+    "petElfNum": 1
+  },
+  "240040101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240040101,
+    "name": "雷隐",
+    "refineNum": 5,
+    "targetId": 240040102,
+    "petElfNum": 0
+  },
+  "240200102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240200102,
+    "name": "蛟龙",
+    "refineNum": 5,
+    "targetId": 240200103,
+    "petElfNum": 0
+  },
+  "240200103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240200103,
+    "name": "蛟龙",
+    "refineNum": 5,
+    "targetId": 240200104,
+    "petElfNum": 1
+  },
+  "240200104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240200104,
+    "name": "蛟龙",
+    "refineNum": 5,
+    "targetId": 240200105,
+    "petElfNum": 1
+  },
+  "240200105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240200105,
+    "name": "蛟龙",
+    "refineNum": 5,
+    "targetId": 240200106,
+    "petElfNum": 1
+  },
+  "240200101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240200101,
+    "name": "蛟龙",
+    "refineNum": 5,
+    "targetId": 240200102,
+    "petElfNum": 0
+  },
+  "240050101": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240050101,
+    "name": "燃灵",
+    "refineNum": 5,
+    "targetId": 240050102,
+    "petElfNum": 0
+  },
+  "240050102": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240050102,
+    "name": "燃灵",
+    "refineNum": 5,
+    "targetId": 240050103,
+    "petElfNum": 0
+  },
+  "240050103": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240050103,
+    "name": "燃灵",
+    "refineNum": 5,
+    "targetId": 240050104,
+    "petElfNum": 1
+  },
+  "240050104": {
+    "count": 11,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240050104,
+    "name": "燃灵",
+    "refineNum": 5,
+    "targetId": 240050105,
+    "petElfNum": 1
+  },
+  "240050105": {
+    "count": 18,
+    "type": "item",
+    "subType": 50859969,
+    "id": 240050105,
+    "name": "燃灵",
+    "refineNum": 5,
+    "targetId": 240050106,
+    "petElfNum": 1
+  },
+  "240210101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240210101,
+    "name": "雷怒之灵",
+    "refineNum": 5,
+    "targetId": 240210102,
+    "petElfNum": 0
+  },
+  "240210102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240210102,
+    "name": "雷怒之灵",
+    "refineNum": 5,
+    "targetId": 240210103,
+    "petElfNum": 0
+  },
+  "240210103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240210103,
+    "name": "雷怒之灵",
+    "refineNum": 5,
+    "targetId": 240210104,
+    "petElfNum": 1
+  },
+  "240210105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240210105,
+    "name": "雷怒之灵",
+    "refineNum": 5,
+    "targetId": 240210106,
+    "petElfNum": 1
+  },
+  "240210104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240210104,
+    "name": "雷怒之灵",
+    "refineNum": 5,
+    "targetId": 240210105,
+    "petElfNum": 1
+  },
+  "240060101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240060101,
+    "name": "猎影",
+    "refineNum": 5,
+    "targetId": 240060102,
+    "petElfNum": 0
+  },
+  "240060102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240060102,
+    "name": "猎影",
+    "refineNum": 5,
+    "targetId": 240060103,
+    "petElfNum": 0
+  },
+  "240060103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240060103,
+    "name": "猎影",
+    "refineNum": 5,
+    "targetId": 240060104,
+    "petElfNum": 1
+  },
+  "240060104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240060104,
+    "name": "猎影",
+    "refineNum": 5,
+    "targetId": 240060105,
+    "petElfNum": 1
+  },
+  "240060105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240060105,
+    "name": "猎影",
+    "refineNum": 5,
+    "targetId": 240060106,
+    "petElfNum": 1
+  },
+  "240010701": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010701,
+    "name": "风灵蝶",
+    "refineNum": 5,
+    "targetId": 240010702,
+    "petElfNum": 0
+  },
+  "240010702": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010702,
+    "name": "风灵蝶",
+    "refineNum": 5,
+    "targetId": 240010703,
+    "petElfNum": 0
+  },
+  "240010703": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010703,
+    "name": "风灵蝶",
+    "refineNum": 5,
+    "targetId": 240010704,
+    "petElfNum": 1
+  },
+  "240010704": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010704,
+    "name": "风灵蝶",
+    "refineNum": 5,
+    "targetId": 240010705,
+    "petElfNum": 1
+  },
+  "240010705": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010705,
+    "name": "风灵蝶",
+    "refineNum": 5,
+    "targetId": 240010706,
+    "petElfNum": 1
+  },
+  "240070101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240070101,
+    "name": "金乌",
+    "refineNum": 5,
+    "targetId": 240070102,
+    "petElfNum": 0
+  },
+  "240070102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240070102,
+    "name": "金乌",
+    "refineNum": 5,
+    "targetId": 240070103,
+    "petElfNum": 0
+  },
+  "240070103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240070103,
+    "name": "金乌",
+    "refineNum": 5,
+    "targetId": 240070104,
+    "petElfNum": 1
+  },
+  "240070104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240070104,
+    "name": "金乌",
+    "refineNum": 5,
+    "targetId": 240070105,
+    "petElfNum": 1
+  },
+  "240070105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240070105,
+    "name": "金乌",
+    "refineNum": 5,
+    "targetId": 240070106,
+    "petElfNum": 1
+  },
+  "240010201": {
+    "count": 2,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010201,
+    "name": "暗磷蝶",
+    "refineNum": 5,
+    "targetId": 240010202,
+    "petElfNum": 0
+  },
+  "240010202": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010202,
+    "name": "暗磷蝶",
+    "refineNum": 5,
+    "targetId": 240010203,
+    "petElfNum": 0
+  },
+  "240010203": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010203,
+    "name": "暗磷蝶",
+    "refineNum": 5,
+    "targetId": 240010204,
+    "petElfNum": 1
+  },
+  "240010204": {
+    "count": 6,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010204,
+    "name": "暗磷蝶",
+    "refineNum": 5,
+    "targetId": 240010205,
+    "petElfNum": 1
+  },
+  "240010205": {
+    "count": 8,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240010205,
+    "name": "暗磷蝶",
+    "refineNum": 5,
+    "targetId": 240010206,
+    "petElfNum": 1
+  },
+  "240080101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240080101,
+    "name": "月灵",
+    "refineNum": 5,
+    "targetId": 240080102,
+    "petElfNum": 0
+  },
+  "240080102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240080102,
+    "name": "月灵",
+    "refineNum": 5,
+    "targetId": 240080103,
+    "petElfNum": 0
+  },
+  "240080103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240080103,
+    "name": "月灵",
+    "refineNum": 5,
+    "targetId": 240080104,
+    "petElfNum": 1
+  },
+  "240080104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240080104,
+    "name": "月灵",
+    "refineNum": 5,
+    "targetId": 240080105,
+    "petElfNum": 1
+  },
+  "240080105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240080105,
+    "name": "月灵",
+    "refineNum": 5,
+    "targetId": 240080106,
+    "petElfNum": 1
+  },
+  "240090101": {
+    "count": 3,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240090101,
+    "name": "盾甲",
+    "refineNum": 5,
+    "targetId": 240090102,
+    "petElfNum": 0
+  },
+  "240090102": {
+    "count": 4,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240090102,
+    "name": "盾甲",
+    "refineNum": 5,
+    "targetId": 240090103,
+    "petElfNum": 0
+  },
+  "240090103": {
+    "count": 1,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240090103,
+    "name": "盾甲",
+    "refineNum": 5,
+    "targetId": 240090104,
+    "petElfNum": 1
+  },
+  "240090104": {
+    "count": 7,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240090104,
+    "name": "盾甲",
+    "refineNum": 5,
+    "targetId": 240090105,
+    "petElfNum": 1
+  },
+  "240090105": {
+    "count": 10,
+    "type": "item",
+    "subType": 50859970,
+    "id": 240090105,
+    "name": "盾甲",
+    "refineNum": 5,
+    "targetId": 240090106,
+    "petElfNum": 1
+  }
+}

@@ -1,0 +1,1 @@
+internal sealed record FairyDefinition(int OriginalId, int Step, string Name, int ResourceId, int Quality, double Atk, double Critical, double Hit, double Lucky, string Skills, int HaloSkill, string ClassType, int WalkSpeed, string FollowOffset, int SummonHideMySelf);

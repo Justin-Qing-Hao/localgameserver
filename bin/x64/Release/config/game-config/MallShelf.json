@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "id": "990000001",
+      "name": "本地测试礼包",
+      "sell_type": "item",
+      "sell_subType": "101006303",
+      "sell_count": "1",
+      "consume_type": "coin",
+      "consume_subType": "yuanbao",
+      "consume_count": "1",
+      "originalPrice": "1",
+      "mallType": 0,
+      "tabType": 1,
+      "order": 1,
+      "recommendOrder": 1,
+      "recommend": 1,
+      "label": 0,
+      "discount": 0,
+      "showLevel": 1,
+      "vip": 0,
+      "roleConditions": 0,
+      "visibleAfterDungeonId": -1,
+      "hideAfterDungeonId": -1,
+      "shelfTime": "-1",
+      "underTime": "-1",
+      "purchaseMaxNum": -1,
+      "dayPurchaseMaxNum": -1,
+      "weekPurchaseMaxNum": -1,
+      "usefulLife": -1,
+      "type_name": "-1",
+      "type_value": -1,
+      "song_type": null,
+      "song_subType": null,
+      "song_count": null
+    }
+  ]
+}

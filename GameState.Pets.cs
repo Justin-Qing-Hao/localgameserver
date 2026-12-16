@@ -1,0 +1,451 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+internal sealed partial class GameState
+{
+	private JsonObject PutOnPetEquip(JsonObject payload)
+	{
+		string text = ReadString(payload, "petEntityId", string.Empty);
+		string text2 = ReadString(payload, "entityId", string.Empty);
+		string text3 = ReadString(payload, "type", "equipment");
+		int num = Math.Clamp(ReadInt(payload, "index", 0), 0, 1);
+		if (string.IsNullOrWhiteSpace(text) || string.IsNullOrWhiteSpace(text2))
+		{
+			return Error(400, "Missing petEntityId or entityId");
+		}
+		JsonObject jsonObject = FindPet(text);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet " + text + " was not found");
+		}
+		JsonObject jsonObject2 = (JsonObject)(jsonObject["equipments"] = jsonObject["equipments"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject3 = FindEquippedItem(jsonObject2, text2);
+		if (jsonObject3 != null)
+		{
+			return new JsonObject
+			{
+				["code"] = 200,
+				["petEntityId"] = text,
+				["equipEntityId"] = text2,
+				["type"] = text3,
+				["index"] = num,
+				["equip"] = jsonObject3.DeepClone()
+			};
+		}
+		JsonObject jsonObject4 = info["bag"]?.AsObject() ?? CreateBag();
+		info["bag"] = jsonObject4;
+		JsonObject jsonObject5 = FindBagItem(jsonObject4, text2, text3, out string bagKey);
+		if (jsonObject5 == null)
+		{
+			return Error(404, "Pet equipment " + text2 + " was not found");
+		}
+		string propertyName = ReadString(jsonObject5, "part", PartForType(text3));
+		JsonObject jsonObject6 = new JsonObject
+		{
+			["code"] = 200,
+			["petEntityId"] = text,
+			["equipEntityId"] = text2,
+			["type"] = text3,
+			["index"] = num
+		};
+		if (jsonObject2[propertyName] is JsonObject jsonObject7)
+		{
+			string text4 = ReadString(jsonObject7, "entityId", string.Empty);
+			if (!string.IsNullOrWhiteSpace(text4))
+			{
+				jsonObject6["oldEntityId"] = text4;
+				AddItemObjectToBag(jsonObject4, jsonObject7.DeepClone().AsObject());
+			}
+		}
+		jsonObject4[bagKey]?.AsObject().Remove(text2);
+		JsonObject jsonObject8 = jsonObject5.DeepClone().AsObject();
+		jsonObject8["fightStatus"] = -1;
+		jsonObject2[propertyName] = jsonObject8;
+		jsonObject6["equip"] = jsonObject8.DeepClone();
+		RecalculatePetFightPower(jsonObject);
+		if (ReadInt(jsonObject, "fightStatus", -1) >= 0)
+		{
+			SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+		}
+		Save();
+		return jsonObject6;
+	}
+
+	private JsonObject TakeOffPetEquip(JsonObject payload)
+	{
+		string text = ReadString(payload, "petEntityId", string.Empty);
+		string text2 = ReadString(payload, "type", "equipment");
+		string text3 = ReadString(payload, "part", PartForType(text2));
+		int num = Math.Clamp(ReadInt(payload, "index", 0), 0, 1);
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Error(400, "Missing petEntityId");
+		}
+		JsonObject jsonObject = FindPet(text);
+		JsonObject jsonObject2 = jsonObject?["equipments"]?.AsObject();
+		if (!(jsonObject2?[text3] is JsonObject jsonObject3))
+		{
+			return Error(404, "Nothing equipped in pet part " + text3);
+		}
+		string text4 = ReadString(jsonObject3, "entityId", string.Empty);
+		jsonObject2.Remove(text3);
+		jsonObject3["fightStatus"] = -1;
+		JsonObject jsonObject4 = info["bag"]?.AsObject() ?? CreateBag();
+		info["bag"] = jsonObject4;
+		AddItemObjectToBag(jsonObject4, jsonObject3.DeepClone().AsObject());
+		RecalculatePetFightPower(jsonObject);
+		if (ReadInt(jsonObject, "fightStatus", -1) >= 0)
+		{
+			SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+		}
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["petEntityId"] = text,
+			["type"] = text2,
+			["index"] = num,
+			["entityId"] = text4
+		};
+	}
+
+	private JsonObject SwitchPetForm(JsonObject payload)
+	{
+		string text = ReadString(payload, "entityId", ReadString(payload, "petEntityId", string.Empty));
+		JsonObject jsonObject = (string.IsNullOrWhiteSpace(text) ? FindPetFromPayload(payload) : FindPet(text));
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet " + text + " was not found");
+		}
+		int num = ReadInt(payload, "petId", ReadInt(payload, "id", 0));
+		if (num <= 0)
+		{
+			return Error(400, "Missing target petId");
+		}
+		if (!petRelations.TryGetValue(num, out PetRelation value))
+		{
+			return Error(404, $"Pet form {num} is not configured locally");
+		}
+		int num2 = ReadInt(jsonObject, "id", 0);
+		petRelations.TryGetValue(num2, out PetRelation value2);
+		if (num2 != num && ((object)value2 == null || (value2.SwitchId != num && value2.HetiId != num)) && value.SwitchId != num2 && value.HetiId != num2)
+		{
+			return Error(409, $"Pet form {num} is not linked to {num2}");
+		}
+		JsonObject jsonObject2 = info["p1"]?["equipments"]?["pet"]?.AsObject();
+		bool num3 = jsonObject2 != null && ReadString(jsonObject2, "entityId", string.Empty) == ReadString(jsonObject, "entityId", text);
+		jsonObject["id"] = value.Id;
+		jsonObject["charId"] = value.Id;
+		if (value.Type > 0)
+		{
+			jsonObject["type"] = value.Type;
+		}
+		if (!string.IsNullOrWhiteSpace(value.Name))
+		{
+			jsonObject["name"] = value.Name;
+		}
+		if (value.ResourceId > 0)
+		{
+			jsonObject["resourceId"] = value.ResourceId;
+		}
+		if (value.Roost >= 0)
+		{
+			jsonObject["roost"] = value.Roost;
+		}
+		jsonObject["_isHeTi"] = IsFusionForm(value);
+		jsonObject["isInHeti"] = IsFusionForm(value);
+		jsonObject["switchAble"] = 1;
+		if (num3)
+		{
+			jsonObject["fightStatus"] = 1;
+		}
+		RecalculatePetFightPower(jsonObject);
+		if (num3)
+		{
+			SaveActiveRoleLoadout(info["p1"]?.AsObject() ?? new JsonObject());
+		}
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["entityId"] = ReadString(jsonObject, "entityId", text),
+			["petId"] = value.Id,
+			["switchId"] = value.SwitchId,
+			["hetiId"] = value.HetiId,
+			["isInHeti"] = IsFusionForm(value),
+			["_isHeTi"] = IsFusionForm(value)
+		};
+	}
+
+	private JsonObject SetPetFightStatus(JsonObject payload, bool fight)
+	{
+		string text = ReadString(payload, "entityId", ReadString(payload, "petEntityId", string.Empty));
+		JsonObject jsonObject = (string.IsNullOrWhiteSpace(text) ? FindPetFromPayload(payload) : FindPet(text));
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet " + text + " was not found");
+		}
+		text = ReadString(jsonObject, "entityId", text);
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Error(400, "Missing pet entityId");
+		}
+		JsonObject jsonObject2 = info["bag"]?.AsObject() ?? CreateBag();
+		info["bag"] = jsonObject2;
+		JsonObject jsonObject3 = (JsonObject)(jsonObject2["pet"] = jsonObject2["pet"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject4 = info["p1"]?.AsObject() ?? new JsonObject();
+		info["p1"] = jsonObject4;
+		JsonObject jsonObject5 = (JsonObject)(jsonObject4["equipments"] = jsonObject4["equipments"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject6 = jsonObject5["pet"]?.AsObject();
+		if (fight)
+		{
+			if (jsonObject6 != null && ReadString(jsonObject6, "entityId", string.Empty) != text)
+			{
+				jsonObject6["fightStatus"] = -1;
+				jsonObject3[ReadString(jsonObject6, "entityId", string.Empty)] = jsonObject6.DeepClone();
+			}
+			jsonObject3.Remove(text);
+			jsonObject["fightStatus"] = 1;
+			jsonObject5["pet"] = jsonObject;
+		}
+		else
+		{
+			jsonObject["fightStatus"] = -1;
+			if (jsonObject6 != null && ReadString(jsonObject6, "entityId", string.Empty) == text)
+			{
+				jsonObject5.Remove("pet");
+				jsonObject3[text] = jsonObject;
+			}
+		}
+		NormalizePetMountState();
+		if (jsonObject5["pet"] is JsonObject)
+		{
+			SaveActiveRoleLoadout(jsonObject4);
+		}
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["entityId"] = text,
+			["status"] = (fight ? 1 : 0),
+			["pet"] = jsonObject.DeepClone()
+		};
+	}
+
+	private JsonObject ChangePetName(JsonObject payload)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		string text = ReadString(payload, "name", ReadString(payload, "nickName", "本地灵宠"));
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Error(400, "Pet name is empty");
+		}
+		jsonObject["name"] = text.Substring(0, Math.Min(text.Length, 12));
+		jsonObject["nickName"] = jsonObject["name"]?.DeepClone();
+		SavePetState(jsonObject);
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["entityId"] = ReadString(jsonObject, "entityId", string.Empty)
+		};
+	}
+
+	private JsonObject FreePet(JsonObject payload)
+	{
+		string text = ReadString(payload, "entityId", string.Empty);
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Error(400, "Missing entityId");
+		}
+		JsonObject jsonObject = info["p1"]?.AsObject();
+		JsonObject jsonObject2 = jsonObject?["equipments"]?["pet"]?.AsObject();
+		if (jsonObject2 != null && ReadString(jsonObject2, "entityId", string.Empty) == text)
+		{
+			JsonObject jsonObject3 = info["bag"]?["pet"]?.AsObject() ?? new JsonObject();
+			if (jsonObject3.Count > 0)
+			{
+				JsonObject jsonObject4 = jsonObject3.First().Value?.AsObject();
+				if (jsonObject4 != null)
+				{
+					jsonObject3.Remove(ReadString(jsonObject4, "entityId", string.Empty));
+					jsonObject4["fightStatus"] = 1;
+					jsonObject["equipments"]["pet"] = jsonObject4;
+				}
+			}
+			else
+			{
+				jsonObject?["equipments"]?.AsObject().Remove("pet");
+			}
+		}
+		info["bag"]?["pet"]?.AsObject().Remove(text);
+		SaveActiveRoleLoadout(jsonObject ?? new JsonObject());
+		Save();
+		return new JsonObject
+		{
+			["code"] = 200,
+			["entityId"] = text,
+			["pet"] = jsonObject?["equipments"]?["pet"]?.DeepClone()
+		};
+	}
+
+	private JsonObject StudyPetSkill(JsonObject payload, string bucket)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		int num = ReadInt(payload, "skillId", ReadInt(payload, "id", 0));
+		if (num <= 0)
+		{
+			return Error(400, "Missing pet skillId");
+		}
+		JsonObject jsonObject2 = (JsonObject)(jsonObject["skill"] = jsonObject["skill"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject3 = (JsonObject)(jsonObject2[bucket] = jsonObject2[bucket]?.AsObject() ?? new JsonObject());
+		jsonObject3[num.ToString()] = Math.Max(1, ReadInt(jsonObject3, num.ToString(), 0));
+		SavePetState(jsonObject);
+		return PetSkillResponse(jsonObject, num, jsonObject3[num.ToString()].GetValue<int>(), payload);
+	}
+
+	private JsonObject UpgradePetSkill(JsonObject payload, string bucket)
+	{
+		return EconomySafety.UpgradePetSkill(this, payload, bucket);
+	}
+
+	private JsonObject RemovePetPassivitySkill(JsonObject payload)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		int num = ReadInt(payload, "skillId", ReadInt(payload, "id", 0));
+		JsonObject jsonObject2 = jsonObject["skill"]?["passivity"]?.AsObject();
+		if (jsonObject2 != null && num > 0)
+		{
+			jsonObject2.Remove(num.ToString());
+		}
+		SavePetState(jsonObject);
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject EnablePetSwitch(JsonObject payload)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		jsonObject["switchAble"] = 1;
+		SavePetState(jsonObject);
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject EvolvePet(JsonObject payload)
+	{
+		return EconomySafety.EvolvePet(this, payload);
+	}
+
+	private JsonObject ResetPetAttribute(JsonObject payload, bool confirm)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		JsonObject jsonObject2 = jsonObject.DeepClone().AsObject();
+		jsonObject2["atk"] = Math.Max(1, ReadInt(jsonObject2, "atk", 40) + (confirm ? 1 : 0));
+		jsonObject2["physical"] = ReadInt(jsonObject2, "physical", 4);
+		jsonObject2["bone"] = ReadInt(jsonObject2, "bone", 4);
+		jsonObject2["capacity"] = ReadInt(jsonObject2, "capacity", 4);
+		if (confirm)
+		{
+			jsonObject.Clear();
+			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
+			{
+				jsonObject[item.Key] = item.Value?.DeepClone();
+			}
+			RecalculatePetFightPower(jsonObject);
+			SavePetState(jsonObject);
+		}
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["newPet"] = jsonObject2,
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject ChangePetFacade(JsonObject payload, string operation)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		if (operation == "show")
+		{
+			jsonObject["showFace"] = ReadInt(payload, "show", 1);
+		}
+		else if (operation == "use")
+		{
+			jsonObject["facadeId"] = ReadInt(payload, "facadeId", ReadInt(payload, "id", -1));
+		}
+		else
+		{
+			jsonObject["facadeId"] = ReadInt(payload, "facadeId", ReadInt(payload, "id", -1));
+		}
+		SavePetState(jsonObject);
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["entityId"] = ReadString(jsonObject, "entityId", string.Empty),
+			["show"] = ReadInt(jsonObject, "showFace", 1)
+		};
+	}
+
+	private JsonObject ChangePetSex(JsonObject payload)
+	{
+		JsonObject jsonObject = FindPetFromPayload(payload);
+		if (jsonObject == null)
+		{
+			return Error(404, "Pet was not found");
+		}
+		jsonObject["sex"] = ((ReadInt(jsonObject, "sex", 1) != 1) ? 1 : 2);
+		SavePetState(jsonObject);
+		return new JsonObject
+		{
+			["code"] = 200,
+			["pet"] = jsonObject.DeepClone(),
+			["consume"] = new JsonArray()
+		};
+	}
+
+	private JsonObject CapturePet(JsonObject payload)
+	{
+		return StarCaptureContract.Capture(this, payload);
+	}
+
+}

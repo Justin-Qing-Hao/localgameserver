@@ -1,0 +1,22 @@
+{
+  "1": {
+    "id": 1,
+    "challengeTicket": 10,
+    "challengeNumDaily": 5,
+    "challengeNumMax": 20,
+    "roomPeople": 1,
+    "roomNum": 3,
+    "continuousTime": 1800000,
+    "roomStatus": [
+      0,
+      0.5,
+      1
+    ],
+    "roomStatusName": [
+      "空闲",
+      "进行中",
+      "已满"
+    ],
+    "describe": "本地世界BOSS"
+  }
+}
