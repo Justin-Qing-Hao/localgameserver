@@ -1,7 +1,6 @@
 package localfix
 {
    import flash.external.ExternalInterface;
-   import modules.utils.CreateComponent;
    import flash.net.SharedObject;
    import flash.utils.clearTimeout;
    import flash.utils.getDefinitionByName;
@@ -35,7 +34,7 @@ package localfix
          facade = param2;
          pending = true;
          phase = "准备读取角色";
-         timer = setTimeout(timedOut,15000,sequence);
+         timer = setTimeout(timedOut,30000,sequence);
       }
       
       public static function stage(param1:String) : void
@@ -46,61 +45,50 @@ package localfix
          }
       }
       
-      public static function bind(request:Object, original:Function) : void
+      public static function bind(param1:Object, param2:Function) : void
       {
+         var request:Object = param1;
+         var original:Function = param2;
+         var attempt:uint = sequence;
          stage("等待本地服务返回存档");
-         request.isErrorBack = false;
          request.callBackFunc = null;
-         request.alwaycallBackFunc = makeHandler(sequence,original);
-      }
-
-      private static function makeHandler(attempt:uint, original:Function) : Function
-      {
-         return function(response:Object):void
+         request.isErrorBack = false;
+         request.alwaycallBackFunc = function(param1:Object):void
          {
-            receive(attempt,original,response);
-         };
-      }
-
-      private static function receive(attempt:uint, original:Function, response:Object) : void
-      {
-         if(!pending || attempt != sequence)
-         {
-            return;
-         }
-         try
-         {
-            if(response == null || int(response.code) != 200)
+            if(!pending || attempt != sequence)
             {
-               throw new Error(response && response.error ? String(response.error) : "本地服务未返回有效数据");
+               return;
             }
-            stage("检查角色和背包数据");
-            if(response.info == null || response.info.bag == null)
-            {
-               throw new Error("回包缺少角色或背包");
-            }
-            CreateComponent.closeAutoWarnBar();
-            original(response);
-         }
-         catch(error:Error)
-         {
-            fail(error.toString());
-            return;
-         }
-         if(attempt == sequence)
-         {
             clearTimeout(timer);
             timer = 0;
+            try
+            {
+               if(param1 == null || int(param1.code) != 200)
+               {
+                  throw new Error(param1 != null && param1.error ? String(param1.error) : "本地服务未返回有效数据");
+               }
+               stage("检查角色和背包数据");
+               if(param1.info == null || param1.info.bag == null)
+               {
+                  throw new Error("回包缺少角色或背包");
+               }
+               original(param1);
+            }
+            catch(error:Error)
+            {
+               fail(error.toString());
+               return;
+            }
             pending = false;
             facade = null;
-         }
+         };
       }
-
+      
       private static function timedOut(param1:uint) : void
       {
          if(pending && param1 == sequence)
          {
-            fail("等待 15 秒仍未完成读档");
+            fail("等待 30 秒仍未收到读档结果");
          }
       }
       
@@ -141,7 +129,6 @@ package localfix
          }
          try
          {
-            CreateComponent.closeAutoWarnBar();
             _loc2_.sendNotification("NF_HIDE_LOADING_WAIT");
          }
          catch(displayError:Error)

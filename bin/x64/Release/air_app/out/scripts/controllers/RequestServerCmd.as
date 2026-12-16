@@ -2,13 +2,6 @@ package controllers
 {
    import com.wdcgame.utils.SimpleTextLog;
    import flash.utils.getTimer;
-   import localfix.LocalDailyUI;
-   import localfix.LocalDailyFourUI;
-   import localfix.LocalDemonTowerUI;
-   import localfix.LocalFreeMazeUI;
-   import localfix.LocalHolidayUI;
-   import localfix.LocalPetTrialUI;
-   import localfix.LocalStarMazeUI;
    import models.GameData;
    import models.net.LoginSocketProxy;
    import models.vo.RequestVO;
@@ -31,9 +24,7 @@ package controllers
       
       override public function execute(param1:INotification) : void
       {
-         
          requestvo = param1.getBody() as RequestVO;
-         LocalDailyUI.decorateRequest(requestvo);
          if(!requestvo)
          {
             throw new Error("敏感请求数据");
@@ -60,7 +51,6 @@ package controllers
       
       private function handReceiveOnRequest(param1:Object) : void
       {
-
          var _loc3_:Object = null;
          if(requestvo.loading)
          {

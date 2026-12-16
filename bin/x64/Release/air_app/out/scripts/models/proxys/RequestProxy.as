@@ -8,7 +8,6 @@ package models.proxys
    import flash.display.MovieClip;
    import flash.text.TextField;
    import flash.utils.setTimeout;
-   import localfix.LocalDailyUI;
    import models.managers.UserModelManager;
    import models.vo.PlayerInfoVO;
    import models.vo.RequestVO;
@@ -140,11 +139,10 @@ package models.proxys
             case "scene.apprenticeshipHandler.leaveWord":
             case "scene.petHandler.changeName":
             case "scene.userMazeHandler.saveMaze":
-               break;
+               return true;
             default:
                return false;
          }
-         return true;
       }
       
       private function checkCallBack(param1:Boolean) : void
@@ -258,11 +256,10 @@ package models.proxys
          var param:Object;
          var isCloseSelf:Boolean;
          var timeNum:int;
-         if(["petTower","petTrial","tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","tenYama","treeKing","forest","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","signinMonth","achieve","fightGm2","zhongYuanJie","gm"].indexOf(param1) >= 0)
+         if(["petTower","petTrial","tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","nineTower","tenYama","treeKing","fuLuShou","btn_fls","forest","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
          {
             return;
          }
-         if((param1 == "nineTower" || param1 == "fuLuShou") && LocalDailyUI.interceptModule(param1)) return;
          moduleName = param1;
          param = param2;
          isCloseSelf = param3;

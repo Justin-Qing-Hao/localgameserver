@@ -11,7 +11,10 @@ package localfix
       
       private static var openConfigs:Object;
       
-      private static const SELECTED:Object = {"shopMore":true,"starSeal":true};
+      private static const SELECTED:Object = {
+         "shopMore":true,
+         "starSeal":true
+      };
       
       private static const MENUS:Object = {
          "arena":"竞技场",
@@ -32,7 +35,7 @@ package localfix
          "petWar":"灵宠乱斗"
       };
       
-      private static const READY:Object = {"nineTower":true,"btn_fls":true};
+      private static const READY:Object = {};
       
       private static const CORE:Array = ["level","dungeonId","taskId","hideAfterDungeonId","roleConditions"];
       
@@ -88,7 +91,6 @@ package localfix
          {
             return true;
          }
-         if(["dailyFight","starBox","monthCard","btn_czlb"].indexOf(name) >= 0) return true;
          if(MENUS[name] != null)
          {
             return READY[name] === true;
@@ -159,8 +161,6 @@ package localfix
          {
             return;
          }
-         
-         getDefinitionByName("localfix.LocalDailyUI").bind(panel);
          var buttons:Array = panels[panel] as Array;
          if(buttons == null)
          {

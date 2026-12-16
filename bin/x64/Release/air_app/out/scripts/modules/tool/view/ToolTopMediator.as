@@ -7,8 +7,6 @@ package modules.tool.view
    import flash.display.SimpleButton;
    import flash.display.Sprite;
    import flash.events.MouseEvent;
-   import flash.net.navigateToURL;
-   import flash.net.URLRequest;
    import localfix.LocalTopPolicy;
    import models.GameData;
    import models.configs.CommonConfig;
@@ -127,9 +125,6 @@ package modules.tool.view
          Unify.log("打开:" + param1);
          switch(param1)
          {
-            case "monthCard":
-               proxy.openModule("monthCard");
-               return;
             case "btn_hd":
                if(Unify.isOpen)
                {
@@ -162,6 +157,9 @@ package modules.tool.view
                return;
             case "btn_czsl":
                proxy.openModule("recharge","total");
+               return;
+            case "btn_czhk":
+               proxy.openModule("recharge","alone");
                return;
             case "btn_sgzz":
                proxy.openModule("timeBoat");
@@ -203,6 +201,9 @@ package modules.tool.view
                proxy.openModule("giftBag",param1);
                return;
             case "integral":
+               proxy.openModule("recharge",param1);
+               return;
+            case "total5":
                proxy.openModule("recharge",param1);
                return;
             case "rechargeTehui":
@@ -309,6 +310,9 @@ package modules.tool.view
                return;
             case "oldRecord":
                proxy.openModule("oldRecordReturn",param1);
+               return;
+            case "rechargeThank":
+               proxy.openModule("rechargeThank2");
                return;
             case "levelBag":
                proxy.openModule("levelBag");

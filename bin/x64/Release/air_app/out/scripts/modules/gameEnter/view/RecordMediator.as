@@ -4,7 +4,6 @@ package modules.gameEnter.view
    import com.ywxgame.models.vo.RecordUserVo;
    import flash.display.Sprite;
    import flash.events.Event;
-   import flash.external.ExternalInterface;
    import flash.text.TextField;
    import models.GameData;
    import modules.EventMediator;
@@ -138,24 +137,7 @@ package modules.gameEnter.view
             else
             {
                CreateComponent.createAutoWarnBar("正在读取存档",-1,29,true);
-               try
-               {
-                  facade.sendNotification("cmdEnterRecord",_loc2_);
-               }
-               catch(entryError:Error)
-               {
-                  CreateComponent.closeAutoWarnBar();
-                  GameData.playerIsInGameMenu = true;
-                  if(ExternalInterface.available)
-                  {
-                     ExternalInterface.call("zm5ShowRecordError","启动读档失败 " + entryError.toString());
-                  }
-                  else
-                  {
-                     CreateComponent.createAutoWarnBar("启动读档失败 " + entryError.toString());
-                  }
-                  return;
-               }
+               facade.sendNotification("cmdEnterRecord",_loc2_);
             }
          }
          GameData.playerIsInGameMenu = false;
