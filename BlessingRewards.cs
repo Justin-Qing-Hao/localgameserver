@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
@@ -353,7 +353,7 @@ internal static class BlessingRewards
 				int[] array5 = array4;
 				foreach (int num6 in array5)
 				{
-					object row2 = GetRow(s.dropCatalog, num6);
+					object row2 = (GetRow(s.dropCatalog, num6) as DropDefinition)?.ForStage(s, mid);
 					if (row2 == null)
 					{
 						continue;

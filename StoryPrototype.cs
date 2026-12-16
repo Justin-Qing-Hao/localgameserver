@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -365,7 +365,7 @@ internal static class StoryPrototype
 			return Err("任务尚未完成");
 		}
 		JsonObject config = GetConfig(s, "TaskType", id.ToString());
-		if (config == null || Num(config["label"], -1) != 0)
+		if (config == null || (Num(config["label"], -1) != 0 && !QuestRecovery.StageBranch(config)))
 		{
 			return null;
 		}
@@ -408,7 +408,7 @@ internal static class StoryPrototype
 		jsonObject["status"] = 3;
 		JsonArray jsonArray3 = new JsonArray();
 		int num = Num(config["nextTaskId"], -1);
-		if (num > 0 && Find(jsonArray, num) == null)
+		if (!QuestRecovery.StageBranch(config) && num > 0 && Find(jsonArray, num) == null)
 		{
 			JsonObject jsonObject3 = Q(num);
 			jsonArray.Add(jsonObject3);

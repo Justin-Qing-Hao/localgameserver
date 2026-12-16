@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 
 internal sealed class DropDefinition
@@ -32,6 +32,16 @@ internal sealed class DropDefinition
 		ItemProbabilities = itemProbabilities;
 		EquipmentIds = equipmentIds;
 		EquipmentProbabilities = equipmentProbabilities;
+	}
+
+	internal int[][] RoleEquipment { get; init; } = Array.Empty<int[]>();
+
+	internal DropDefinition ForStage(GameState game, int mid)
+	{
+		if (mid is not (1 or 2 or 3 or 30010 or 30020 or 30030) || EquipMaxNum == 0) return this;
+		int role = GameState.GetBaseRoleId(GameState.ReadInt(game.info["p1"] as System.Text.Json.Nodes.JsonObject, "charId", 2001)) - 2001;
+		return new DropDefinition(Id, Exp, Spirit, ItemMaxNum, EquipMaxNum, ItemIds, ItemProbabilities,
+			RoleEquipment[role], EquipmentProbabilities);
 	}
 
 	internal int SelectItem(uint seed)

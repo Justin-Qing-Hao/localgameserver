@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -224,6 +224,8 @@ internal static class ProgressConsistency
 
 	private static int StarMask(object s, int mid)
 	{
+		// Nightmare stages use the same completion, time and HP bits as elite stages.
+		if (mid is >= 40010 and <= 40270 && mid % 10 == 0) return 7;
 		return N(Table(s, "LocalProgressRules")["starMasks"]?[mid.ToString()]);
 	}
 
@@ -390,7 +392,7 @@ internal static class ProgressConsistency
 				if (num == 0 || (num == 3 && mid == 1001))
 				{
 					jsonObject2["status"] = 2;
-					jsonObject2["progress"] = new JsonObject { ["1"] = 1 };
+					jsonObject2["progress"] = new JsonObject { [num == 0 ? mid.ToString() : "1"] = 1 };
 					jsonArray.Add(jsonObject2.DeepClone());
 				}
 			}

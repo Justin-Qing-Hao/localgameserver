@@ -52,8 +52,16 @@ internal sealed partial class GameState
 			JsonObject snapshot = RuntimeStateGuard.Capture(this);
 			try
 			{
+				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
 				jsonObject3 = HandleCore(route, payload);
 				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
+				if (ReadInt(jsonObject3, "code", 0) == 200)
+				{
+					if (route == "scene.copyHandler.finishSingleCopy" && stage > 0)
+						PrepareStageCards(stage, jsonObject3);
+					else if (route is "connector.entryHandler.entry" or "scene.copyHandler.createSinglePlayerCopy")
+						stageCards = null;
+				}
 			}
 			catch (Exception ex)
 			{

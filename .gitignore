@@ -1,5 +1,7 @@
 /.vs/
 /obj/
+/tests/**/obj/
+/tests/**/bin/
 /publish/
 /_analysis/
 /_run*/

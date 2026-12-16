@@ -87,6 +87,14 @@ internal sealed partial class GameState
 				["msg"] = (reason ?? string.Empty)
 			};
 		}
+		case "scene.copyHandler.getCard":
+			return StageCard(false);
+		case "scene.copyHandler.turnCard":
+			return StageCard(true);
+		case "scene.copyHandler.getDungeonTreasureDrop":
+			return NightmareTreasure(P_1, false);
+		case "scene.copyHandler.getDungeonTreasureReward":
+			return NightmareTreasure(P_1, true);
 		case "scene.copyHandler.syncDropInfo":
 			return SyncDropInfo(P_1);
 		case "scene.copyHandler.finishSingleCopy":
@@ -702,7 +710,7 @@ internal sealed partial class GameState
 				{
 					if (dropCatalog.TryGet(num2, out DropDefinition definition2))
 					{
-						AddDropValues(result, num, j, definition2, StableHash(P_1, P_0, num, j, num2));
+						AddDropValues(result, num, j, definition2.ForStage(this, P_0), StableHash(P_1, P_0, num, j, num2));
 					}
 				}
 			}

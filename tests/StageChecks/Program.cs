@@ -1,0 +1,117 @@
+using System.Text.Json.Nodes;
+using System.Reflection;
+
+internal static class StageChecks
+{
+    static void Check(bool ok, string text)
+    {
+        if (!ok) throw new Exception(text);
+    }
+
+    static void Main(string[] args)
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+        var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+        var path = Path.Combine(dir.FullName, "savegame.json");
+        var cfg = Path.Combine(root,"config");
+        if (args.Length > 0) File.Copy(args[0], path);
+        var game = new GameState(path, cfg);
+        JsonObject Call(string route, JsonObject data = null, bool success = true)
+        {
+            var reply = game.Handle(route.Contains('.') ? route : "scene.copyHandler." + route, data ?? new());
+            Check(((int)reply["code"] == 200) == success, route + " " + reply["code"] + " " + reply["error"] + reply["msg"]);
+            return reply;
+        }
+        JsonObject Enter() => Call("connector.entryHandler.entry",new(){["index"]=0})["info"].AsObject();
+        JsonObject Start(int mid) => Call("createSinglePlayerCopy",new(){["mid"]=mid,["rnd"]=123});
+        JsonObject Finish(int bits=7) => Call("finishSingleCopy",new(){["win"]=bits>0,["starInfo"]=bits,["star"]=System.Numerics.BitOperations.PopCount((uint)bits),["rnd"]=0});
+        JsonObject Commit(int id, bool ok=true) => Call("scene.questHandler.commitQuest",new(){["qId"]=id},ok);
+        int Status(int id) => (int?)game.info["task"]["quest"].AsArray().FirstOrDefault(q=>(int)q["id"]==id)?["status"] ?? -1;
+        void Draw()
+        {
+            var items=Call("getCard")["items"].AsArray().Select(i=>(int)i).ToArray();
+            Check(items.Length>0,"no card preview");
+            var before=items.Distinct().ToDictionary(x=>x,game.GetBagItemCount);
+            var reward=Call("turnCard");
+            int item=int.Parse(reward["give"][0]["subType"].ToString());
+            Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
+            Call("turnCard",null,false);
+        }
+        if (args.Length==0) Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+        var entry=Enter();
+        Console.WriteLine("entered");
+        var build=typeof(GameState).GetMethod("BuildCopyDrops",BindingFlags.NonPublic|BindingFlags.Instance);
+        int original=(int)game.info["p1"]["charId"];
+        for(int role=1;role<=8;role++)
+        {
+            game.info["p1"]["charId"]=2020+role;
+            foreach(int mid in new[]{1,2,3,30010,30020,30030})
+            {
+                var stageDrops=(JsonArray)build.Invoke(game,new object[]{mid,123});
+                var equipment=stageDrops.Where(x=>x["type"].ToString()=="equipment").Select(x=>int.Parse(x["subType"].ToString())).ToArray();
+                Check(equipment.All(x=>x/1000%10==role || x==110100001),"other role "+mid);
+                var gear=stageDrops.Single(x=>x["type"].ToString()=="equipment" && int.Parse(x["subType"].ToString())>110100001);
+                Check(int.Parse(gear["subType"].ToString())==110100000+role*1000+(mid<4?mid:(mid-30000)/10),"gear "+mid);
+            }
+        }
+        game.info["p1"]["charId"]=original;
+        Console.WriteLine("48 role/stage combinations OK");
+        if (args.Length>0)
+        {
+            Console.WriteLine("save copy: elite "+Status(1001)+" nightmare "+Status(1201));
+            Check(entry["quest"].AsArray().Any(q=>(int)q["id"]==1001 && (int)q["status"]==2),"elite missing from entry");
+            Check(Commit(1001)["give"].AsArray().Count==3,"branch rewards");
+            Commit(1001,false);
+            return;
+        }
+        if(Status(1)==1){Start(1001); Finish(1);}
+        if(Status(1)==2) Commit(1);
+        for(int i=1;i<=9;i++)
+        {
+            Start(i);
+            var end=Finish();
+            if(i<=3)
+            {
+                var gear=end["items"].AsArray().Single(x=>x["type"].ToString()=="equipment" && int.Parse(x["subType"].ToString())==110101000+i);
+                Check(gear["entityId"]!=null || gear["data"]!=null || game.info["bag"].ToString().Contains((110101000+i).ToString()),"missing boss gear");
+            }
+            Check(Status(i+1)==2,"main "+i);
+            if(i==3) Check(end["__storyEvents"].ToString().Contains("1001"),"elite unlock push");
+        }
+        for(int id=2;id<=10;id++) Check(Commit(id)["give"].AsArray().Count>0,"main claim");
+        Commit(2,false);
+        Check(Status(1001)==1 && Status(1201)<0,"unlock rules");
+        Console.WriteLine("main streak OK");
+        for(int i=1;i<=9;i++)
+        {
+            Start(30000+10*i);
+            Finish(i==1?1:7);
+            if(i<=2) Draw();
+            Check(Status(1000+i)==2,"elite "+i);
+        }
+        Check(Status(1201)==1,"nightmare unlock");
+        Start(40010);
+        var drops=Call("getDungeonTreasureDrop")["drop"].AsArray();
+        Check(drops.Count>0,"empty treasure");
+        var pick=new JsonObject {["i"]=drops[0]["dropIndex"].DeepClone()};
+        Check(Call("getDungeonTreasureReward",pick)["give"].AsArray().Count==1,"pickup");
+        Check(Call("getDungeonTreasureReward",pick)["give"].AsArray().Count==0,"duplicate");
+        Finish();
+        Draw();
+        Check(Status(1201)==2,"nightmare quest");
+        Commit(1201);
+        Commit(1201,false);
+        Start(40010);
+        Finish(3);
+        Check(Call("getCard")["items"].AsArray().Count==3,"two star preview");
+        Enter();
+        Call("turnCard",null,false);
+        Start(30010);
+        Finish(0);
+        Call("turnCard",null,false);
+        game=new GameState(path,cfg);
+        Enter();
+        Check(Status(1201)==3 && Status(10)==3 && Status(1001)==2,"reload");
+        Console.WriteLine("elite, nightmare, claims and reload OK");
+    }
+}

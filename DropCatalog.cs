@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -94,13 +94,10 @@ internal sealed class DropCatalog
 		int equipMaxNum = Math.Max(0, TryInt(fields, "equMaxNum"));
 		int[] itemIds = ParseInts(fields.GetValueOrDefault("itemId"), ';');
 		double[] itemProbabilities = ParseDoubles(fields.GetValueOrDefault("itemProbability"), ';');
-		List<int> list = new List<int>();
-		foreach (int item in Enumerable.Range(1, 8))
-		{
-			list.AddRange(ParseInts(fields.GetValueOrDefault($"equip_{item}"), ';'));
-		}
+		var byRole = Enumerable.Range(1, 8)
+			.Select(role => ParseInts(fields.GetValueOrDefault($"equip_{role}"), ';')).ToArray();
 		double[] equipmentProbabilities = ParseDoubles(fields.GetValueOrDefault("equProbability"), ';');
-		definitions[result] = new DropDefinition(result, exp, spirit, itemMaxNum, equipMaxNum, itemIds, itemProbabilities, list.ToArray(), equipmentProbabilities);
+		definitions[result] = new DropDefinition(result, exp, spirit, itemMaxNum, equipMaxNum, itemIds, itemProbabilities, byRole.SelectMany(ids => ids).ToArray(), equipmentProbabilities) { RoleEquipment = byRole };
 	}
 
 	private static int TryInt(Dictionary<string, string> fields, string key)
