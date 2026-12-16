@@ -1,5 +1,6 @@
 package modules.task.view
 {
+   import localfix.LocalDailyUI;
    import flash.display.Sprite;
    import models.constants.Const;
    import models.managers.CommandModelManager;
@@ -75,7 +76,10 @@ package modules.task.view
             else
             {
                facade.sendNotification("CLOSE_MODULE");
-               facade.sendNotification("CMD_CREATE_MODULE",null,_loc2_.openModule);
+               if(_loc2_.openModule != "nineTower" || !LocalDailyUI.interceptModule("nineTower"))
+               {
+                  facade.sendNotification("CMD_CREATE_MODULE",null,_loc2_.openModule);
+               }
             }
          }
          else
