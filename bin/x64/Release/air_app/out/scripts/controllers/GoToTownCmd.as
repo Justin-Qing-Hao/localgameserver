@@ -1,5 +1,6 @@
 package controllers
 {
+   import localfix.LocalDailyUI;
    import com.wdcgame.engine.managers.LevelModelManager;
    import com.wdcgame.engine.model.LevelConfigVO;
    import com.wdcgame.frame.ApplicationFacade;
@@ -65,7 +66,10 @@ package controllers
          {
             if(tp.onOpenNextAc == 1)
             {
-               ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"nineTower");
+               if(!LocalDailyUI.interceptModule("nineTower"))
+               {
+                  ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"nineTower");
+               }
             }
             else if(tp.onOpenNextAc == 5)
             {

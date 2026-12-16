@@ -1,5 +1,6 @@
 package viewers.container
 {
+   import localfix.LocalDailyUI;
    import com.wdcgame.engine.core.GameFrame;
    import com.wdcgame.engine.display.GameObject;
    import com.wdcgame.engine.entitys.CharEntity;
@@ -423,7 +424,10 @@ package viewers.container
          {
             if(_loc1_.onOpenNextAc == 1)
             {
-               ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"nineTower");
+               if(!LocalDailyUI.interceptModule("nineTower"))
+               {
+                  ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"nineTower");
+               }
             }
             else if(_loc1_.onOpenNextAc == 5)
             {
