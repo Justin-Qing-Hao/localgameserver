@@ -271,14 +271,12 @@ internal static class FairyContract
 		}
 		JsonArray value = ConsumeFairyRequirements(s, requirements);
 		jsonObject["haloLevel"] = num;
+		var power = GiftHandlerContract.Power(s);
 		SaveFairyState(s, jsonObject);
-		return new JsonObject
-		{
-			["code"] = 200,
-			["fairy"] = jsonObject.DeepClone(),
-			["consume"] = value,
-			["give"] = new JsonArray()
-		};
+		power["fairy"] = jsonObject.DeepClone();
+		power["consume"] = value;
+		power["give"] = new JsonArray();
+		return power;
 	}
 	internal static JsonObject? FindFairyFromPayload(GameState s, JsonObject payload)
 	{

@@ -24,7 +24,31 @@ internal sealed partial class GameState
 
 	internal double GetEffectiveRoleAttribute(JsonObject p1, string attribute)
 	{
-		return CollectionBonus.RoleAttribute(this, p1, attribute);
+		return CollectionBonus.RoleAttribute(this, p1, attribute) + FairyHaloBonus(p1, attribute);
+	}
+
+	private int FairyHaloBonus(JsonObject role, string attribute)
+	{
+		int index = ReferenceEquals(role, info["p2"]) ? 1 : ReadInt(role, "ps", 1) - 1;
+		var seen = new System.Collections.Generic.HashSet<string>();
+		int total = 0;
+		void Add(JsonObject fairy)
+		{
+			if (fairy == null || ReadInt(fairy, "index", index) != index) return;
+			int id = ReadInt(fairy, "id", 0);
+			int level = ReadInt(fairy, "haloLevel", 0);
+			if (level <= 0 || !seen.Add(ReadString(fairy, "entityId", id.ToString()))) return;
+			for (int i = 1; i <= level; i++)
+			{
+				var halo = fairyCatalog.GetHalo(id, i);
+				if (halo == null) break;
+				if (halo.AttributeT == attribute) total += halo.AttributeV;
+			}
+		}
+		Add(role["equipments"]?["fairy"] as JsonObject);
+		if (info["bag"]?["fairy"] is JsonObject bag)
+			foreach (var entry in bag) Add(entry.Value as JsonObject);
+		return total;
 	}
 
 	private static bool IsRoleEquipmentForPower(string slot, JsonObject item)
