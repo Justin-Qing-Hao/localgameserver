@@ -147,7 +147,12 @@ internal sealed partial class GameState
         var result=new JsonObject{["code"]=200,["consume"]=PetCost(item)};
         if(remove)
         {
-            string key=ReadInt(request,"skillId",0).ToString();
+            // Flash Number may arrive as a decimal JSON number instead of Int32.
+            if(!decimal.TryParse(request["skillId"]?.ToString(), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var skill) ||
+                skill<=0 || skill>int.MaxValue || decimal.Truncate(skill)!=skill)
+                return Error(400,"请选择要遗忘的潜能");
+            string key=((int)skill).ToString(System.Globalization.CultureInfo.InvariantCulture);
             int level=ReadInt(skills,key,0);
             if(level<=0)return Error(400,"尚未学习该潜能");
             var vip=FeatureRow("VIP",ReadInt(info["vip"] as JsonObject,"level",0));

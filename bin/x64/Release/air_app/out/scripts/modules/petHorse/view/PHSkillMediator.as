@@ -70,6 +70,7 @@ package modules.petHorse.view
                proxy.skillPassStudy(param);
                break;
             case "btn_remove":
+               param.skillId = String(int(skillId));
                proxy.skillPassRemove(param);
                break;
             case "btn_upgrade":

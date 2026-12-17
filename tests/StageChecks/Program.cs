@@ -37,6 +37,27 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if (args.Contains("--forget"))
+        {
+            Enter();
+            var pet=game.info["p1"]["equipments"]["pet"];
+            string entity=pet["entityId"].ToString();
+            var skills=pet["skill"]["passivity"].AsObject();
+            var keys=skills.Select(x=>x.Key).ToArray();
+            int before=game.GetBagItemCount(101704002);
+            Check(keys.Length>1 && before>0,"need active pet with multiple passives and a flower");
+            const string route="scene.petHandler.removePassivitySkill";
+            var req=new JsonObject{["entityId"]=entity,["skillId"]=JsonNode.Parse(keys[0]+".0"),["skLev"]=1};
+            var reply=Call(route,req);
+            Check(reply["pet"]["skill"]["passivity"][keys[0]]==null,"selected skill");
+            Call(route,req,false);
+            game=new GameState(path,cfg);
+            var left=Enter()["p1"]["equipments"]["pet"]["skill"]["passivity"].AsObject();
+            Check(left.Count==keys.Length-1 && keys.Skip(1).All(left.ContainsKey) &&
+                game.GetBagItemCount(101704002)==before-1,"forget reload");
+            Console.WriteLine("Forget OK "+keys.Length+" -> "+left.Count);
+            return;
+        }
         if (args.Length==0)
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
