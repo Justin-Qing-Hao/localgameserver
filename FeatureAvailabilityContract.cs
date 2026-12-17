@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class FeatureAvailabilityContract
@@ -7,11 +7,9 @@ internal static class FeatureAvailabilityContract
 	internal static JsonObject Handle(object state, string route, JsonObject request)
 	{
 		string text = null;
-		if (route == "scene.characterHandler.advanceWeaponSpirit" || route == "scene.characterHandler.setShowWeaponSpirit")
-		{
-			text = "本地版暂未实现器灵激活、进阶及显隐设置，未扣除材料或货币";
-		}
-		else if (route == "scene.mailHandler.changeMailStatus" || route == "scene.mailHandler.getAndRemoveMail")
+		if (route is "scene.characterHandler.advanceWeaponSpirit" or "scene.characterHandler.setShowWeaponSpirit")
+			return ((GameState)state).UpdateWeaponSpirit(request, route == "scene.characterHandler.setShowWeaponSpirit");
+		if (route == "scene.mailHandler.changeMailStatus" || route == "scene.mailHandler.getAndRemoveMail")
 		{
 			text = "本地版没有可处理的服务器邮件，本次未领取、删除或修改邮件";
 		}

@@ -38,6 +38,7 @@ internal sealed partial class GameState
 		{
 			return false;
 		}
+		if (a == "weaponSpirit") return true;
 		if (string.Equals(a, "fashion", StringComparison.OrdinalIgnoreCase) || string.Equals(a, "equipment", StringComparison.OrdinalIgnoreCase) || string.Equals(a, "amulet", StringComparison.OrdinalIgnoreCase))
 		{
 			return true;

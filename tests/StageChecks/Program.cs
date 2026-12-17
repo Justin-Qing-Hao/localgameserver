@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -37,6 +37,44 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if (args.Contains("--spirit"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            int ScoreSpirit() => (int)Call("scene.characterHandler.getPower")["power"];
+            int initial=ScoreSpirit();
+            const string prefix="scene.characterHandler.";
+            foreach(int first in new[]{280002001,280001001,280003001})
+            {
+                string entity="";
+                for(int step=0;step<6;step++)
+                {
+                    int id=first+step;
+                    var cfgRow=game.FeatureTable("WeaponSpirit")[id.ToString()];
+                    var req=new JsonObject{["index"]=0,["id"]=step==0?id:id-1};
+                    int mat=(int)cfgRow["openSubType"], amount=(int)cfgRow["openCount"];
+                    Call(prefix+"advanceWeaponSpirit",req,false);
+                    game.AddGiveToBag(new(){["type"]="item",["subType"]=mat,["count"]=amount});
+                    var response=Call(prefix+"advanceWeaponSpirit",req);
+                    Check(game.GetBagItemCount(mat)==0 && (int)response["weaponSpirit"]["id"]==id,"stage");
+                    if(step==0)
+                    {
+                        entity=response["give"][0]["entityId"].ToString();
+                        Call(prefix+"putOnEquip",new(){["type"]="weaponSpirit",["entityId"]=entity,["equipEntityId"]=entity,["index"]=0});
+                    }
+                    Check(ScoreSpirit()>initial,"spirit power");
+                }
+                Call(prefix+"advanceWeaponSpirit",new(){["id"]=first+5},false);
+                Call(prefix+"setShowWeaponSpirit",new(){["index"]=0,["show"]=1});
+                var loaded=Enter()["p1"];
+                Check((int)loaded["showWeaponSpirit"]==1 && (int)loaded["equipments"]["weaponSpirit"]["id"]==first+5,"reload");
+                Call(prefix+"takeOffEquip",new(){["type"]="weaponSpirit",["part"]="weaponSpirit",["entityId"]=entity,["index"]=0});
+                Check(ScoreSpirit()==initial,"unequip power");
+            }
+            Console.WriteLine("PASS 18 stages");
+            return;
+        }
+
         if (args.Contains("--wing"))
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
