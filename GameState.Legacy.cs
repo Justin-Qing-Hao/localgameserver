@@ -590,13 +590,14 @@ internal sealed partial class GameState
 			};
 		}
 		jsonArray2.Add(dropIndex);
-		JsonObject value = ApplyDropGive(jsonObject);
+		var give = new JsonArray { ApplyDropGive(jsonObject) };
+		ShareStageExperience(give);
 		Save();
 		DiagnosticLog.Write($"[drop] picked mid={ReadInt(activeCopy, "mid", 0)} dropIndex={dropIndex} {ReadString(jsonObject, "type", "")}:{ReadString(jsonObject, "subType", "")} x{ReadInt(jsonObject, "count", 0)}");
 		return new JsonObject
 		{
 			["code"] = 200,
-			["give"] = new JsonArray { value },
+			["give"] = give,
 			["drops"] = new JsonArray()
 		};
 	}

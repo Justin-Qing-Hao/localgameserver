@@ -6,6 +6,41 @@ internal sealed partial class GameState
 {
     private (int Slot, string Entity, JsonObject Values)? pendingPetRoll;
 
+    internal void ShareStageExperience(JsonArray give)
+    {
+        if (info["p1"] is not JsonObject owner || owner["equipments"]?["pet"] is not JsonObject pet)
+            return;
+        int reward = give.OfType<JsonObject>()
+            .Where(x => x["type"]?.ToString()=="coin" && x["subType"]?.ToString()=="exp")
+            .Sum(x => ReadInt(x,"count",0));
+        int cap = Math.Min(MaxRoleLevel, ReadInt(owner,"level",1));
+        int level = ReadInt(pet,"level",1);
+        if (reward <= 0 || level < 1 || level > cap) return;
+        long remaining = Math.Max(0,ReadInt(pet,"petEXP",0)) + (long)reward;
+        int credited = reward;
+        while (true)
+        {
+            int need = ReadInt(FeatureRow("PetEXP",level),"upgradeEXP",0);
+            if (need <= 0) return;
+            if (remaining < need) break;
+            if (level == cap)
+            {
+                // A pet at its owner's level can fill the current bar.
+                credited -= (int)(remaining-need);
+                remaining = need;
+                break;
+            }
+            remaining -= need;
+            level++;
+        }
+        if (credited <= 0) return;
+        pet["level"] = level;
+        pet["petEXP"] = (int)remaining;
+        pet["exp"] = (int)remaining;
+        SaveActiveRoleLoadout(owner);
+        give.Add(new JsonObject { ["type"]="petAttr", ["subType"]="petEXP", ["index"]=0, ["count"]=credited });
+    }
+
     private JsonObject SelectedPet(JsonObject request) =>
         FindPet(ReadString(request,"entityId",ReadString(request,"petEntityId","")));
 

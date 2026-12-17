@@ -541,6 +541,7 @@ internal static class ProgressConsistency
 						}
 					}
 				}
+				((GameState)P_0).ShareStageExperience(jsonArray);
 				if (mid is not (700101 or 700201 or 700301)) RecordWin(P_0, mid, num3, num2);
 				((GameState)P_0).SpendStageRun(mid);
 			}

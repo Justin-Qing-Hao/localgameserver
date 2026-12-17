@@ -227,6 +227,7 @@ internal sealed partial class GameState
             if (reward["type"]?.ToString()!="coin") reward["id"] ??= ReadInt(reward,"subType",0);
             give.Add(reward);
         }
+        ShareStageExperience(give);
         var consume = new JsonArray();
         if (energy > 0)
         {
