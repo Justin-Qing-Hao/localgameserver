@@ -179,7 +179,6 @@ internal sealed partial class GameState
             foreach(var option in choices)
                 if((roll-=option.Weight)<0){skills[option.Id]=1;break;}
         }
-        pet["petPerks"]=new JsonObject();
         ConsumeBagItem(item,1);
         SavePetState(pet);
         result["pet"]=pet.DeepClone();

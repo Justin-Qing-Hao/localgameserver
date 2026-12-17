@@ -558,6 +558,7 @@ internal sealed partial class GameState
 			}
 			if (horseOnly)
 			{
+				if (value.Type != 2 && ReadInt(item3,"switchAble",0)==0) continue;
 				int num2 = ((value.Type == 2) ? num : GetPetHorseTarget(value));
 				if (num2 > 0 && petRelations.TryGetValue(num2, out PetRelation value2))
 				{

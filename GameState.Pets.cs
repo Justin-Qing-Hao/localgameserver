@@ -132,6 +132,8 @@ internal sealed partial class GameState
 		}
 		int num2 = ReadInt(jsonObject, "id", 0);
 		petRelations.TryGetValue(num2, out PetRelation value2);
+		if (ReadInt(jsonObject,"switchAble",0)==0 && value2?.Type==1)
+			return Error(400,"请先使用驯灵鞭激活坐骑形态");
 		if (num2 != num && ((object)value2 == null || (value2.SwitchId != num && value2.HetiId != num)) && value.SwitchId != num2 && value.HetiId != num2)
 		{
 			return Error(409, $"Pet form {num} is not linked to {num2}");
@@ -324,24 +326,66 @@ internal sealed partial class GameState
 
 	private JsonObject EnablePetSwitch(JsonObject payload)
 	{
-		JsonObject jsonObject = FindPetFromPayload(payload);
-		if (jsonObject == null)
-		{
-			return Error(404, "Pet was not found");
-		}
-		jsonObject["switchAble"] = 1;
-		SavePetState(jsonObject);
-		return new JsonObject
-		{
-			["code"] = 200,
-			["pet"] = jsonObject.DeepClone(),
-			["consume"] = new JsonArray()
-		};
+		var pet = SelectedPet(payload);
+		if (pet == null) return Error(400,"请选择宠物");
+		int id = ReadInt(pet,"id",0);
+		var row = FeatureRow("PetSwitch",id);
+		if (row==null || !petRelations.TryGetValue(id,out var rel) || !HasPetFormTarget(rel))
+			return Error(400,"当前形态无法驯养");
+		if (ReadInt(pet,"switchAble",0)!=0) return Error(400,"已激活坐骑形态");
+		if (ReadInt(pet,"level",0)<ReadInt(row,"level",1)) return Error(400,"宠物等级不足");
+		int material=ReadInt(row,"consume_subType",0), count=ReadInt(row,"consume_count",0);
+		if (material<=0 || count<=0 || GetBagItemCount(material)<count) return Error(400,"驯灵鞭不足");
+		ConsumeBagItem(material,count);
+		pet["switchAble"]=1;
+		SavePetState(pet);
+		return new JsonObject { ["code"]=200,["pet"]=pet.DeepClone(),["consume"]=PetCost(material,count) };
 	}
 
 	private JsonObject EvolvePet(JsonObject payload)
 	{
-		return EconomySafety.EvolvePet(this, payload);
+		var pet=SelectedPet(payload);
+		if (pet==null) return Error(400,"请选择宠物");
+		int id=ReadInt(pet,"id",0);
+		var row=FeatureRow("PetEvolve",ReadInt(payload,"id",0));
+		if (row==null || ReadInt(row,"petId",0)!=id ||
+			!petDefinitions.TryGetValue(ReadInt(row,"targetId",0),out var target) ||
+			!petRelations.TryGetValue(target.Id,out var form) || !petDefinitions.TryGetValue(id,out var source))
+			return Error(400,"当前形态无法进行此进化");
+		if (ReadInt(pet,"level",0)<ReadInt(row,"evolveLevel",1)) return Error(400,"宠物等级不足");
+		if (GetPetTrainingTotal(pet)<ReadInt(row,"trainMax",0)) return Error(400,"天赋总培养不足");
+		if (!CanConsumeConfigured(row,',',out _)) return Error(400,"进化材料不足");
+		var next=pet.DeepClone().AsObject();
+		foreach (var (slot,map) in new[]{("pet","devPetSkillId"),("horse","devHorseSkillId")})
+		{
+			if (next["skill"]?[slot] is not JsonObject skills) continue;
+			foreach (string spec in ReadString(row,map,"").Split(';'))
+			{
+				var ids=spec.Split("->");
+				if (ids.Length!=2 || skills[ids[0]]==null) continue;
+				int level=ReadInt(skills,ids[0],1);
+				skills.Remove(ids[0]);
+				skills[ids[1]]=Math.Max(level,ReadInt(skills,ids[1],0));
+			}
+		}
+		next["id"]=target.Id;
+		next["charId"]=target.Id;
+		next["type"]=form.Type;
+		next["resourceId"]=form.ResourceId;
+		next["roost"]=form.Roost;
+		next["name"]=target.Name;
+		next["grow"]=target.Grow;
+		next["quality"]=target.Quality;
+		next["hpMax"]=ReadInt(pet,"hpMax",source.HpMax)+target.HpMax-source.HpMax;
+		next["hp"]=next["hpMax"].DeepClone();
+		next["atk"]=ReadInt(pet,"atk",source.Atk)+target.Atk-source.Atk;
+		next["phyDef"]=ReadInt(pet,"phyDef",source.PhyDef)+target.PhyDef-source.PhyDef;
+		next["reHP"]=ReadInt(pet,"reHP",source.ReHp)+target.ReHp-source.ReHp;
+		var consume=ConsumeConfigured(row,',');
+		pet.Clear();
+		foreach(var pair in next) pet[pair.Key]=pair.Value?.DeepClone();
+		SavePetState(pet);
+		return new JsonObject { ["code"]=200,["pet"]=pet.DeepClone(),["consume"]=consume };
 	}
 
 	private JsonObject ChangePetFacade(JsonObject payload, string operation)

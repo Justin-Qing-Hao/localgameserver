@@ -235,8 +235,4 @@ internal static class EconomySafety
 		return (JsonObject)Call(state, "ComposeItemBeforeEconomySafety", new object[1] { payload });
 	}
 
-	internal static JsonObject EvolvePet(object state, JsonObject payload)
-	{
-		return Error("本地版暂未实现此进化，未消耗材料");
-	}
 }

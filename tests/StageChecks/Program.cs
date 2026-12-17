@@ -457,6 +457,33 @@ internal static class StageChecks
             Call(use,new(){["id"]=101707003,["entityId"]=petKey},false);
             Check(game.GetBagItemCount(101707003)==2,"max level debit");
             Console.WriteLine("Pet care OK");
+            var beast=Pet();
+            beast["id"]=171031201;
+            beast["level"]=60;
+            beast["physicalProgress"]["level"]=3;
+            beast["skill"]["pet"]=new JsonObject{["4109120"]=4};
+            beast["skill"]["passivity"]=new JsonObject{["8200110"]=1};
+            JsonObject ActionPet(string action,bool ok=true)=>Call(handler+action,new(){
+                ["entityId"]=petKey,["petId"]=171031201,["skillId"]=8200110,["id"]=64},ok);
+            var firstPower=ActionPet("getPetFightPower");
+            Seed(101704003,1);
+            var upgradedPet=ActionPet("upgradePassivitySkill")["pet"];
+            Check((int)upgradedPet["atk"]>(int)firstPower["pet"]["atk"] &&
+                (int)upgradedPet["fightPower"]>(int)firstPower["fightPower"] &&
+                (int)ActionPet("getPetFightPower")["fightPower"]==(int)upgradedPet["fightPower"],"passive power");
+            ActionPet("enableSwitch",false);
+            Seed(101702001,2);
+            ActionPet("enableSwitch");
+            ActionPet("enableSwitch",false);
+            Check(game.GetBagItemCount(101702001)==1,"mount charge");
+            ActionPet("evolve",false);
+            Seed(101712012,1);
+            ActionPet("evolve");
+            game=new GameState(path,cfg);
+            Enter();
+            Check((int)Pet()["id"]==171031301 && (int)Pet()["switchAble"]==1 &&
+                (int)Pet()["skill"]["pet"]["4109130"]==4 && game.GetBagItemCount(101712012)==0,"evolve reload");
+            Console.WriteLine("Passive, mount and evolution OK");
             Seed(101098001,6);
             Seed(101015004,2);
             var potionRole=game.info["p1"].AsObject();
