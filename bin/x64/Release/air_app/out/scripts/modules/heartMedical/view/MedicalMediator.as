@@ -33,6 +33,11 @@ package modules.heartMedical.view
          {
             facade.sendNotification("CLOSE_MODULE");
          }
+         else if(param1 == "btn_ldl")
+         {
+            facade.sendNotification("CLOSE_MODULE");
+            facade.sendNotification("CMD_CREATE_MODULE",null,"stove");
+         }
          else if(param1 == "btn_cjxh")
          {
             facade.sendNotification("OPEN_HEART_MEDIATOR");

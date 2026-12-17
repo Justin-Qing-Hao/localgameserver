@@ -64,8 +64,8 @@ internal sealed class EquipmentForgeCatalog
 		inherit = LoadStringAsInt(Path.Combine(configRoot, "EquInherit.json"));
 		common = Load(Path.Combine(configRoot, "Common.json"));
 		propExchange = Load(Path.Combine(configRoot, "PropExchange.json"));
-		compose = LoadStringAsInt(Path.Combine(configRoot, "Compose.json"));
-		composeLevel = LoadStringAsInt(Path.Combine(configRoot, "ComposeLevel.json"));
+		compose = LoadStoveTable(configRoot, "Compose.json");
+		composeLevel = LoadStoveTable(configRoot, "ComposeLevel.json");
 		gemResolve = LoadStringAsInt(Path.Combine(configRoot, "GemResolve.json"));
 		haloItemResolve = LoadStringAsInt(Path.Combine(configRoot, "HaloItemResolve.json"));
 		secretItemResolve = LoadStringAsInt(Path.Combine(configRoot, "SecretItemResolve.json"));
@@ -322,6 +322,18 @@ internal sealed class EquipmentForgeCatalog
 			DiagnosticLog.Write("[forge] failed to load " + path + ": " + ex.Message);
 		}
 		return dictionary;
+	}
+
+	private static Dictionary<int, JsonObject> LoadStoveTable(string root, string name)
+	{
+		var path = Path.Combine(root, "game-config", name);
+		if (!File.Exists(path)) path = Path.Combine(root, name);
+		var rows = new Dictionary<int, JsonObject>();
+		if (!File.Exists(path)) return rows;
+		foreach (var entry in JsonNode.Parse(File.ReadAllText(path)).AsObject())
+			if (entry.Value is JsonObject row && int.TryParse(entry.Key, out int id))
+				rows[id] = row;
+		return rows;
 	}
 
 	private static Dictionary<int, JsonObject> LoadStringAsInt(string path)

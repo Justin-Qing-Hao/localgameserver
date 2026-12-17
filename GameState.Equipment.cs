@@ -198,12 +198,28 @@ internal sealed partial class GameState
 			return Error(500, $"Compose recipe {num} has an invalid target");
 		}
 		char separator = DetectConsumeSeparator(value);
+		int num6 = ReadInt(payload, "joinItem", ReadInt(payload, "luckyItem", 0));
+		if (ReadInt(payload, "oneClick", 0) == 1)
+		{
+			if (ReadInt(value, "isOneclick", 0) != 1 || text != "item")
+				return Error(400, "该配方不支持一键炼制");
+			int high = num6 > 0 ? Math.Min(999, GetBagItemCount(num6)) : 999;
+			num4 = 0;
+			while (num4 < high)
+			{
+				int trial = (num4 + high + 1) / 2;
+				if (CanConsumeConfigured(ScaleConfiguredCounts(value, separator, trial), separator, out _))
+					num4 = trial;
+				else
+					high = trial - 1;
+			}
+			if (num4 == 0) return Error(400, "炼制材料不足");
+		}
 		JsonObject config = ScaleConfiguredCounts(value, separator, num4);
 		if (!CanConsumeConfigured(config, separator, out string error))
 		{
 			return Error(500, error);
 		}
-		int num6 = ReadInt(payload, "joinItem", ReadInt(payload, "luckyItem", 0));
 		int[] array = ParseIdList(ReadString(value, "joinId", "-1"), ';');
 		if (num6 > 0)
 		{
@@ -268,25 +284,9 @@ internal sealed partial class GameState
 			if (num13 != 0)
 			{
 				num9++;
-				JsonObject jsonObject2 = new JsonObject
-				{
-					["type"] = text,
-					["subType"] = num5,
-					["count"] = 1
-				};
-				AddGiveToBag(jsonObject2);
-				jsonArray2.Add(jsonObject2.DeepClone());
 				if (flag3 && ReadInt(value, "specialPropId", -1) > 0)
 				{
 					num10++;
-					JsonObject jsonObject3 = new JsonObject
-					{
-						["type"] = "item",
-						["subType"] = ReadInt(value, "specialPropId", 0),
-						["count"] = 1
-					};
-					AddGiveToBag(jsonObject3);
-					jsonArray2.Add(jsonObject3.DeepClone());
 				}
 			}
 			double num15 = ComposeExpFactor(num2, num3);
@@ -294,6 +294,17 @@ internal sealed partial class GameState
 			double num17 = Math.Max(0.0, ReadDouble(info["vip"]?.AsObject(), "composeExpBate", 0.0));
 			num11 += checked(num16 + (int)Math.Floor((double)num16 * num17));
 		}
+		// The result panel has one slot for the main product and one for the bonus.
+		void Grant(string type, int id, int count)
+		{
+			if (count <= 0) return;
+			var reward = new JsonObject { ["type"]=type, ["subType"]=id, ["count"]=count };
+			AddGiveToBag(reward);
+			jsonArray2.Add(reward);
+		}
+		if (text == "item") Grant(text, num5, num9);
+		else for (int i = 0; i < num9; i++) Grant(text, num5, 1);
+		Grant("item", ReadInt(value, "specialPropId", 0), num10);
 		int num18 = num2;
 		int num19 = Math.Max(0, ReadInt(jsonObject, "exp", 0));
 		AdvanceComposeProgress(jsonObject, num11, composeMaxLevel);
@@ -302,6 +313,7 @@ internal sealed partial class GameState
 		{
 			["code"] = 200,
 			["composeId"] = num,
+			["attempts"] = num4,
 			["compose"] = jsonObject.DeepClone(),
 			["consume"] = jsonArray,
 			["give"] = jsonArray2,

@@ -23,6 +23,7 @@ package modules.stove.model
       private static var itemDan:Array = [];
       
       private static var gemStone:Array = [];
+      private static var souls:Array = [];
       
       private static var _current:Array = [];
       
@@ -70,6 +71,9 @@ package modules.stove.model
                break;
             case 3:
                _current = gemStone;
+               break;
+            case 4:
+               _current = souls;
          }
       }
       
@@ -190,7 +194,7 @@ package modules.stove.model
          var _loc3_:int = 0;
          var _loc2_:ComposeVo = null;
          var _loc1_:Array = ItemVoManager.getIns().getConfigVosByKey("Compose");
-         itemUse.length = itemcommon.length = itemDan.length = gemStone.length = 0;
+         itemUse.length = itemcommon.length = itemDan.length = gemStone.length = souls.length = 0;
          _loc3_ = 0;
          while(_loc3_ < _loc1_.length)
          {
@@ -208,6 +212,9 @@ package modules.stove.model
                   break;
                case 4:
                   gemStone.push(_loc2_);
+                  break;
+               case 5:
+                  souls.push(_loc2_);
             }
             _loc3_++;
          }
@@ -255,10 +262,7 @@ package modules.stove.model
       
       override public function onRemove() : void
       {
-         itemUse = null;
-         itemcommon = null;
-         itemDan = null;
-         _current = null;
+         _current = [];
       }
    }
 }

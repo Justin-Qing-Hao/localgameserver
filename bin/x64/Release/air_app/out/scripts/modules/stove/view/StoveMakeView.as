@@ -126,17 +126,15 @@ package modules.stove.view
          {
             TipsManager.getIns().removeTips();
             tips = ItemVoManager.getIns().getTipReplaces(445,[ticket,exp]);
-            againSure(0,tips).backFunction = (function():*
-            {
-               var back:Function;
-               return back = function():void
-               {
-                  newDispatchEvent("STOVE_ADD_EXP");
-               };
-            })();
+            againSure(0,"花费" + ticket + "点券补齐" + exp + "熟练度并提升一重境界？").backFunction = confirmUpgrade;
          }
       }
       
+      private function confirmUpgrade() : void
+      {
+         newDispatchEvent("STOVE_ADD_EXP");
+      }
+
       private function createVipTips() : void
       {
          var _loc3_:Number = VipModelManager.getIns().getCountByLevel(comLevVo.vipSuccRate);
@@ -376,11 +374,12 @@ package modules.stove.view
       
       public function updateText() : void
       {
-         if(level != StoveManager.getIns().level)
+         var changed:Boolean = level != StoveManager.getIns().level;
+         level = StoveManager.getIns().level;
+         if(changed)
          {
             this.newDispatchEvent("STOVE_LEVEL_UPDATE");
          }
-         level = StoveManager.getIns().level;
          comLevVo = ItemVoManager.getIns().getConfigVoById(level,"ComposeLevel") as ComposeLevelVo;
          txtLevel.text = comLevVo.name;
          var _loc2_:Number = StoveManager.getIns().exp / comLevVo.exp;

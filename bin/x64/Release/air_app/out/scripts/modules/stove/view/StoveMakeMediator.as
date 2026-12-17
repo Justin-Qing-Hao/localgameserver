@@ -52,7 +52,16 @@ package modules.stove.view
             proxy.alert(0,"请预留1个材料背包和消耗品背包格子");
             return;
          }
-         if(param1 == "btn_submit")
+         if(param1 == "btn_allUse")
+         {
+            var request:Object = viewer.data;
+            request.oneClick = 1;
+            viewer.againSure(0,"按当前配方和可用材料一次炼制最大次数（最多999次），确定继续？").backFunction = function():void
+            {
+               proxy.make(request);
+            };
+         }
+         else if(param1 == "btn_submit")
          {
             proxy.make(viewer.data);
          }

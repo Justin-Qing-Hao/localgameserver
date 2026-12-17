@@ -52,6 +52,27 @@ internal static class StageChecks
                 if(login==0) game=new GameState(path,cfg);
             }
         }
+        if (args.Length==0)
+        {
+            const string upgrade="scene.itemHandler.updateComposeByTicket", make="scene.itemHandler.compose";
+            game.SetMoney("ticket",399);
+            Call(upgrade,null,false);
+            Check(game.GetMoney("ticket")==399,"failed upgrade debit");
+            game.SetMoney("ticket",410);
+            var upgraded=Call(upgrade);
+            Check((int)upgraded["compose"]["level"]==2 && game.GetMoney("ticket")==10,"stove upgrade");
+            void Material(int id,int count)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=count});
+            Material(101002002,7);
+            Material(101002003,4);
+            var all=Call(make,new(){["composeId"]=3,["oneClick"]=1});
+            Check((int)all["attempts"]==4 && game.GetBagItemCount(101002002)==3 && game.GetBagItemCount(101002003)==0,"stove costs");
+            Check(all["give"].AsArray().Count<=2 && game.GetBagItemCount(101009003)==(int)all["successCount"],"stove results");
+            Call(make,new(){["composeId"]=3,["oneClick"]=1},false);
+            game=new GameState(path,cfg);
+            Check((int)Enter()["compose"]["level"]==2 && game.GetMoney("ticket")==10,"stove reload");
+            game.SetMoney("ticket",0);
+            Console.WriteLine("Stove OK");
+        }
         if (args.Contains("--mall"))
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});

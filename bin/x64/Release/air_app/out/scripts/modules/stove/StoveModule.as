@@ -51,7 +51,7 @@ package modules.stove
          container.y = 110;
          this.addChild(container);
          createScroll(145,106,120,480);
-         tabbar = getMcTabBar(["btn1","btn2","btn3","btn4"],mainPanel);
+         tabbar = getMcTabBar(["btn1","btn2","btn3","btn4","btn5"],mainPanel);
          tabbar.tabbarIndex = 0;
          checkTabbar();
       }
@@ -62,9 +62,9 @@ package modules.stove
          var _loc3_:int = 0;
          var _loc2_:Array = [];
          _loc6_ = 1;
-         while(_loc6_ <= 4)
+         while(_loc6_ <= 5)
          {
-            mainPanel["btn" + _loc6_].visible = false;
+            if(mainPanel["btn" + _loc6_]) mainPanel["btn" + _loc6_].visible = false;
             _loc6_++;
          }
          var _loc1_:Array = StoveProxy.getLabels();
@@ -72,9 +72,9 @@ package modules.stove
          while(_loc6_ < _loc1_.length)
          {
             _loc3_ = 1;
-            while(_loc3_ <= 4)
+            while(_loc3_ <= 5)
             {
-               if(_loc1_[_loc6_] == _loc3_)
+               if(_loc1_[_loc6_] == _loc3_ && mainPanel["btn" + _loc3_])
                {
                   _loc2_.push(mainPanel["btn" + _loc3_]);
                }
@@ -115,16 +115,20 @@ package modules.stove
       
       private function createTree() : void
       {
-         removeTree();
-         if(StoveProxy.composeLevelIsEnough(datas[0]) == false)
+         if(!datas.length || !StoveProxy.composeLevelIsEnough(datas[0]))
          {
             if(int(tabbar.tabbarIndex + 1) == 3)
             {
                alert(274);
             }
-            tabbar.tabbarIndex = prevIndex;
+            else if(datas.length)
+            {
+               alert(0,"炼制境界需达到" + datas[0].composeLevel + "重");
+            }
+            if(tabbar.tabbarIndex != prevIndex) tabbar.tabbarIndex = prevIndex;
             return;
          }
+         removeTree();
          prevIndex = tabbar.tabbarIndex;
          myxml = StoveProxy.xmlData();
          McTreeCellRenderer.setPaddingX = -4;
