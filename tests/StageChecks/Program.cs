@@ -66,6 +66,36 @@ internal static class StageChecks
             int both=Score();
             Enter();
             Check(Score()==both && both>baseline,"eye reload");
+            const string wash="scene.formationHandler.formationFlagRest", sure="scene.formationHandler.formationFlagSureRest";
+            void CheckWash(string entity,int slot,string key,int material,int cost,int mode)
+            {
+                var before=game.info["formation"][slot.ToString()].DeepClone();
+                var request=new JsonObject{["entityId"]=entity,["index"]=mode,["lock"]=new JsonArray(key)};
+                game.AddGiveToBag(new(){["type"]="item",["subType"]=material,["count"]=cost*2});
+                int stock=game.GetBagItemCount(material);
+                foreach(bool replace in new[]{false,true})
+                {
+                    var proposed=Call(wash,request)["formationFlag"];
+                    stock-=cost;
+                    Check(game.GetBagItemCount(material)==stock && JsonNode.DeepEquals(proposed[key],before[key]),"lock/cost");
+                    Check(JsonNode.DeepEquals(before,game.info["formation"][slot.ToString()]),"premature change");
+                    var accept=new JsonObject{["entityId"]=entity,["replace"]=replace};
+                    Call(sure,accept);
+                    Call(sure,accept,false);
+                    Check(JsonNode.DeepEquals(replace?proposed:before,game.info["formation"][slot.ToString()]),"wash confirm");
+                }
+            }
+            CheckWash("220031005",510,"atk",101026014,4,1);
+            CheckWash("220031006",610,"hpMax",101026004,360,0);
+            var soul=ExtraEquipmentGrants.Grant(game,"formationFlag",220030101);
+            string soulEntity=soul["entityId"].ToString();
+            Call("scene.formationHandler.equip",new(){["fid"]=1,["entityId"]=soulEntity,["pos"]=101});
+            CheckWash(soulEntity,101,"hpMax",101026011,10,1);
+            Call("scene.formationHandler.unequip",new(){["fid"]=1,["pos"]=101});
+            both=Score();
+            Enter();
+            Check(Score()==both,"wash reload");
+
             var gift=new JsonObject{["type"]="formationFlag",["subType"]=220021005,["count"]=1};
             game.AddGiveToBag(gift);
             Check(gift["data"]["part"].ToString()=="510","new eye");

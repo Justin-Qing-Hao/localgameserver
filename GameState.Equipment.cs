@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -1097,17 +1097,99 @@ internal sealed partial class GameState
 		};
 	}
 
-	private JsonObject RestFormation(JsonObject payload, bool confirm)
-	{
-		JsonNode value = payload["formationFlag"]?.DeepClone() ?? payload.DeepClone();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["formationFlag"] = value,
-			["consume"] = new JsonArray(),
-			["give"] = new JsonArray(),
-			["confirmed"] = confirm
-		};
-	}
+    private JsonObject WashDay()
+    {
+        var daily = info["everyDaySetting"] as JsonObject;
+        if (daily == null) info["everyDaySetting"] = daily = new JsonObject();
+        string day = DateTime.Now.ToString("yyyyMMdd");
+        if (info["__formationWashDay"]?.ToString() != day)
+        {
+            daily["formationResetNum"] = 0;
+            daily["formation2ResetNum"] = 0;
+            info["__formationWashDay"] = day;
+        }
+        return daily;
+    }
 
+    private JsonObject RestFormation(JsonObject payload, bool confirm)
+    {
+        string entity = payload["entityId"]?.ToString();
+        if (string.IsNullOrEmpty(entity) || info["formation"] is not JsonObject flags)
+            return Error(400,"请选择已装备的精魄或阵眼");
+        JsonObject current = null;
+        foreach (var pair in flags)
+            if (pair.Value is JsonObject item && item["entityId"]?.ToString() == entity)
+                current = item;
+        if (current == null) return Error(400,"装备已变动，请重新选择");
+        var cfg = FeatureRow("FormationFlag",ReadInt(current,"id",0));
+        if (cfg == null || ReadInt(cfg,"isWash",0) == 0) return Error(400,"当前品质不可洗练");
+        string[] attrs = cfg["attributes"].ToString().Split(';');
+        const string pending = "__formationWash";
+        if (confirm)
+        {
+            if (info[pending] is not JsonObject preview || preview["entityId"]?.ToString()!=entity ||
+                preview["id"]?.ToString()!=current["id"]?.ToString() ||
+                payload["replace"] is not JsonValue choice || !choice.TryGetValue<bool>(out bool replace))
+                return Error(400,"洗练结果已失效");
+            if (replace)
+                foreach (var attr in attrs) current[attr] = preview[attr].DeepClone();
+            info.Remove(pending);
+            var result = GiftHandlerContract.Power(this);
+            result["formationFlag"] = current.DeepClone();
+            Save();
+            return result;
+        }
+
+        int mode = ReadInt(payload,"index",-1);
+        if (mode < 0 || mode > 2 || payload["lock"] is not JsonArray locks || locks.Count >= attrs.Length)
+            return Error(400,"请至少保留一条可洗练属性");
+        var locked = new System.Collections.Generic.HashSet<string>();
+        foreach (var node in locks)
+        {
+            string key = node?.ToString();
+            if (Array.IndexOf(attrs,key)<0 || !locked.Add(key) || ReadInt(current,key,0)<=0)
+                return Error(400,"锁定词条无效");
+        }
+        var next = current.DeepClone().AsObject();
+        foreach (string key in attrs)
+        {
+            if (locked.Contains(key)) continue;
+            var range = cfg[mode==1 ? key+"_VIP" : key]?.ToString().Split(';');
+            if (range?.Length!=2 || !int.TryParse(range[0],out int low) ||
+                !int.TryParse(range[1],out int high) || low<0 || high<low)
+                return Error(400,"洗练范围配置异常");
+            next[key] = Random.Shared.Next(low,high+1);
+        }
+
+        var daily = WashDay();
+        var consume = new JsonArray();
+        if (mode==2)
+        {
+            string counter = ReadInt(cfg,"isWash",0)==2 ? "formation2ResetNum" : "formationResetNum";
+            int level = (info["vip"] as JsonObject) is JsonObject vip ? ReadInt(vip,"level",0) : 0;
+            int used = ReadInt(daily,counter,0);
+            var limits = FeatureRow("VIP",level);
+            if (limits==null || used>=ReadInt(limits,counter,0)) return Error(400,"今天免费洗练次数已用完");
+            daily[counter] = used+1;
+        }
+        else
+        {
+            int id = ReadInt(cfg,"washItemId",0);
+            int cost = ReadInt(cfg,"washNum",0)*(1+locks.Count);
+            if (mode==1)
+            {
+                var item = cfg["itemWash"].ToString().Split(',');
+                var costs = cfg["itemWashNumLock"]?.ToString().Split(';');
+                id = int.Parse(item[1]);
+                cost = costs==null ? int.Parse(item[2])*(1+locks.Count) : int.Parse(costs[locks.Count]);
+            }
+            if (cost<=0 || GetBagItemCount(id)<cost) return Error(400,"洗练材料不足");
+            ConsumeBagItem(id,cost);
+            consume.Add(new JsonObject{["type"]="item",["subType"]=id,["count"]=cost});
+        }
+        info[pending] = next;
+        Save();
+        return new JsonObject{["code"]=200,["formationFlag"]=next.DeepClone(),["consume"]=consume,
+            ["everyDaySetting"]=daily.DeepClone()};
+    }
 }

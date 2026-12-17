@@ -40,7 +40,7 @@ package modules.utils
             {
                _loc5_ = AttrManager.attributeToName(_loc4_);
                _loc9_ = _loc6_.toString();
-               if(param1.level > 0)
+               if(param1.level > 0 && _loc2_ != 0)
                {
                   _loc9_ = _loc6_ + "+(" + _loc2_ + ")";
                }
@@ -52,11 +52,10 @@ package modules.utils
                {
                   if(param1.getBaoZhuLevel() > 0)
                   {
-                     if(param1.level == 0)
+                     if(param1.getBaozhu(_loc6_ + _loc2_) != 0)
                      {
-                        _loc9_ += "+(0)";
+                        _loc9_ += "+(" + param1.getBaozhu(_loc6_ + _loc2_) + ")";
                      }
-                     _loc9_ += "+(" + param1.getBaozhu(_loc6_ + _loc2_) + ")";
                   }
                }
                _loc7_ = {
@@ -95,7 +94,7 @@ package modules.utils
                   _loc7_ = getConfigAttributeNoBracket(_loc4_,_loc5_);
                   _loc6_ = AttrManager.attributeToName(_loc5_);
                   _loc10_ = _loc7_.toString();
-                  if(param1.level > 0)
+                  if(param1.level > 0 && _loc2_ != 0)
                   {
                      _loc10_ = _loc7_ + "+(" + _loc2_ + ")";
                   }

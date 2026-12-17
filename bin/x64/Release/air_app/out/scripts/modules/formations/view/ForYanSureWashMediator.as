@@ -37,7 +37,7 @@ package modules.formations.view
          }
          viewer.updateOldData(_loc3_);
          proxy.washSure(_loc2_);
-         facade.sendNotification("CMD_UPDATE_FLAG",_loc3_);
+
          viewer.removeFromParent();
       }
       

@@ -55,6 +55,8 @@ internal sealed partial class GameState
 				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
 				jsonObject3 = route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
 					? StageRequest(route,payload) : HandleCore(route,payload);
+				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
+					entered["everyDaySetting"] = WashDay().DeepClone();
 				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
 				if (ReadInt(jsonObject3, "code", 0) == 200)
 				{

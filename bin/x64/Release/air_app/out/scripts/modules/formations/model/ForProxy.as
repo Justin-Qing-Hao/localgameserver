@@ -115,7 +115,7 @@ package modules.formations.model
       
       private function washSureBack(param1:Object) : void
       {
-         trace(param1);
+         facade.sendNotification("CMD_UPDATE_FLAG",param1.formationFlag);
       }
    }
 }
