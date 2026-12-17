@@ -27,7 +27,17 @@ package models.vo.module
       
       public var openCount:String;
       
-      public var nextId:Number;
+      private var nextStage:Number = 0;
+
+      public function get nextId() : Number
+      {
+         return nextStage;
+      }
+
+      public function set nextId(value:Number) : void
+      {
+         nextStage = value == 536870911 ? 0 : value;
+      }
       
       public var quality:Number;
       
