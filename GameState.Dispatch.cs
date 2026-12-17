@@ -1046,6 +1046,11 @@ internal sealed partial class GameState
 	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject P_0, string P_1)
 	{
 		double num = Math.Max(0.0, ReadDouble(P_0, P_1, 0.0)) + WingAttribute(P_0, P_1);
+		if (P_1 is "hpMax" or "mpMax" or "atk" or "phyDef")
+		{
+			var config = FeatureRow("Role", ReadInt(P_0,"charId",0));
+			num += Math.Max(0, ReadInt(P_0,"level",1)-1) * ReadDouble(config,P_1+"Add",0);
+		}
 		if (info["formation"] is JsonObject flags)
 		{
 			foreach (var pair in flags)
@@ -1065,7 +1070,7 @@ internal sealed partial class GameState
 				num += (double)Math.Max(0, GetEquipmentAttributeTotal(item, P_1));
 			}
 		}
-		return num;
+		return num + CollectionBonus.FashionSuit(this,P_0,P_1);
 	}
 
 	internal JsonObject BuildClientEntryInfoBeforeLocalMaxCollection()

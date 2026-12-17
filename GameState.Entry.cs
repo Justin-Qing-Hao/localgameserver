@@ -59,6 +59,19 @@ internal sealed partial class GameState
 				{
 					entered["everyDaySetting"] = WashDay().DeepClone();
 					FullMallContract.SyncLimits(this,entered);
+					// Activation bonuses belong to the player, independent of the worn wing.
+					var scores = GiftHandlerContract.Power(this);
+					entered["power"] = scores["power"].DeepClone();
+					foreach (string slot in new[]{"p1","p2"})
+					{
+						if (entered[slot] is not JsonObject player || info[slot] is not JsonObject role) continue;
+						player["fightPower"] = scores[slot].DeepClone();
+						foreach (string key in PowerAttributeNames)
+						{
+							double passive = WingActivationAttribute(key) + FairyHaloBonus(role,key);
+							if (passive != 0) player[key] = ReadDouble(role,key,0) + passive;
+						}
+					}
 				}
 				if (ReadInt(jsonObject3,"code",0)==200 && (route.StartsWith("scene.wingHandler.",StringComparison.Ordinal)
 					|| route.StartsWith("scene.equipSecondHandler.",StringComparison.Ordinal)))

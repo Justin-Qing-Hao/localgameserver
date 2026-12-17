@@ -37,6 +37,25 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if(args.Contains("--audit"))
+        {
+            var auditEntry=Enter();
+            int ScoreRole() => (int)GiftHandlerContract.Power(game)["p1"];
+            int score=ScoreRole();
+            var player=game.info["p1"].AsObject();
+            var gear=player["equipments"].AsObject();
+            Check((int)auditEntry["p1"]["fightPower"]==score,"auditEntry score");
+            foreach(var key in GameState.PowerAttributeNames)
+                Console.WriteLine($"{key} {Math.Round(game.GetEffectiveRoleAttribute(player,key),MidpointRounding.AwayFromZero)} auditEntry base {auditEntry["p1"][key]}");
+            Console.WriteLine($"power {score} pet {gear["pet"]?["fightPower"]}");
+            gear["pet"]=new JsonObject { ["fightPower"]=999999, ["atk"]=9999 };
+            Check(ScoreRole()==score,"active pet affects role");
+            gear.Remove("pet");
+            Check(ScoreRole()==score,"resting pet affects role");
+            var second=Enter();
+            Check(ScoreRole()==score && GameState.PowerAttributeNames.All(k=>auditEntry["p1"][k]?.ToString()==second["p1"][k]?.ToString()),"passive reload");
+            return;
+        }
         if (args.Contains("--forget"))
         {
             Enter();
@@ -295,7 +314,20 @@ internal static class StageChecks
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
             Enter();
             int PowerWing() => (int)Call("scene.characterHandler.getPower")["power"];
+            var testRole=game.info["p1"].AsObject();
+            var gear=testRole["equipments"].AsObject();
             int startPower=PowerWing();
+            gear["pet"]=new JsonObject { ["fightPower"]=999999, ["atk"]=9999 };
+            Check(PowerWing()==startPower,"pet must not affect role");
+            gear.Remove("pet");
+            var sample=new JsonObject { ["equipments"]=new JsonObject(), ["baoZhu"]=new JsonObject { ["lv"]=25 } };
+            int SuitPower()=>GameState.PowerAttributeNames.Sum(k=>(int)(CollectionBonus.FashionSuit(game,sample,k)*game.AttributePowerWeight(k)));
+            sample["equipments"]["fashionWeapon"]=new JsonObject { ["id"]=120701118 };
+            Check(SuitPower()==0,"one piece");
+            sample["equipments"]["fashionArmor"]=new JsonObject { ["id"]=120702118 };
+            int two=SuitPower();
+            sample["equipments"]["fashionHelmet"]=new JsonObject { ["id"]=120703118 };
+            Check(two>0 && two<189870 && SuitPower()==189870,"suit tiers");
             game.AddGiveToBag(new(){["type"]="item",["subType"]=101030001,["count"]=1});
             var activated=Call("scene.equipSecondHandler.activeWing",new(){["wingId"]=150010001});
             int basePower=PowerWing();
@@ -317,6 +349,8 @@ internal static class StageChecks
             Check(result["wing"]["inlay"]["0"]["entityId"].ToString()==featherKey && mounted>basePower,"feather equip");
             Call(attach,request,false);
             var wingEntry=Enter();
+            Check(wingEntry["p1"]["equipments"]["wing"]["hit"]==null &&
+                int.Parse(wingEntry["p1"]["hit"].ToString())==105,"activation shown once");
             Check((int)wingEntry["p1"]["equipments"]["wing"]["inlay"]["0"]["power"]==displayed,"reload display");
             Check(PowerWing()==mounted,"reload wing");
             var removed=Call("scene.wingHandler.uninlay",new(){["entityId"]=wingEntity,["i"]=0});

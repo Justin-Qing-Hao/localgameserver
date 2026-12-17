@@ -99,10 +99,10 @@ internal static class GiftHandlerContract
 		string[] array = (string[])GameState.PowerAttributeNames;
 		foreach (string text in array)
 		{
-			num3 += s.GetEffectiveRoleAttribute(role, text) * s.AttributePowerWeight(text);
+			// UserVO rounds each panel attribute before it is displayed.
+			num3 += Math.Floor(s.GetEffectiveRoleAttribute(role, text) + 0.5) * s.AttributePowerWeight(text);
 		}
 		num3 *= (double)s2.GetRoleFactor(1, num2, 1.0);
-		num3 += (double)Math.Max(0, N(role["equipments"]?["pet"]?["fightPower"]));
 		return (int)GameState.ClampPowerToInt(num3);
 	}
 

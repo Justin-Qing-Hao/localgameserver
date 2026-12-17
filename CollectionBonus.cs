@@ -165,42 +165,33 @@ internal static class CollectionBonus
 		}
 	}
 
-	private static double FashionSuit(GameState s, JsonObject gear, string attr)
+	internal static double FashionSuit(GameState s, JsonObject role, string attr)
 	{
+		if (role["equipments"] is not JsonObject gear) return 0;
+		var counts = new Dictionary<string,int>();
 		string text = "";
-		int num = 0;
-		int num2 = 0;
-		string[] array = "fashionWeapon,fashionHelmet,fashionArmor".Split(',');
-		foreach (string propertyName in array)
+		foreach (string slot in new[]{"fashionWeapon","fashionHelmet","fashionArmor"})
 		{
-			JsonObject jsonObject = Obj(gear[propertyName]);
-			if (jsonObject == null)
-			{
-				return 0.0;
-			}
-			string text2 = S(Row(s, "Fashion", jsonObject["id"])?["fashionSuitId"]);
-			if (text2 == "" || text2 == "-1" || (text != "" && text2 != text))
-			{
-				return 0.0;
-			}
-			text = text2;
-			num++;
-			num2 += N(jsonObject["baoZhuLv"]);
+			if (gear[slot] is not JsonObject part) continue;
+			var id = N(s.FeatureTable("Fashion")[S(part["id"])]?["fashionSuitId"]);
+			if (id <= 0) continue;
+			string key = id.ToString(CultureInfo.InvariantCulture);
+			counts[key] = counts.GetValueOrDefault(key)+1;
+			if (counts[key] >= 2) text = key;
 		}
-		if (num != 3)
-		{
-			return 0.0;
-		}
-		JsonObject jsonObject2 = Obj(Table(s, "FashionSuit")[text]);
+		if (text.Length == 0) return 0;
+		JsonObject jsonObject2 = Obj(s.FeatureTable("FashionSuit")[text]);
 		if (jsonObject2 == null)
 		{
 			return 0.0;
 		}
 		string[] array2 = S(jsonObject2["attr"]).Split(';');
+		string[] required = S(jsonObject2["fashionNum"]).Split(';');
 		string[] array3 = S(jsonObject2["value"]).Split(';');
 		double num3 = 0.0;
 		for (int j = 0; j < array2.Length && j < array3.Length; j++)
 		{
+			if (j >= required.Length || !int.TryParse(required[j],out int pieces) || counts[text] < pieces) continue;
 			string[] array4 = array2[j].Split(',');
 			string[] array5 = array3[j].Split(',');
 			for (int k = 0; k < array4.Length && k < array5.Length; k++)
@@ -211,8 +202,8 @@ internal static class CollectionBonus
 				}
 			}
 		}
-		string[] array6 = S(Obj(Table(s, "FashionExtract")["1"])?["suitAtt"]).Split(';');
-		int num4 = N(s.info["p1"]?["baoZhu"]?["lv"]);
+		string[] array6 = S(Obj(s.FeatureTable("FashionExtract")["1"])?["suitAtt"]).Split(';');
+		int num4 = N(role["baoZhu"]?["lv"]);
 		if (num4 >= 0 && num4 < array6.Length && double.TryParse(array6[num4], NumberStyles.Float, CultureInfo.InvariantCulture, out var result2))
 		{
 			num3 += Round(num3 * result2);
@@ -241,7 +232,7 @@ internal static class CollectionBonus
 					num += EquipmentValue(s, item, attr);
 				}
 			}
-			num += FashionSuit(s, jsonObject3, attr);
+			num += FashionSuit(s, role, attr);
 		}
 		JsonObject jsonObject4 = Obj(jsonObject["formation"]);
 		if (jsonObject4 != null)

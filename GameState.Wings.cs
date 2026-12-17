@@ -16,7 +16,7 @@ internal sealed partial class GameState
 			if (info[key]?["equipments"]?["wing"] is JsonObject worn) yield return worn;
 	}
 
-	private double WingAttribute(JsonObject role, string attribute)
+	private double WingActivationAttribute(string attribute)
 	{
 		double total = 0;
 		var seen = new HashSet<int>();
@@ -31,6 +31,12 @@ internal sealed partial class GameState
 					total += ReadDouble(config,"attributeV",0);
 			}
 		}
+		return total;
+	}
+
+	private double WingAttribute(JsonObject role, string attribute)
+	{
+		double total = WingActivationAttribute(attribute);
 		if (role["equipments"]?["wing"] is JsonObject equipped &&
 			(equipped["inlayInfo"] ?? equipped["featherInfo"]) is JsonArray feathers)
 			foreach (var feather in feathers.OfType<JsonObject>())

@@ -10,6 +10,9 @@ internal static class WingClientFix
 		{
 			return;
 		}
+		// The client already receives all activation tiers in the role's base stats.
+		if (IsWing(wing))
+			foreach (string key in GameState.PowerAttributeNames) wing.Remove(key);
 		JsonArray jsonArray = (wing["inlayInfo"] as JsonArray) ?? (wing["featherInfo"] as JsonArray);
 		if (jsonArray == null && wing["inlay"] is JsonObject)
 		{
