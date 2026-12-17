@@ -446,7 +446,9 @@ internal static class StageChecks
         Check((int)towerSweep["dungeon"]["dailyCount"]==2 && towerSweep["give"].AsArray().Count>0,"tower sweep settlement");
         Call("sweep",new(){["mid"]=100101},false);
         ProgressConsistency.RecordWin(game,100101,0,0);
-        game.FindMagicWeapon(eid)["level"]=17;
+        game.FindMagicWeapon(eid)["level"]=6;
+        Call("sweep",new(){["mid"]=100101},false);
+        game.FindMagicWeapon(eid)["level"]=7;
         var eliteTower=Call("sweep",new(){["mid"]=100101});
         Check((int)eliteTower["dungeon"]["dailyCount"]==3 && eliteTower["give"].AsArray().Count>0,"elite tower shared attempts");
         Call("sweep",new(){["mid"]=100011},false);
