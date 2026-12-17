@@ -31,7 +31,22 @@ package models.vo.module
 
       public function get nextId() : Number
       {
-         return nextStage;
+         if(nextStage > 0)
+         {
+            return nextStage;
+         }
+         if(series > 0 && lv > 0)
+         {
+            var stages:Array = ItemVoManager.getIns().getConfigVosByKey("WeaponSpirit");
+            for each(var stage:WeaponSpiritVo in stages)
+            {
+               if(stage.series == series && stage.lv == lv + 1)
+               {
+                  return stage.id;
+               }
+            }
+         }
+         return 0;
       }
 
       public function set nextId(value:Number) : void
