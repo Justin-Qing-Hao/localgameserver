@@ -530,6 +530,44 @@ internal static class StageChecks
         Check(game.GetMoney("ticket")==0,"yama paid sweep");
         game.info["p1"]["atk"]=originalAttack.DeepClone();
         Console.WriteLine("Yama quests and sweep OK");
+        ProgressConsistency.RecordWin(game,20,3,7);
+        game.info["p1"]["level"]=66;
+        Call("scene.dailyHandler.getLocalDaily");
+        Check(Status(1306)==2,"wing prerequisite");
+        Commit(1306);
+        game.SetMoney("ticket",9000);
+        game.info["p1"]["atk"]=500000;
+        game.info["sweepEnergy"]=100;
+        foreach(var (rootId,taskId) in new[]{(700101,1307),(700201,1309),(700301,1314)})
+        {
+            int requiredWins=taskId==1314?5:5;
+            for(int run=1;run<=requiredWins;run++)
+            {
+            var treeDaily=Call("scene.dailyHandler.getLocalDaily");
+            Check(Status(taskId)==1,"tree task "+taskId);
+            string treeSession="";
+            foreach(int room in new[]{rootId,rootId+1})
+            {
+                var beginTree=StartTree();
+                JsonObject StartTree()=>Call("createSinglePlayerCopy",new(){["mid"]=room,["rnd"]=123,
+                    ["localDailyToken"]=treeDaily["token"].DeepClone(),["localDailyDay"]=treeDaily["day"].DeepClone(),
+                    ["localDailySession"]=treeSession,["localDailyCost"]=300});
+                treeSession=beginTree["localDailySession"].ToString();
+                Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                    ["localDailySession"]=treeSession,["localDailyNext"]=room==rootId?rootId+1:0});
+                Check(Status(taskId)==(room==rootId || run<requiredWins?1:2),"tree room "+room+" run "+run);
+            }
+            if(run==1 && requiredWins>1) Commit(taskId,false);
+            }
+            Commit(taskId);
+            Commit(taskId,false);
+            var treeResult=Call("sweep",new(){["mid"]=rootId,["type"]=1});
+            Check(treeResult["give"].AsArray().Count>0 && (int)treeResult["dungeon"]["dailyCount"]==2,"tree sweep");
+        }
+        Check(game.GetMoney("ticket")==4200,"tree shared attempts");
+        game.info["p1"]["atk"]=originalAttack.DeepClone();
+        game.SetMoney("ticket",0);
+        Console.WriteLine("Tree King OK");
         Start(40010);
         var drops=Call("getDungeonTreasureDrop")["drop"].AsArray();
         Check(drops.Count>0,"empty treasure");

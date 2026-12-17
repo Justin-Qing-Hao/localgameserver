@@ -995,7 +995,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id))
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1010,7 +1010,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id))
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1018,6 +1018,11 @@ package localfix
          return prepareNative(id,[id,int(player().pMode),false,1,null,null,false],false);
       }
       
+      private static function isTreeEntry(id:int) : Boolean
+      {
+         return id == 700101 || id == 700201 || id == 700301;
+      }
+
       private static function isYamaEntry(id:int) : Boolean
       {
          return id >= 400101 && id <= 401501 && id % 100 == 1;
@@ -1034,7 +1039,7 @@ package localfix
          {
             return true;
          }
-         if(!isYamaEntry(id) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
+         if(!isYamaEntry(id) && !isTreeEntry(id) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
          {
             alert("该分支暂未接入日常挑战");
             return true;
@@ -1068,7 +1073,7 @@ package localfix
                return;
             }
             found = nativeStages[id];
-            if(!found || found.stage.locked || isYamaEntry(id) && int(found.group.id) != 5)
+            if(!found || found.stage.locked || isYamaEntry(id) && int(found.group.id) != 5 || isTreeEntry(id) && int(found.group.id) != 7)
             {
                nativeBusy = false;
                alert(found ? String(found.stage.locked) : "该关卡暂未接入");
@@ -1256,7 +1261,7 @@ package localfix
       {
          var second:Boolean = false;
          // A quest or post-battle return can mount the panel before daily data is available.
-         if(name == "tenYama" && view && isLocal() && (!nativeValid() || nativeName != name))
+         if((name == "tenYama" || name == "treeKing") && view && isLocal() && (!nativeValid() || nativeName != name))
          {
             epoch += 1;
             resetNative();
@@ -1265,7 +1270,7 @@ package localfix
             nativeRid = String(cls("modules.utils.Unify").rid);
             nativeEpoch = epoch;
          }
-         if((!nativeValid() && name != "tenYama") || !view || !isLocal())
+         if((!nativeValid() && name != "tenYama" && name != "treeKing") || !view || !isLocal())
          {
             return;
          }
@@ -1278,7 +1283,7 @@ package localfix
          {
             bindNativeView(view as DisplayObjectContainer,panel,name);
          }
-         if(name != "fuLuShou" && name != "nineTower" && name != "nineTower1" && name != "tenYama")
+         if(name != "fuLuShou" && name != "nineTower" && name != "nineTower1" && name != "tenYama" && name != "treeKing" && name != "treeKingCommon")
          {
             disableNativeSweep(panel);
          }

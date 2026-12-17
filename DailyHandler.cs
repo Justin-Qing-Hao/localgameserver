@@ -590,7 +590,16 @@ internal static class DailyHandlerContract
 		spend = null;
 		var stage = Stage(s,mid);
 		string key = S(stage?["group"]);
-		if (key != "3" && key != "5") return "日常挑战关卡无效";
+		if (key != "3" && key != "5" && key != "7") return "日常挑战关卡无效";
+		if (key == "7")
+		{
+			int task = N(sweep["taskId"]);
+			bool claimed = false;
+			if (s.info["task"]?["quest"] is JsonArray quests)
+				foreach (var q in quests)
+					if (N(q?["id"]) == task && N(q?["status"]) == 3) claimed = true;
+			if (!claimed || !Passed(s,mid)) return "请先通关并领取对应天树王支线奖励";
+		}
 		if (key == "5" && !Passed(s,mid)) return "请先通关对应殿";
 		var reason = Eligible(s,stage);
 		if (reason != null) return reason;

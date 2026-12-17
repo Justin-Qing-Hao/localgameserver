@@ -541,10 +541,10 @@ internal static class ProgressConsistency
 						}
 					}
 				}
-				RecordWin(P_0, mid, num3, num2);
+				if (mid is not (700101 or 700201 or 700301)) RecordWin(P_0, mid, num3, num2);
 				((GameState)P_0).SpendStageRun(mid);
 			}
-			JsonArray jsonArray4 = (flag ? CompleteQuests(P_0, mid) : new JsonArray());
+			JsonArray jsonArray4 = (flag && mid is not (700101 or 700201 or 700301) ? CompleteQuests(P_0, mid) : new JsonArray());
 			for (int j = 0; j < 2; j++)
 			{
 				if (Info(P_0)[(j == 0) ? "p1" : "p2"] is JsonObject jsonObject4)

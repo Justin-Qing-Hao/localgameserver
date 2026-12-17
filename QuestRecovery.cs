@@ -83,11 +83,12 @@ internal static class QuestRecovery
 
 	internal static bool TowerBranch(JsonObject row)
 	{
-		return N(row["id"]) is >= 1101 and <= 1109 or >= 1111 and <= 1120 or >= 1130 and <= 1136;
+		return N(row["id"]) is >= 1101 and <= 1109 or >= 1111 and <= 1120 or >= 1130 and <= 1136 or 1307 or 1309 or 1314;
 	}
 
 	internal static bool StageBranch(JsonObject row)
 	{
+		if (N(row["id"]) == 1306) return true;
 		return N(row["label"]) == 1 && N(row["taskClass"]) == 1 &&
 			(TowerBranch(row) || N(row["dungeonId"]) is >= 30000 and < 50000) && N(row["taskType"]) == 0;
 	}
@@ -98,7 +99,7 @@ internal static class QuestRecovery
 		{
 			return null;
 		}
-		if (!(table[N(quest["id"]).ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject) || (!StageBranch(jsonObject) && (N(jsonObject["label"]) != 0 || N(jsonObject["taskClass"]) != 0)) || N(jsonObject["taskType"]) != 0 || N(jsonObject["isRepeat"]) != 0 || N(jsonObject["isReset"]) != 0 || N(jsonObject["targetNum"]) != 1 || N(jsonObject["dungeonId"]) <= 0 || (!TowerBranch(jsonObject) && N(jsonObject["targetId"]) != N(jsonObject["dungeonId"])))
+		if (!(table[N(quest["id"]).ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject) || (!StageBranch(jsonObject) && (N(jsonObject["label"]) != 0 || N(jsonObject["taskClass"]) != 0)) || N(jsonObject["taskType"]) != 0 || N(jsonObject["isRepeat"]) != 0 || N(jsonObject["isReset"]) != 0 || (N(jsonObject["targetNum"]) != 1 && N(jsonObject["id"]) is not (1307 or 1309 or 1314)) || N(jsonObject["dungeonId"]) <= 0 || (!TowerBranch(jsonObject) && N(jsonObject["targetId"]) != N(jsonObject["dungeonId"])))
 		{
 			return null;
 		}
@@ -126,7 +127,22 @@ internal static class QuestRecovery
 		var known = new Dictionary<int, JsonObject>();
 		foreach (var node in jsonArray)
 			if (node is JsonObject quest) known.TryAdd(N(quest["id"]), quest);
-		foreach (int root in new[] { 2, 1001, 1101, 1111, 1201 })
+		if (passed.Contains(20) && N(Info(state)["p1"]?["level"]) >= 34 && N(known.GetValueOrDefault(1)?["status"]) == 3)
+		{
+			var wing = known.GetValueOrDefault(1306);
+			if (wing == null || N(wing["status"]) < 2)
+			{
+				if (wing == null)
+				{
+					wing = new JsonObject { ["id"]=1306, ["taskClass"]=1 };
+					jsonArray.Add(wing);
+				}
+				wing["status"]=2;
+				wing["progress"]=new JsonObject { ["1"]=34 };
+				num++;
+			}
+		}
+		foreach (int root in new[] { 2, 1001, 1101, 1111, 1201, 1307 })
 		{
 			if (root == 2 && !known.ContainsKey(2) && N(known.GetValueOrDefault(1)?["status"]) != 3) continue;
 			int id = root;
@@ -137,6 +153,8 @@ internal static class QuestRecovery
 				if (root != 2 && !StageBranch(row)) break;
 				var existing = known.GetValueOrDefault(id);
 				bool done = passed.Contains(mid);
+				if (id is 1307 or 1309 or 1314)
+					done = N(Find(jsonArray2,mid)?["passNum"],0) >= N(row["targetNum"]);
 				int required = N(row["perDungeonId"]);
 				if (existing == null)
 				{
@@ -163,6 +181,19 @@ internal static class QuestRecovery
 			if (jsonObject2 != null && passed.Contains(N(jsonObject2["targetId"])))
 			{
 				string text = N(jsonObject2["targetId"]).ToString(CultureInfo.InvariantCulture);
+				if (N(jsonObject2["id"]) is 1307 or 1309 or 1314)
+				{
+					int target = N(jsonObject2["targetNum"]);
+					int wins = Math.Min(target,N(Find(jsonArray2,N(jsonObject2["targetId"]))?["passNum"],0));
+					int status = wins >= target ? 2 : 1;
+					if (num2 != status || N(jsonObject["progress"]?[text],0) != wins)
+					{
+						jsonObject["status"]=status;
+						jsonObject["progress"]=new JsonObject { [text]=wins };
+						num++;
+					}
+					continue;
+				}
 				JsonObject jsonObject3 = jsonObject["progress"] as JsonObject;
 				if (num2 != 2 || jsonObject3 == null || jsonObject3.Count != 1 || N(jsonObject3[text]) != 1)
 				{
