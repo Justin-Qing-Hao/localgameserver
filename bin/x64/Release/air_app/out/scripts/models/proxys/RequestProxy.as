@@ -261,7 +261,7 @@ package models.proxys
          {
             return;
          }
-         if(param1 == "nineTower" && LocalDailyUI.interceptModule(param1))
+         if((param1 == "nineTower" || param1 == "tenYama") && LocalDailyUI.interceptModule(param1))
          {
             return;
          }

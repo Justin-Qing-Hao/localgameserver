@@ -73,7 +73,10 @@ package controllers
             }
             else if(tp.onOpenNextAc == 5)
             {
-               ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"tenYama");
+               if(!LocalDailyUI.interceptModule("tenYama"))
+               {
+                  ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"tenYama");
+               }
             }
             else if(tp.onOpenNextAc == 7)
             {
