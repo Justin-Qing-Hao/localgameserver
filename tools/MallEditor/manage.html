@@ -18,7 +18,7 @@ section{max-height:60vh;overflow:auto}table{border-collapse:collapse;width:100%;
 <section><table><thead><tr><th><input id="all" type="checkbox" title="选择筛选结果"></th><th>商品 / 编号</th><th>物品编号</th><th>数量</th><th>价格</th><th>来源</th><th>配置期限</th></tr></thead><tbody id="rows"></tbody></table></section>
 <footer><span id="summary"></span><button id="clear">清空选择</button><button id="save" disabled>下架所选</button></footer>
 <p id="msg" role="status">按商品编号操作。恢复后沿用原价、期限和限购条件。</p></main>
-<script>
+<script src="/session.js"></script><script>
 const $=id=>document.getElementById(id),selected=new Set()
 let data=[],visible=[]
 function render(){
@@ -46,7 +46,7 @@ function summary(){
  $('save').disabled=!selected.size
 }
 async function load(){
- const [res,items]=await Promise.all([fetch('/shelf'),fetch('/items')])
+ const [res,items]=await Promise.all([mallRequest('/shelf'),mallRequest('/items')])
  for(const response of [res,items])if(!response.ok)throw Error(await response.text())
  const kinds=new Map((await items.json()).map(p=>[String(p.id),p.kind]))
  const labels={fashion:'时装',equipment:'装备',pet:'宠物',petElf:'宠物精灵',feather:'羽毛',wing:'翅膀',rune:'灵符',formationFlag:'阵旗',magicWeapon:'法宝',fairy:'幻兽',title:'称号',coin:'货币'}
@@ -72,10 +72,10 @@ $('save').onclick=async()=>{
  const main=document.querySelector('main');main.inert=true
  $('msg').textContent='正在备份、打包并校验…'
  try{
-  const res=await fetch('/shelf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,off})})
+  const res=await mallRequest('/shelf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,off})})
   $('msg').textContent=await res.text()
   if(res.ok)await load()
  }catch(e){$('msg').textContent=e.message}finally{main.inert=false}
 }
-load().catch(e=>$('msg').textContent=e.message)
+openMall().catch(e=>$('msg').textContent=e.message)
 </script></html>

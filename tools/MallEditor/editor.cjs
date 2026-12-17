@@ -1,16 +1,50 @@
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http')
-const {execFileSync}=require('node:child_process')
-const root=path.resolve(__dirname,'../..')
-const release=path.join(root,'bin/x64/Release')
+const {execFileSync,execFile}=require('node:child_process')
+const {randomUUID}=require('node:crypto')
 const client='air_app/', script='modules/mall/model/MallProxy.as'
 const tables=['config/cg1_20261214_1_newConfig/Mall.json','config/game-config/Mall.json','config/game-config/MallClientContract.json']
 const files=[...tables,client+'out/scripts/'+script,client+'game.swf',client+'index.html']
-const ff=path.join(process.env['ProgramFiles(x86)'],'FFDec/ffdec-cli.exe')
-const get=f=>fs.readFileSync(path.join(release,f),'utf8').replace(/^\uFEFF/,'')
-const read=f=>JSON.parse(get(f))
 const check=(ok,message)=>{if(!ok)throw Error(message)}
+const propTables=['config/game-config/Prop.json','config/cg1_20261214_1_newConfig/Prop.json']
+function locate(file,name){
+ let dir=path.dirname(file)
+ while(true){
+   if(fs.existsSync(path.join(dir,name)))return dir
+   const parent=path.dirname(dir)
+   if(parent===dir)return null
+   dir=parent
+ }
+}
+function createEditor(proxy,prop){
+ function selected(file,name){
+   check(typeof file==='string' && path.isAbsolute(file) && path.basename(file).toLowerCase()===name.toLowerCase(), '请选择 '+name)
+   check(fs.statSync(file).isFile(),'找不到 '+name)
+   return fs.realpathSync(file)
+ }
+ proxy=selected(proxy,'MallProxy.as')
+ prop=selected(prop,'Prop.json')
+ const app=locate(proxy,'game.swf')
+ const config=locate(prop,'game-config/Mall.json')
+ const configDir=config || (app && path.join(app,'../config'))
+ const appDir=app || (config && path.join(config,'../air_app'))
+ check(appDir && configDir,'请从游戏的 air_app 和 config 文件夹中选择对应文件')
+ const candidates=fs.readdirSync(configDir,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^cg1_.*_newConfig$/i.test(d.name)&&
+   ['Mall.json','Prop.json'].every(f=>fs.existsSync(path.join(configDir,d.name,f)))).map(d=>d.name)
+ const selectedDir=candidates.find(d=>path.dirname(prop)===path.join(configDir,d))
+ check(selectedDir||candidates.length===1,candidates.length?'发现多套配置，请选择目标 cg1 目录中的 Prop.json':'没有找到 cg1 配置目录中的 Mall.json 和 Prop.json')
+ const versionDir=selectedDir||candidates[0]
+ function destFor(f){
+   if(f===files[3])return proxy
+   if(f.startsWith(client))return path.join(appDir,f.slice(client.length))
+   return path.join(configDir,f.slice('config/'.length).replace(/^cg1_[^/]+/,versionDir))
+ }
+ for(const f of [...files,...propTables])check(fs.existsSync(destFor(f)),'缺少配套文件 '+destFor(f))
+ const get=f=>fs.readFileSync(destFor(f),'utf8').replace(/^\uFEFF/,'')
+ const read=f=>JSON.parse(get(f))
+ const readProps=()=>JSON.parse(fs.readFileSync(prop,'utf8').replace(/^\uFEFF/,''))
+ const ff=[process.env.FFDEC_CLI,...[process.env['ProgramFiles(x86)'],process.env.ProgramFiles].filter(Boolean).map(dir=>path.join(dir,'FFDec/ffdec-cli.exe'))].find(f=>f&&fs.existsSync(f))||'ffdec-cli.exe'
 function catalog(){
- const props=read('config/game-config/Prop.json'), other=read('config/cg1_20261214_1_newConfig/Prop.json')
+ const props=readProps(), references=propTables.map(read)
  const mall=read(tables[0]), listed=new Map()
  for(const r of Object.values(mall))if(r.sell_type==='item'){
    let key=String(r.sell_subType)
@@ -18,7 +52,7 @@ function catalog(){
  }
  return Object.values(props).map(p=>{
    let id=String(p.id), r=listed.get(id)
-   return {id,name:p.name,kind:p.nameType||String(p.propType),quality:p.quality,desc:p.describe||'',valid:!!other[id]&&other[id].name===p.name,listed:r?r.id:null,price:r?.consume_count,currency:r?.consume_subType,limited:r&&r.underTime!='-1'}
+   return {id,name:p.name,kind:p.nameType||String(p.propType),quality:p.quality,desc:p.describe||'',valid:references.every(t=>t[id]?.name===p.name),listed:r?r.id:null,price:r?.consume_count,currency:r?.consume_subType,limited:r&&r.underTime!='-1'}
  })
 }
 function shelf(){
@@ -103,7 +137,7 @@ function publish(items,test=false){
  },test)
 }
 function build(updated,configs,message,verify,test){
- const work=fs.mkdtempSync(path.join(ensure(path.join(root,'_analysis','mall-editor')),'run-'))
+ const work=fs.mkdtempSync(path.join(ensure(path.join(configDir,'../mall-editor-backups')),'run-'))
  function ensure(dir){fs.mkdirSync(dir,{recursive:true});return dir}
  function stage(f,data){const dest=path.join(work,f);ensure(path.dirname(dest));fs.writeFileSync(dest,data)}
  tables.forEach((f,i)=>stage(f,configs[i]))
@@ -112,29 +146,40 @@ function build(updated,configs,message,verify,test){
  const html=get(files[5]), version=Number(html.match(/game\.swf\?v=(\d+)/)?.[1])+1
  check(Number.isSafeInteger(version),'未找到客户端版本')
  stage(files[5],html.replace(/game\.swf\?v=\d+/g,'game.swf?v='+version))
- const run=args=>execFileSync(ff,args,{cwd:work,windowsHide:true,timeout:180000})
- const live=files.map(f=>fs.readFileSync(path.join(release,f)))
+ function run(args){
+   try{execFileSync(ff,args,{cwd:work,windowsHide:true,timeout:180000})}
+   catch(e){if(e.code==='ENOENT')throw Error('未找到 FFDec，请安装或设置 FFDEC_CLI 为 ffdec-cli.exe 完整路径');throw e}
+ }
+ const live=files.map(f=>fs.readFileSync(destFor(f)))
  files.forEach((f,i)=>stage('backup/'+f,live[i]))
  run(['-importScript','backup/'+files[4],files[4],'import'])
  run(['-selectclass','modules.mall.model.MallProxy','-export','script','verify',files[4]])
  const output=fs.readFileSync(path.join(work,'verify/scripts',script),'utf8')
  verify(output)
  if(test)return work
- check(files.every((f,i)=>live[i].equals(fs.readFileSync(path.join(release,f)))),'打包期间配置发生变化，请刷新重试')
+ check(files.every((f,i)=>live[i].equals(fs.readFileSync(destFor(f)))),'打包期间配置发生变化，请刷新重试')
  let written=[]
  try{
    for(const f of files){
-     const dest=path.join(release,f)
+     const dest=destFor(f)
      fs.copyFileSync(path.join(work,f),dest+'.malltmp',fs.constants.COPYFILE_EXCL)
      fs.renameSync(dest+'.malltmp',dest)
      written.push(f)
    }
  }catch(e){
-   for(const f of written.reverse())fs.copyFileSync(path.join(work,'backup',f),path.join(release,f))
+   for(const f of written.reverse())fs.copyFileSync(path.join(work,'backup',f),destFor(f))
    throw e
  }
  return message+' 种商品。请重启服务端并按 Ctrl+F5 刷新游戏。备份位于 '+path.join(work,'backup')
 }
+ check(/var supplies:Array = (\[[^\r\n]+\]);/.test(get(files[3])),'MallProxy.as 缺少本地商城商品列表，请选择本版本的脚本')
+ check(catalog().some(p=>p.valid),'Prop.json 中没有与游戏匹配的物品')
+ shelf()
+ return {catalog,shelf,publish,change,paths:{proxy,prop,swf:destFor(files[4]),html:destFor(files[5]),tables:tables.map(destFor)}}
+}
+function selfTest(){
+ const release=path.resolve(__dirname,'../../bin/x64/Release')
+ const {catalog,shelf,change,publish}=createEditor(process.argv[3]||path.join(release,files[3]),process.argv[4]||path.join(release,propTables[0]))
 if(process.argv.includes('--check-shelf')){
  const original=shelf()
  const ids=['3','91001']
@@ -151,37 +196,70 @@ if(process.argv.includes('--check-shelf')){
  }
  const result=publish(p.map((x,i)=>({id:x.id,price:i+12})),true)
  console.log('verified',result)
-}else{
- const host='127.0.0.1:17865'
+}
+}
+function pick(name){
+ const ps=`Add-Type -AssemblyName System.Windows.Forms
+ $d=New-Object System.Windows.Forms.OpenFileDialog
+ $d.Filter='${name}|${name}'
+ $d.Title='Select ${name}'
+ $owner=New-Object System.Windows.Forms.Form
+ $owner.TopMost=$true
+ if($d.ShowDialog($owner) -eq 'OK'){[Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($d.FileName)))}
+ $d.Dispose()
+ $owner.Dispose()`
+ return new Promise((resolve,reject)=>execFile('powershell.exe',['-NoProfile','-STA','-Command',ps],{windowsHide:true},
+   (err,out)=>err?reject(Error('无法打开文件窗口，请直接粘贴完整路径')):resolve(Buffer.from(out.trim(),'base64').toString())))
+}
+module.exports={createEditor}
+if(require.main===module){
+ if(process.argv.includes('--check')||process.argv.includes('--check-shelf')){selfTest();return}
+ const port=Number(process.env.MALL_EDITOR_PORT||17865),host='127.0.0.1:'+port
+ const sessions=new Map()
  http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Frame-Options','DENY')
   try{
    check(req.headers.host===host,'仅允许本机访问')
-   if(req.method==='GET'&&req.url==='/'){
+   if(req.method==='GET'&&req.url==='/session.js'){
+     res.setHeader('Content-Type','text/javascript; charset=utf-8')
+     return res.end(fs.readFileSync(path.join(__dirname,'session.js')))
+   }
+   if(req.method==='GET'&&['/','/files'].includes(req.url)){
      res.setHeader('Content-Type','text/html; charset=utf-8')
-     return res.end(fs.readFileSync(path.join(__dirname,'index.html')))
+     return res.end(fs.readFileSync(path.join(__dirname,req.url==='/'?'index.html':'files.html')))
    }
-   if(req.method==='GET'&&req.url==='/items'){
+   const editor=sessions.get(req.headers['x-mall-session'])
+   if(req.method==='GET'&&['/items','/shelf','/paths'].includes(req.url)){
+     check(editor,'请重新选择商城文件')
      res.setHeader('Content-Type','application/json')
-     return res.end(JSON.stringify(catalog()))
-   }
-   if(req.method==='GET'&&req.url==='/shelf'){
-     res.setHeader('Content-Type','application/json')
-     return res.end(JSON.stringify(shelf()))
+     return res.end(JSON.stringify(req.url==='/paths'?editor.paths:req.url==='/items'?editor.catalog():editor.shelf()))
    }
    if(req.method==='GET'&&req.url==='/manage'){
      res.setHeader('Content-Type','text/html; charset=utf-8')
      return res.end(fs.readFileSync(path.join(__dirname,'manage.html')))
    }
-   if(req.method==='POST'&&['/publish','/shelf'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+   if(req.method==='POST'&&['/publish','/shelf','/pick','/open'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+     req.setEncoding('utf8')
      let body=''
      for await(const chunk of req){body+=chunk;check(body.length<1000000,'数据过大')}
      const data=JSON.parse(body)
-     return res.end(req.url==='/publish'?publish(data):change(data.ids,data.off))
+     if(req.url==='/pick')return res.end(await pick(data.kind==='proxy'?'MallProxy.as':'Prop.json'))
+     if(req.url==='/open'){
+       const selected=createEditor(data.proxy,data.prop),id=randomUUID()
+       if(sessions.size>=64)sessions.delete(sessions.keys().next().value)
+       sessions.set(id,selected)
+       return res.end(JSON.stringify({id,...selected.paths}))
+     }
+     check(editor,'请重新选择商城文件')
+     return res.end(req.url==='/publish'?editor.publish(data):editor.change(data.ids,data.off))
    }
    res.writeHead(404).end()
   }catch(e){res.writeHead(400,{'Content-Type':'text/plain;charset=utf-8'});res.end(e.message.slice(0,600))}
- }).listen(17865,'127.0.0.1',()=>console.log('http://'+host))
+ }).listen(port,'127.0.0.1',()=>{
+   const url='http://'+host+'/files'
+   console.log(url)
+   if(process.argv.includes('--open'))execFile('explorer.exe',[url])
+ })
 }
 

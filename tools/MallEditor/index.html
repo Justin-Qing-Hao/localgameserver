@@ -22,7 +22,7 @@ aside{position:sticky;top:12px;padding:18px}h2{margin:0 0 12px;font-size:17px}#c
 <div class="line"><span>点券单价</span><input id="price" type="number" value="10" min="1" max="1000000"><button id="apply">批量设置</button></div>
 <div id="cart"></div><button id="clear">清空选择</button><p><small>点击物品名称查看说明。已有配置包含限时商品，避免重复添加。特殊道具的使用效果取决于游戏支持情况。</small></p>
 <button id="save" disabled>写入客户端和服务端</button><p role="status" id="status"></p></aside></main>
-<script>
+<script src="/session.js"></script><script>
 const $=id=>document.getElementById(id), selected=new Map()
 let data=[],page=0,current=[]
 function el(tag,text){let e=document.createElement(tag);e.textContent=text;return e}
@@ -60,7 +60,7 @@ function render(){
  $('save').disabled=!selected.size
 }
 async function load(){
- const res=await fetch('/items');if(!res.ok)throw Error(await res.text())
+ const res=await mallRequest('/items');if(!res.ok)throw Error(await res.text())
  data=await res.json();$('total').textContent='全部物品 '+data.length+' 种'
  $('kind').length=1
  for(const name of [...new Set(data.map(p=>p.kind))].sort((a,b)=>a.localeCompare(b,'zh'))) $('kind').add(new Option(name,name))
@@ -78,10 +78,10 @@ $('save').onclick=async()=>{
  const main=document.querySelector('main');main.inert=true
  $('status').textContent='正在备份、打包和校验，请稍候…'
  try{
-  const res=await fetch('/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch.map(({id,price})=>({id,price})))})
+  const res=await mallRequest('/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(batch.map(({id,price})=>({id,price})))})
   $('status').textContent=await res.text()
   if(res.ok){selected.clear();await load()}
  }catch(e){$('status').textContent=e.message}finally{main.inert=false}
 }
-load().catch(e=>$('status').textContent=e.message)
+openMall().catch(e=>$('status').textContent=e.message)
 </script></html>
