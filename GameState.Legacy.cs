@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -253,6 +253,13 @@ internal sealed partial class GameState
 		int num2 = Math.Max(1, ReadInt(P_0, "count", 1));
 		JsonObject jsonObject = info["bag"]?.AsObject() ?? CreateBag();
 		info["bag"] = jsonObject;
+		if (text == "formationFlag")
+		{
+			var reward = ExtraEquipmentGrants.Grant(this, text, num);
+			P_0["entityId"] = reward["entityId"].DeepClone();
+			P_0["data"] = reward["data"].DeepClone();
+			return;
+		}
 		string text2 = BagKeyForType(text);
 		JsonObject jsonObject2 = (JsonObject)(jsonObject[text2] = jsonObject[text2]?.AsObject() ?? new JsonObject());
 		if (text == "item")

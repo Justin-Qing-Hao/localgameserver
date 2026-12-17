@@ -684,6 +684,9 @@ internal static class FullMallContract
 			if (route == "connector.entryHandler.entry" && Int(jsonObject["code"]) == 200 && jsonObject["info"] is JsonObject)
 			{
 				s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("Normalize", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { s });
+				ExtraEquipmentGrants.RepairBag(s);
+				if (jsonObject["info"]["bag"] is JsonObject bag && s.info["bag"]?["formationFlag"] is JsonObject flags)
+					bag["formationFlag"] = flags.DeepClone();
 				jsonObject["info"]["formation"] = ((Info(s)["formation"] == null) ? new JsonObject() : Info(s)["formation"].DeepClone());
 			}
 			return jsonObject;

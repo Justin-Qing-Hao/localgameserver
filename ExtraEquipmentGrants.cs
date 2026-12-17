@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -217,6 +217,29 @@ internal static class ExtraEquipmentGrants
 			["entityId"] = text2,
 			["data"] = jsonObject.DeepClone()
 		};
+	}
+
+	internal static void RepairBag(GameState state)
+	{
+		if (state.info["bag"]?["formationFlag"] is not JsonObject flags) return;
+		foreach (var pair in flags)
+		{
+			if (pair.Value is not JsonObject flag) continue;
+			int id = N(flag["id"]);
+			var config = Row(state, "formationFlag", id);
+			if (config == null || S(flag["part"]) == S(config["pos"])) continue;
+			bool empty = true;
+			foreach (string stat in Stats())
+				if (N(flag[stat], 0) != 0) empty = false;
+			if (empty)
+			{
+				var rolled = Create(state, "formationFlag", id, pair.Key);
+				foreach (string stat in Stats()) flag[stat] = rolled[stat]?.DeepClone();
+			}
+			flag["part"] = S(config["pos"]);
+			flag["quality"] = N(config["quality"]);
+			flag["name"] = S(config["name"]);
+		}
 	}
 
 	internal static void Normalize(object s)

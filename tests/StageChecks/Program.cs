@@ -54,6 +54,25 @@ internal static class StageChecks
             Check(Score()==after,"formation reload");
             Call("scene.formationHandler.unequip",new(){["fid"]=1,["pos"]=101});
             Check(Score()==baseline && game.info["bag"]["formationFlag"]["formation-test"]!=null,"unequip");
+            var flags=game.info["bag"]["formationFlag"].AsObject();
+            foreach(int id in new[]{220031005,220031006})
+                flags[id.ToString()]=new JsonObject{["id"]=id,["entityId"]=id.ToString(),["part"]="formationFlag",["type"]="formationFlag",["count"]=1};
+            game.Save();
+            var repaired=Enter()["bag"]["formationFlag"];
+            Check(repaired["220031005"]["part"].ToString()=="510" && repaired["220031006"]["part"].ToString()=="610","eye migration");
+            void Mount(string entity,int slot) => Call("scene.formationHandler.equip",new(){["fid"]=10,["entityId"]=entity,["pos"]=slot});
+            Mount("220031005",510);
+            Mount("220031006",610);
+            int both=Score();
+            Enter();
+            Check(Score()==both && both>baseline,"eye reload");
+            var gift=new JsonObject{["type"]="formationFlag",["subType"]=220021005,["count"]=1};
+            game.AddGiveToBag(gift);
+            Check(gift["data"]["part"].ToString()=="510","new eye");
+            Mount(gift["entityId"].ToString(),510);
+            Check(game.info["bag"]["formationFlag"]["220031005"]!=null,"return old eye");
+            foreach(int pos in new[]{510,610})Call("scene.formationHandler.unequip",new(){["fid"]=10,["pos"]=pos});
+            Check(Score()==baseline,"eye removal");
             Console.WriteLine($"Formation {baseline} -> {after} -> {Score()}");
             return;
         }
