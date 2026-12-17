@@ -284,7 +284,6 @@ internal static class ExtraRecords
 
 	internal static void AtomicSave(GameState state)
 	{
-		AutomaticWardrobe.BeforeSave(state);
 		SnapshotWriter.AtomicSave(state);
 	}
 

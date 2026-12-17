@@ -18,7 +18,6 @@ internal sealed partial class GameState
 
 	private sealed record PetSeed(int Id, string Name, int[] Skills, int Quality, int HpMax, int Atk, int PhyDef, int ReHp, int HpQualification, int ReHpQualification, int AtkQualification, int DefQualification, int TrainMax, int Grow);
 
-	private sealed record PetEquipmentSeed(int Id, string Part, string Name, int HpMax, int Atk, int PhyDef, int Hit);
 
 	internal readonly string featureConfigRoot;
 
@@ -103,13 +102,6 @@ internal sealed partial class GameState
 		new PetSeed(170111201, "烈焰天马", new int[3] { 4100120, 4100220, 4100310 }, 1, 1547, 43, 9, 3, 550, 530, 460, 480, 4, 2)
 	};
 
-	private static readonly PetEquipmentSeed[] StarterPetEquipment = new PetEquipmentSeed[4]
-	{
-		new PetEquipmentSeed(111101001, "armet", "噬火护盘", 0, 0, 0, 15),
-		new PetEquipmentSeed(111102001, "armour", "噬火护甲", 423, 0, 0, 0),
-		new PetEquipmentSeed(111103001, "glove", "噬火爪套", 0, 15, 0, 0),
-		new PetEquipmentSeed(111104001, "caliga", "噬火蹄甲", 0, 0, 4, 0)
-	};
 
 	internal readonly string path;
 
@@ -139,7 +131,6 @@ internal sealed partial class GameState
 
 	private readonly IReadOnlyDictionary<int, PetSeed> petDefinitions;
 
-	private readonly IReadOnlyList<PetSeed> petWarehouseSeeds;
 
 	private readonly IReadOnlyDictionary<int, PetRelation> petRelations;
 
@@ -207,9 +198,7 @@ internal sealed partial class GameState
 		titleCatalog = new TitleCatalog(Path.Combine(configRoot, "Title.json"));
 		wingCatalog = new WingCatalog(configRoot);
 		fairyCatalog = new FairyCatalog(configRoot);
-		(IReadOnlyDictionary<int, PetSeed>, IReadOnlyList<PetSeed>) tuple = LoadPetCatalog(configRoot);
-		petDefinitions = tuple.Item1;
-		petWarehouseSeeds = tuple.Item2;
+		petDefinitions = LoadPetCatalog(configRoot);
 		petRelations = LoadPetRelations(configRoot);
 		try
 		{

@@ -362,8 +362,6 @@ internal sealed partial class GameState
 		{
 			ApplyRoleLoadout(jsonObject, num);
 		}
-		EnsureStarterEquipment(info, jsonObject, num);
-		AddStarterPets(info, jsonObject);
 		NormalizePetMountState();
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);

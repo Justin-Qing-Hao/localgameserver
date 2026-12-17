@@ -37,6 +37,21 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if (args.Length==0)
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            for(int login=0;login<2;login++)
+            {
+                Enter();
+                Check(game.info["wardRobe"] is not JsonObject closet || closet.Count==0,"free wardrobe");
+                foreach(string slot in new[]{"item","pet","equip","magicWeapon","title","formationFlag","fairy"})
+                    Check(game.info["bag"][slot].AsObject().Count==0,"free "+slot);
+                Check(game.info["p1"]["equipments"].AsObject().Count==0,"starter equipment");
+                Check(game.GetMoney("ticket")==0 && game.GetMoney("spirit")==0,"starter funds");
+                Check((int)game.info["sweepEnergy"]>0,"daily energy");
+                if(login==0) game=new GameState(path,cfg);
+            }
+        }
         if (args.Contains("--titles"))
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
@@ -273,7 +288,6 @@ internal static class StageChecks
             return;
         }
 
-        if (args.Length==0) Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
         var entry=Enter();
         Console.WriteLine("entered");
         var build=typeof(GameState).GetMethod("BuildCopyDrops",BindingFlags.NonPublic|BindingFlags.Instance);

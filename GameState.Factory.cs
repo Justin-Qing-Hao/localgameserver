@@ -93,9 +93,9 @@ internal sealed partial class GameState
 			["uid"] = 100,
 			["name"] = "本地玩家",
 			["ticket"] = 0,
-			["yuanbao"] = 999999,
-			["jingshu"] = 999999,
-			["baoquan"] = 1000000,
+			["yuanbao"] = 0,
+			["jingshu"] = 0,
+			["baoquan"] = 0,
 			["recordCount"] = 0,
 			["rechargeMoney"] = 0,
 			["rechargeMoney2"] = 0,
@@ -109,19 +109,19 @@ internal sealed partial class GameState
 		user["status"] = 1;
 		if (user["ticket"] == null)
 		{
-			user["ticket"] = 1000000;
+			user["ticket"] = 0;
 		}
 		if (user["yuanbao"] == null)
 		{
-			user["yuanbao"] = 1000000;
+			user["yuanbao"] = 0;
 		}
 		if (user["jingshu"] == null)
 		{
-			user["jingshu"] = 1000000;
+			user["jingshu"] = 0;
 		}
 		if (user["baoquan"] == null)
 		{
-			user["baoquan"] = 1000000;
+			user["baoquan"] = 0;
 		}
 		ExtraRecords.FinishRecords(this);
 	}
@@ -179,72 +179,6 @@ internal sealed partial class GameState
 			break;
 		}
 		return 0;
-	}
-
-	private static void EnsureStarterEquipment(JsonObject info, JsonObject p1, int baseCharId)
-	{
-		if (StoryPrototype.IsStoryInfo(info))
-		{
-			return;
-		}
-		int num = Math.Clamp(baseCharId - 2000, 1, 8);
-		JsonObject jsonObject = (JsonObject)(p1["equipments"] = p1["equipments"]?.AsObject() ?? new JsonObject());
-		if (ReadInt(p1, "starterEquipmentRole", 0) == baseCharId)
-		{
-			return;
-		}
-		int[] array = new int[3]
-		{
-			110200000 + num * 1000 + 1,
-			110200000 + num * 1000 + 2,
-			110200000 + num * 1000 + 3
-		};
-		string[] array2 = new string[3] { "armor", "helmet", "weapon" };
-		for (int i = 0; i < array2.Length; i++)
-		{
-			string text = array2[i];
-			int num2 = ReadInt(jsonObject[text]?.AsObject(), "id", 0);
-			if (num2 <= 0 || IsStarterEquipment(num2))
-			{
-				jsonObject[text] = CreateBagItem(array[i], $"local_role_{num}_{text}", "equipment", text);
-			}
-		}
-		if (jsonObject["amulet"] == null)
-		{
-			jsonObject["amulet"] = CreateMagicWeapon(130010001, "local_magicweapon_130010001", 0);
-		}
-		JsonObject jsonObject2 = (JsonObject)(info["bag"] = info["bag"]?.AsObject() ?? CreateBag());
-		foreach (KeyValuePair<string, JsonNode> item in jsonObject)
-		{
-			if (!(item.Value is JsonObject obj))
-			{
-				continue;
-			}
-			string text2 = ReadString(obj, "entityId", string.Empty);
-			if (!string.IsNullOrWhiteSpace(text2))
-			{
-				string[] array3 = new string[2] { "equip", "magicWeapon" };
-				foreach (string propertyName in array3)
-				{
-					jsonObject2[propertyName]?.AsObject().Remove(text2);
-				}
-			}
-		}
-		p1["starterEquipmentRole"] = baseCharId;
-	}
-
-	private static bool IsStarterEquipment(int id)
-	{
-		if (id < 110201001 || id > 110208003)
-		{
-			return false;
-		}
-		int num = id % 1000;
-		if (num >= 1)
-		{
-			return num <= 3;
-		}
-		return false;
 	}
 
 	private static JsonObject CreateBagItem(int id, string entityId, string type, string part, int index = 0)
@@ -308,7 +242,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static (IReadOnlyDictionary<int, PetSeed> Definitions, IReadOnlyList<PetSeed> WarehouseSeeds) LoadPetCatalog(string configRoot)
+	private static IReadOnlyDictionary<int, PetSeed> LoadPetCatalog(string configRoot)
 	{
 		Dictionary<int, PetSeed> dictionary = new Dictionary<int, PetSeed>();
 		string text = Path.Combine(configRoot, "Pet.json");
@@ -349,12 +283,7 @@ internal sealed partial class GameState
 			}
 			DiagnosticLog.Write("[pet] Pet.json unavailable; using the eight built-in pets only");
 		}
-		PetSeed[] array = (from @group in dictionary.Values.GroupBy((PetSeed seed) => seed.Name, StringComparer.Ordinal)
-			select @group.OrderBy((PetSeed seed) => seed.Id).First() into seed
-			orderby seed.Id
-			select seed).ToArray();
-		DiagnosticLog.Write($"[pet] loaded {dictionary.Count} pet forms across {array.Length} named pets");
-		return (Definitions: dictionary, WarehouseSeeds: array);
+		return dictionary;
 	}
 
 	private static IReadOnlyDictionary<int, PetRelation> LoadPetRelations(string configRoot)
@@ -415,72 +344,6 @@ internal sealed partial class GameState
 			return num;
 		}
 		return fallback;
-	}
-
-	private void AddStarterPets(JsonObject info, JsonObject p1)
-	{
-		if (StoryPrototype.IsStory(this))
-		{
-			return;
-		}
-		JsonObject jsonObject = (JsonObject)(info["bag"] = info["bag"]?.AsObject() ?? CreateBag());
-		JsonObject jsonObject2 = (JsonObject)(jsonObject["pet"] = jsonObject["pet"]?.AsObject() ?? new JsonObject());
-		JsonObject jsonObject3 = (JsonObject)(p1["equipments"] = p1["equipments"]?.AsObject() ?? new JsonObject());
-		JsonObject jsonObject4 = jsonObject3["pet"]?.AsObject();
-		int num = ReadInt(jsonObject4, "id", StarterPets[0].Id);
-		if (!petDefinitions.TryGetValue(num, out PetSeed value))
-		{
-			value = StarterPets[0];
-			num = value.Id;
-		}
-		string text = ReadString(jsonObject4, "entityId", $"local_pet_{num}");
-		if (jsonObject4 == null)
-		{
-			jsonObject4 = CreateLocalPet(value, text, 1);
-		}
-		JsonObject jsonObject5 = jsonObject4;
-		MergePetDefaults(jsonObject5, value, text, 1);
-		jsonObject3["pet"] = jsonObject5;
-		jsonObject2.Remove(text);
-		PetSeed[] starterPets = StarterPets;
-		foreach (PetSeed petSeed in starterPets)
-		{
-			if (petSeed.Id != num)
-			{
-				string text2 = $"local_pet_{petSeed.Id}";
-				JsonObject jsonObject6 = jsonObject2[text2]?.AsObject() ?? CreateLocalPet(petSeed, text2, -1);
-				MergePetDefaults(jsonObject6, petSeed, text2, -1);
-				jsonObject2[text2] = jsonObject6;
-			}
-		}
-		HashSet<string> hashSet = StarterPets.Select((PetSeed seed) => seed.Name).ToHashSet(StringComparer.Ordinal);
-		if (petWarehouseSeeds.Count > hashSet.Count && ReadInt(info, "localPetWarehouseSeeded", 0) == 0)
-		{
-			HashSet<string> hashSet2 = new HashSet<string>(StringComparer.Ordinal);
-			AddOwnedPetName(jsonObject5, hashSet2);
-			foreach (JsonObject item in jsonObject2.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>())
-			{
-				AddOwnedPetName(item, hashSet2);
-			}
-			int num2 = 0;
-			foreach (PetSeed petWarehouseSeed in petWarehouseSeeds)
-			{
-				if (!hashSet.Contains(petWarehouseSeed.Name) && !hashSet2.Contains(petWarehouseSeed.Name))
-				{
-					string text3 = $"local_pet_{petWarehouseSeed.Id}";
-					if (jsonObject2[text3] != null)
-					{
-						text3 = $"{text3}_{Guid.NewGuid():N}";
-					}
-					jsonObject2[text3] = CreateLocalPet(petWarehouseSeed, text3, -1);
-					hashSet2.Add(petWarehouseSeed.Name);
-					num2++;
-				}
-			}
-			info["localPetWarehouseSeeded"] = 1;
-			DiagnosticLog.Write($"[pet] seeded {num2} approved pets into bag.pet; active={num}");
-		}
-		EnsureStarterPetEquipment(info);
 	}
 
 	private void AddOwnedPetName(JsonObject pet, ISet<string> names)
@@ -686,80 +549,6 @@ internal sealed partial class GameState
 		pet["fightPower"] = num;
 	}
 
-	private static void EnsureStarterPetEquipment(JsonObject info)
-	{
-		JsonObject jsonObject = (JsonObject)(info["bag"] = info["bag"]?.AsObject() ?? CreateBag());
-		JsonObject jsonObject2 = (JsonObject)(jsonObject["equip"] = jsonObject["equip"]?.AsObject() ?? new JsonObject());
-		PetEquipmentSeed[] starterPetEquipment = StarterPetEquipment;
-		foreach (PetEquipmentSeed seed in starterPetEquipment)
-		{
-			string text = $"local_petequip_{seed.Id}";
-			if (HasPetEquipment(info, seed.Id))
-			{
-				jsonObject2.Remove(text);
-			}
-			else if (!(jsonObject2[text] is JsonObject) && !jsonObject2.Any((KeyValuePair<string, JsonNode> pair) => ReadInt(pair.Value?.AsObject(), "id", 0) == seed.Id) && !HasPetEquipment(info, seed.Id))
-			{
-				jsonObject2[text] = CreatePetEquipment(seed, text);
-			}
-		}
-	}
-
-	private static bool HasPetEquipment(JsonObject info, int id)
-	{
-		if ((info["p1"]?["equipments"]?["pet"]?.AsObject())?["equipments"] is JsonObject source && source.Any((KeyValuePair<string, JsonNode> pair) => ReadInt(pair.Value?.AsObject(), "id", 0) == id))
-		{
-			return true;
-		}
-		if (!(info["bag"]?["pet"] is JsonObject jsonObject))
-		{
-			return false;
-		}
-		foreach (KeyValuePair<string, JsonNode> item in jsonObject)
-		{
-			if (item.Value?["equipments"] is JsonObject source2 && source2.Any((KeyValuePair<string, JsonNode> equip) => ReadInt(equip.Value?.AsObject(), "id", 0) == id))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static JsonObject CreatePetEquipment(PetEquipmentSeed seed, string entityId)
-	{
-		return new JsonObject
-		{
-			["id"] = seed.Id,
-			["entityId"] = entityId,
-			["type"] = "equipment",
-			["part"] = seed.Part,
-			["index"] = 0,
-			["count"] = 1,
-			["name"] = seed.Name,
-			["level"] = 1,
-			["quality"] = 1,
-			["hpMax"] = seed.HpMax,
-			["mpMax"] = 0,
-			["atk"] = seed.Atk,
-			["phyDef"] = seed.PhyDef,
-			["magRes"] = seed.PhyDef,
-			["reHP"] = 0,
-			["reMP"] = 0,
-			["hit"] = seed.Hit,
-			["dodge"] = 0,
-			["critical"] = 0,
-			["toughness"] = 0,
-			["lucky"] = 0,
-			["guardian"] = 0,
-			["inlay"] = new JsonObject(),
-			["gemHole"] = new JsonObject(),
-			["recast"] = new JsonObject(),
-			["recastSkill"] = new JsonObject(),
-			["extract"] = new JsonObject(),
-			["fightStatus"] = -1
-		};
-	}
-
 	private static JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
 	{
 		JsonObject jsonObject = new JsonObject();
@@ -922,44 +711,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static JsonObject CreateFormationState()
-	{
-		return new JsonObject { ["1"] = new JsonObject
-		{
-			["101"] = CreateFormationFlag(220010501, "101", "local_formation_220010501_equipped"),
-			["201"] = CreateFormationFlag(220010502, "201", "local_formation_220010502_equipped"),
-			["301"] = CreateFormationFlag(220010503, "301", "local_formation_220010503_equipped"),
-			["401"] = CreateFormationFlag(220010504, "401", "local_formation_220010504_equipped"),
-			["501"] = CreateFormationFlag(220010505, "501", "local_formation_220010505_equipped"),
-			["601"] = CreateFormationFlag(220010506, "601", "local_formation_220010506_equipped")
-		} };
-	}
-
-	private static JsonObject CreateFormationFlag(int id, string part, string entityId)
-	{
-		return new JsonObject
-		{
-			["id"] = id,
-			["resourceId"] = id,
-			["entityId"] = entityId,
-			["type"] = "formationFlag",
-			["part"] = part,
-			["count"] = 1,
-			["quality"] = 2,
-			["hpMax"] = ((part == "101") ? 248 : 0),
-			["reHP"] = ((part == "101") ? 2 : 0),
-			["dodge"] = ((part == "101") ? 50 : 0),
-			["atk"] = ((part == "301") ? 25 : 0),
-			["critical"] = ((part == "301") ? 50 : 0),
-			["lucky"] = ((part == "301") ? 50 : 0),
-			["phyDef"] = ((part == "401") ? 5 : 0),
-			["toughness"] = ((part == "401") ? 50 : 0),
-			["guardian"] = ((part == "401") ? 50 : 0),
-			["mpMax"] = ((part == "201") ? 124 : 0),
-			["reMP"] = ((part == "201") ? 1 : 0),
-			["hit"] = ((part == "201") ? 50 : 0)
-		};
-	}
+	private static JsonObject CreateFormationState() => new JsonObject();
 
 	private static JsonObject CreateWingItem()
 	{
@@ -1093,48 +845,10 @@ internal sealed partial class GameState
 				NormalizeWingItem(wing);
 			}
 		}
-		JsonObject jsonObject2 = (JsonObject)(jsonObject["formationFlag"] = jsonObject["formationFlag"]?.AsObject() ?? new JsonObject());
-		if (jsonObject2.Count == 0 && !StoryPrototype.IsStory(this))
-		{
-			string[] array2 = new string[6] { "101", "201", "301", "401", "501", "601" };
-			foreach (string text in array2)
-			{
-				int.Parse(text[0].ToString(), CultureInfo.InvariantCulture);
-				int num = text switch
-				{
-					"101" => 220010501, 
-					"201" => 220010502, 
-					"301" => 220010503, 
-					"401" => 220010504, 
-					"501" => 220010505, 
-					_ => 220010506, 
-				};
-				jsonObject2[$"local_formation_{num}"] = CreateFormationFlag(num, text, $"local_formation_{num}");
-			}
-		}
-		JsonObject jsonObject3 = info["formation"]?.AsObject() ?? CreateFormationState();
-		info["formation"] = jsonObject3;
-		if (jsonObject3.Count == 0 && !StoryPrototype.IsStory(this))
-		{
-			info["formation"] = CreateFormationState();
-		}
-		JsonObject jsonObject4 = info["halo"]?.AsObject() ?? CreateHaloState();
-		info["halo"] = jsonObject4;
-		JsonObject jsonObject5 = (JsonObject)(jsonObject4["bag"] = jsonObject4["bag"]?.AsObject() ?? new JsonObject());
-		if (jsonObject5.Count == 0)
-		{
-			if (StoryPrototype.IsStory(this))
-			{
-				return;
-			}
-			jsonObject5["230010001"] = CreateHaloItem(230010001);
-		}
-		if (ReadInt(jsonObject4, "body", -1) <= 0)
-		{
-			jsonObject4["body"] = 230010001;
-		}
-		jsonObject4["haloRewardCnt"] = Math.Max(99, ReadInt(jsonObject4, "haloRewardCnt", 0));
-		jsonObject4["haloMoney"] = Math.Max(999999, ReadInt(jsonObject4, "haloMoney", 0));
+		jsonObject["formationFlag"] ??= new JsonObject();
+		info["formation"] ??= CreateFormationState();
+		info["halo"] ??= CreateHaloState();
+		info["halo"]["bag"] ??= new JsonObject();
 	}
 
 }

@@ -762,40 +762,20 @@ internal sealed partial class GameState
 		Ensure("name", P_0["name"]?.DeepClone() ?? ((JsonNode?)"本地玩家"));
 		Ensure("sceneId", 1);
 		Ensure("serverTime", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-		Ensure("gmLevel", 9);
+		Ensure("gmLevel", 0);
 		Ensure("newPlayerStartTime", 0);
 		Ensure("newRank", 0);
 		Ensure("dungeon", new JsonArray());
-		if (!StoryPrototype.IsStory(this))
-		{
-			JsonArray jsonArray = info["dungeon"] as JsonArray;
-			if (jsonArray == null)
-			{
-				jsonArray = new JsonArray();
-				info["dungeon"] = jsonArray;
-			}
-			JsonObject jsonObject = jsonArray.OfType<JsonObject>().FirstOrDefault((JsonObject record) => ReadInt(record, "id", 0) == 36);
-			if (jsonObject == null)
-			{
-				jsonObject = new JsonObject { ["id"] = 36 };
-				jsonArray.Add(jsonObject);
-			}
-			jsonObject["passNum"] = Math.Max(1, ReadInt(jsonObject, "passNum", 0));
-			jsonObject["dailyCount"] = ReadInt(jsonObject, "dailyCount", 0);
-			jsonObject["allCount"] = Math.Max(1, ReadInt(jsonObject, "allCount", 0));
-			jsonObject["star"] = Math.Max(1, ReadInt(jsonObject, "star", 0));
-			jsonObject["starInfo"] = Math.Max(1, ReadInt(jsonObject, "starInfo", 0));
-		}
 		Ensure("energyOfflineDay", 0);
 		Ensure("masterUid", 0);
 		Ensure("teacherMoneyReward", 0);
 		Ensure("power", 0);
-		Ensure("ticket", ReadInt(P_0, "ticket", 1000000));
-		Ensure("pointTicket", ReadInt(P_0, "ticket", 1000000));
-		Ensure("yuanbao", ReadInt(P_0, "yuanbao", 1000000));
-		Ensure("jingshu", ReadInt(P_0, "jingshu", 1000000));
-		Ensure("spirit", ReadInt(P_0, "jingshu", 1000000));
-		Ensure("baoquan", ReadInt(P_0, "baoquan", 1000000));
+		Ensure("ticket", ReadInt(P_0, "ticket", 0));
+		Ensure("pointTicket", ReadInt(P_0, "ticket", 0));
+		Ensure("yuanbao", ReadInt(P_0, "yuanbao", 0));
+		Ensure("jingshu", ReadInt(P_0, "jingshu", 0));
+		Ensure("spirit", ReadInt(P_0, "jingshu", 0));
+		Ensure("baoquan", ReadInt(P_0, "baoquan", 0));
 		EnsureObject("matchTown");
 		EnsureObject("socialSetting");
 		EnsureObject("clientStore");
@@ -843,20 +823,6 @@ internal sealed partial class GameState
 		EnsureObject("formation", CreateFormationState());
 		EnsureObject("task", new JsonObject { ["quest"] = new JsonArray() });
 		EnsureObject("roleLoadouts");
-		if (!StoryPrototype.IsStory(this))
-		{
-			foreach (JsonObject item in (from pair in info["roleLoadouts"].AsObject()
-				select pair.Value).OfType<JsonObject>())
-			{
-				item["level"] = MaxRoleLevel;
-				item["exp"] = 0;
-				item["expMax"] = expCatalog.GetUpgradeExp(MaxRoleLevel);
-				if (item["heart"] is JsonObject obj)
-				{
-					RemoveNumericKeysOutsideRange(obj, 10001, 10006);
-				}
-			}
-		}
 		EnsureObject("bag", CreateBag());
 		JsonObject jsonObject3 = info["bag"].AsObject();
 		JsonObject jsonObject4 = CreateBag();
@@ -887,49 +853,10 @@ internal sealed partial class GameState
 			jsonObject3.Remove("1");
 		}
 		JsonObject jsonObject6 = (JsonObject)(jsonObject3["item"] = jsonObject3["item"]?.AsObject() ?? new JsonObject());
-		if (!StoryPrototype.IsStory(this) && jsonObject6["local_item_101006305"] == null)
-		{
-			jsonObject6["local_item_101006305"] = new JsonObject
-			{
-				["id"] = 101006305,
-				["entityId"] = "local_item_101006305",
-				["type"] = "item",
-				["part"] = "item",
-				["count"] = 99
-			};
-		}
 		JsonObject jsonObject7 = info["task"].AsObject();
 		if (jsonObject7["quest"] == null || !(jsonObject7["quest"] is JsonArray))
 		{
 			jsonObject7["quest"] = new JsonArray();
-		}
-		JsonArray jsonArray2 = jsonObject7["quest"].AsArray();
-		if (!StoryPrototype.IsStory(this))
-		{
-			if (jsonArray2.Count == 0)
-			{
-				jsonArray2.Add(new JsonObject
-				{
-					["id"] = 2,
-					["status"] = 1,
-					["taskClass"] = 0,
-					["progress"] = new JsonObject()
-				});
-			}
-			int questId;
-			for (questId = 2; questId <= 8; questId++)
-			{
-				if (!jsonArray2.OfType<JsonObject>().Any((JsonObject quest) => ReadInt(quest, "id", 0) == questId))
-				{
-					jsonArray2.Add(new JsonObject
-					{
-						["id"] = questId,
-						["status"] = 1,
-						["taskClass"] = 0,
-						["progress"] = new JsonObject()
-					});
-				}
-			}
 		}
 		SyncQuestAlias();
 		JsonObject obj2 = info["halo"].AsObject();
@@ -955,7 +882,7 @@ internal sealed partial class GameState
 		Ensure(jsonObject8, "magRes", 20);
 		Ensure(jsonObject8, "reHP", 0);
 		Ensure(jsonObject8, "reMP", 1000);
-		Ensure(jsonObject8, "baoquan", ReadInt(P_0, "baoquan", 1000000));
+		Ensure(jsonObject8, "baoquan", ReadInt(P_0, "baoquan", 0));
 		Ensure(jsonObject8, "campId", 1);
 		Ensure(jsonObject8, "ps", 1);
 		Ensure(jsonObject8, "protectPoint", -1);
@@ -965,9 +892,9 @@ internal sealed partial class GameState
 		Ensure(jsonObject8, "wingSkill", 9000101);
 		Ensure(jsonObject8, "haloId", ReadInt(info["halo"]?.AsObject(), "body", 230010001));
 		Ensure(jsonObject8, "haloFacadeId", 231010001);
-		jsonObject8["pointTicket"] = ReadInt(P_0, "ticket", 1000000);
-		jsonObject8["yuanbao"] = ReadInt(P_0, "yuanbao", 1000000);
-		jsonObject8["spirit"] = ReadInt(P_0, "jingshu", 1000000);
+		jsonObject8["pointTicket"] = ReadInt(P_0, "ticket", 0);
+		jsonObject8["yuanbao"] = ReadInt(P_0, "yuanbao", 0);
+		jsonObject8["spirit"] = ReadInt(P_0, "jingshu", 0);
 		EnsureObjectOn(jsonObject8, "equipments");
 		EnsureObjectOn(jsonObject8, "skill");
 		EnsureObjectOn(jsonObject8, "keyboard");
@@ -1000,8 +927,6 @@ internal sealed partial class GameState
 			ApplyRoleLoadout(jsonObject8, num2);
 		}
 		NormalizeRoleExperience(jsonObject8);
-		EnsureStarterEquipment(info, jsonObject8, num2);
-		AddStarterPets(info, jsonObject8);
 		NormalizePetMountState();
 		NormalizeFairyState();
 		CleanTitles();

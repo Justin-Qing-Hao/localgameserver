@@ -446,53 +446,5 @@ internal static class FairyContract
 				s.EnsureFairyFields(jsonObject3, definition, keyValuePair.Key);
 			}
 		}
-		HashSet<int> hashSet = (from item in jsonObject2.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>()
-			select GameState.ReadInt(item, "id", 0) into num3
-			where num3 > 0
-			select num3).ToHashSet();
-		if (s.info["p1"]?["equipments"]?["fairy"] is JsonObject obj)
-		{
-			int num = GameState.ReadInt(obj, "id", 0);
-			if (num > 0)
-			{
-				hashSet.Add(num);
-			}
-		}
-		bool flag = false;
-		foreach (FairyDefinition baseDefinition in s.fairyCatalog.BaseDefinitions)
-		{
-			if (hashSet.Contains(baseDefinition.OriginalId))
-			{
-				continue;
-			}
-			FairyEvolveDefinition evolve = s.fairyCatalog.GetEvolve(baseDefinition.OriginalId, 0);
-			if ((object)evolve == null)
-			{
-				continue;
-			}
-			foreach (FairyRequirement item in ParseFairyRequirements(evolve))
-			{
-				if (s.GetBagItemCount(item.Id) < item.Count)
-				{
-					s.EnsureBagItemCountAtLeast(item.Id, item.Count);
-					flag = true;
-				}
-			}
-		}
-		int num2 = Math.Max(10, s.fairyCatalog.TrainHelper.CountRandom * 10);
-		if (s.GetBagItemCount(s.fairyCatalog.TrainHelper.SubTypeRandom) < num2)
-		{
-			s.EnsureBagItemCountAtLeast(s.fairyCatalog.TrainHelper.SubTypeRandom, num2);
-			flag = true;
-		}
-		if (GameState.ReadInt(s.info, "localFairyMaterialsSeeded", 0) < 2)
-		{
-			s.info["localFairyMaterialsSeeded"] = 2;
-			flag = true;
-		}
-		if (flag)
-		{
-			DiagnosticLog.Write("[fairy] repaired local activation and training materials");
-		}
 	}
 }
