@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -7,6 +7,37 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
+	private IEnumerable<JsonObject> OwnedWings()
+	{
+		if (info["bag"]?["wing"] is JsonObject bag)
+			foreach (var entry in bag)
+				if (entry.Value is JsonObject wing) yield return wing;
+		foreach (string key in new[] { "p1", "p2" })
+			if (info[key]?["equipments"]?["wing"] is JsonObject worn) yield return worn;
+	}
+
+	private double WingAttribute(JsonObject role, string attribute)
+	{
+		double total = 0;
+		var seen = new HashSet<int>();
+		foreach (var wing in OwnedWings())
+		{
+			int id = ReadInt(wing,"originalWingId",ReadInt(wing,"id",0));
+			if (!seen.Add(id)) continue;
+			for (int level=1; level<=ReadInt(wing,"level",1); level++)
+			{
+				if (!wingCatalog.TryGetWing(id,level,out var config)) break;
+				if (ReadString(config,"attributeT","")==attribute)
+					total += ReadDouble(config,"attributeV",0);
+			}
+		}
+		if (role["equipments"]?["wing"] is JsonObject equipped &&
+			(equipped["inlayInfo"] ?? equipped["featherInfo"]) is JsonArray feathers)
+			foreach (var feather in feathers.OfType<JsonObject>())
+				total += ReadDouble(feather,attribute,0);
+		return total;
+	}
+
 	private void PersistWing(JsonObject wing)
 	{
 		wing["featherInfo"] = wing["inlayInfo"]?.DeepClone() ?? new JsonArray();
@@ -117,6 +148,7 @@ internal sealed partial class GameState
 			text = ReadString(jsonObject2, "entityId", "");
 			JsonObject jsonObject6 = jsonObject2.DeepClone().AsObject();
 			jsonObject6.Remove("pos");
+			if (jsonObject3.Count >= ReadInt(info["bag"].AsObject(),"featherBagMax",24)) return Error(400,"羽毛背包已满");
 			jsonObject3[text] = jsonObject6;
 			jsonArray.Remove(jsonObject2);
 			jsonArray2.Add(new JsonObject
@@ -134,6 +166,8 @@ internal sealed partial class GameState
 			["code"] = 200,
 			["wing"] = BuildClientWing(jsonObject),
 			["featherEntityId"] = text,
+			["entityId"] = text,
+			["feather"] = jsonArray2.FirstOrDefault()?["data"]?.DeepClone(),
 			["id"] = ReadInt(jsonArray2.FirstOrDefault() as JsonObject, "subType", 0),
 			["i"] = slot,
 			["consume"] = new JsonArray(),
@@ -148,23 +182,15 @@ internal sealed partial class GameState
 		{
 			return result;
 		}
-		if (info["bag"]?["wing"] is JsonObject source)
+		foreach (var item in OwnedWings())
 		{
-			foreach (JsonObject item in source.Select((KeyValuePair<string, JsonNode> p) => p.Value).OfType<JsonObject>())
-			{
-				if (!(item["inlayInfo"] is JsonArray source2))
+			if (item["inlayInfo"] is not JsonArray list) continue;
+			foreach (var feather in list.OfType<JsonObject>())
+				if (ReadString(feather,"entityId","")==entity)
 				{
-					continue;
+					wing=item;
+					return feather;
 				}
-				foreach (JsonObject item2 in source2.OfType<JsonObject>())
-				{
-					if (ReadString(item2, "entityId", "") == entity)
-					{
-						wing = item;
-						return item2;
-					}
-				}
-			}
 		}
 		return null;
 	}

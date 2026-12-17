@@ -47,83 +47,29 @@ package modules.wing.model
       
       private function upgradeBack(param1:Object) : void
       {
-         var _loc8_:int = 0;
-         var _loc7_:int = 0;
-         var _loc6_:Object = null;
-         var _loc5_:Object = null;
-         var _loc4_:Object = null;
-         var _loc3_:Object = null;
-         var _loc2_:ItemVo = null;
-         _loc7_ = _pendingWingId;
-         if(_loc7_ <= 0 && this.data != null)
-         {
-            _loc7_ = int(this.data.wingId > 0 ? this.data.wingId : this.data.id);
-         }
-         if(_loc7_ <= 0 && param1 != null && param1.wing != null)
-         {
-            _loc7_ = int(param1.wing.id > 0 ? param1.wing.id : param1.wing.originalWingId);
-         }
-         _loc6_ = param1 == null ? null : param1.wing;
-         if(_loc6_ == null && param1 != null && param1.give != null && param1.give is Array && param1.give.length > 0)
-         {
-            _loc3_ = param1.give[0];
-            if(_loc3_ != null)
-            {
-               _loc6_ = _loc3_.data != null ? _loc3_.data : _loc3_;
-            }
-         }
-         if(_loc6_ == null && _loc7_ > 0)
-         {
-            _loc6_ = {
-               "id":_loc7_,
-               "originalWingId":_loc7_,
-               "type":"wing",
-               "part":"wing",
-               "level":1,
-               "quality":1,
-               "entityId":"local_wing_" + _loc7_
-            };
-         }
-         if(_loc6_ != null)
-         {
-            if(_loc6_.id == null || int(_loc6_.id) <= 0)
-            {
-               _loc6_.id = _loc7_;
-            }
-            if(_loc6_.originalWingId == null || int(_loc6_.originalWingId) <= 0)
-            {
-               _loc6_.originalWingId = _loc7_;
-            }
-            if(_loc6_.entityId == null || _loc6_.entityId == "")
-            {
-               _loc6_.entityId = "local_wing_" + _loc7_;
-            }
-            _loc8_ = int(_loc6_.level > 0 ? _loc6_.level : _loc6_.quality);
-            if(_loc8_ <= 1)
-            {
-               BagModelManager.getIns().addItemByObj(_loc6_);
-               WingManager.getIns().updateWingItemVo(_loc6_);
-               alert(0,"激活成功");
-               facade.sendNotification("CMD_GIVE_ITEM",param1);
-               facade.sendNotification("UPDATE_ROLE_HEAD");
-            }
-            else
-            {
-               WingManager.getIns().updateWingItemVo(_loc6_);
-               alert(0,"进阶成功");
-            }
-            _loc2_ = WingManager.getIns().getWingItemVo(int(_loc6_.originalWingId > 0 ? _loc6_.originalWingId : _loc6_.id));
-            if(_loc2_ != null)
-            {
-               WingManager.getIns().currWingItemVo = _loc2_;
-            }
-            WingManager.getIns().addBasicValue(_loc6_);
-            facade.sendNotification("CMD_CONSUME_ITEM",param1);
-            facade.sendNotification("UPDATE_WING",_loc6_);
-         }
+         var wing:Object = param1.wing;
          _pendingWingId = 0;
+         if(!wing)
+         {
+            return;
+         }
+         var manager:WingManager = WingManager.getIns();
+         if(manager.getWingItemVo(int(wing.id)) == null)
+         {
+            BagModelManager.getIns().addItemByObj(wing);
+         }
+         else
+         {
+            manager.updateWingItemVo(wing);
+         }
+         manager.currWingItemVo = manager.getWingItemVo(int(wing.id));
+         manager.addBasicValue(wing);
+         facade.sendNotification("CMD_CONSUME_ITEM",param1);
+         facade.sendNotification("UPDATE_WING",wing);
+         facade.sendNotification("UPDATE_ROLE_HEAD");
+         alert(0,int(wing.level) == 1 ? "激活成功" : "进阶成功");
       }
-      
+
       public function facadeActive(param1:Object) : void
       {
          sendMessage("scene.wingHandler.activeFacade",facadeActiveBack,param1);

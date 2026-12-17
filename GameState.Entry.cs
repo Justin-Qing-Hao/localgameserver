@@ -57,6 +57,13 @@ internal sealed partial class GameState
 					? StageRequest(route,payload) : HandleCore(route,payload);
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
 					entered["everyDaySetting"] = WashDay().DeepClone();
+				if (ReadInt(jsonObject3,"code",0)==200 && (route.StartsWith("scene.wingHandler.",StringComparison.Ordinal)
+					|| route.StartsWith("scene.equipSecondHandler.",StringComparison.Ordinal)))
+				{
+					var power = GiftHandlerContract.Power(this);
+					jsonObject3["power"] = power["power"].DeepClone();
+					jsonObject3["fightPower"] = power["fightPower"].DeepClone();
+				}
 				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
 				if (ReadInt(jsonObject3, "code", 0) == 200)
 				{

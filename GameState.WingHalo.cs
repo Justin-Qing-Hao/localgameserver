@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -418,11 +418,9 @@ internal sealed partial class GameState
 	private JsonObject? FindWing(JsonObject payload)
 	{
 		string text = ReadString(payload, "entityId", string.Empty);
-		int id = ReadInt(payload, "id", ReadInt(payload, "wingId", 150010001));
-		if (!string.IsNullOrWhiteSpace(text) && info["bag"]?["wing"]?[text] is JsonObject result)
-		{
-			return result;
-		}
+		int id = ReadInt(payload, "wingId", ReadInt(payload, "id", 0));
+		if (!string.IsNullOrWhiteSpace(text))
+			return OwnedWings().FirstOrDefault(wing => ReadString(wing, "entityId", "") == text);
 		return FindWingById(id);
 	}
 

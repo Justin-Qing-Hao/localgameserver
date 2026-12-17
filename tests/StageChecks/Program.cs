@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -37,6 +37,38 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if (args.Contains("--wing"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            int PowerWing() => (int)Call("scene.characterHandler.getPower")["power"];
+            int startPower=PowerWing();
+            game.AddGiveToBag(new(){["type"]="item",["subType"]=101030001,["count"]=1});
+            var activated=Call("scene.equipSecondHandler.activeWing",new(){["wingId"]=150010001});
+            int basePower=PowerWing();
+            Check(basePower>startPower,"wing activation");
+            string wingEntity=activated["wing1"]["entityId"].ToString();
+            Call("scene.equipSecondHandler.equipWing",new(){["entityId"]=wingEntity});
+            Check(PowerWing()==basePower,"duplicate wing");
+            game.info["bag"]["wing"].AsObject().Remove(wingEntity);
+            var feather=new JsonObject{["type"]="feather",["subType"]=160000004,["count"]=1};
+            game.AddGiveToBag(feather);
+            var featherKey=game.info["bag"]["feather"].AsObject().First().Key;
+            var request=new JsonObject{["entityId"]=wingEntity,["i"]=0,["featherEntityId"]=featherKey};
+            const string attach="scene.wingHandler.inlay";
+            Call(attach,new(){["entityId"]="invalid",["i"]=0,["featherEntityId"]=featherKey},false);
+            var result=Call(attach,request);
+            int mounted=PowerWing();
+            Check(result["wing"]["inlay"]["0"]["entityId"].ToString()==featherKey && mounted>basePower,"feather equip");
+            Call(attach,request,false);
+            Enter();
+            Check(PowerWing()==mounted,"reload wing");
+            var removed=Call("scene.wingHandler.uninlay",new(){["entityId"]=wingEntity,["i"]=0});
+            Check(removed["feather"]["entityId"].ToString()==featherKey && PowerWing()==basePower,"feather removal");
+            Console.WriteLine($"wing {startPower} -> {basePower} -> {mounted} -> {PowerWing()}");
+            return;
+        }
+
         if (args.Contains("--formation"))
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});

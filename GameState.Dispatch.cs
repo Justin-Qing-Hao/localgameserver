@@ -1100,7 +1100,7 @@ internal sealed partial class GameState
 
 	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject P_0, string P_1)
 	{
-		double num = Math.Max(0.0, ReadDouble(P_0, P_1, 0.0));
+		double num = Math.Max(0.0, ReadDouble(P_0, P_1, 0.0)) + WingAttribute(P_0, P_1);
 		if (info["formation"] is JsonObject flags)
 		{
 			foreach (var pair in flags)
