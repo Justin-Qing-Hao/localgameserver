@@ -27,10 +27,64 @@ internal sealed partial class GameState
     }
 
     private JsonObject clientBoxRewards;
+    private JsonObject eggTable;
+
+    private JsonObject HatchEgg(JsonObject prop, int id, int count, int index)
+    {
+        if(count!=1) return Error(400,"请一次使用一个宠物蛋");
+        var bag=info["bag"].AsObject();
+        var pets=bag["pet"].AsObject();
+        if(pets.Count>=ReadInt(bag,"petBagMax",500)) return Error(400,"宠物背包空间不足");
+        eggTable ??= JsonNode.Parse(File.ReadAllText(Path.Combine(featureConfigRoot,
+            "cg1_20261214_1_newConfig","PetEggs.json"))).AsObject();
+        string key=ReadString(prop,"attributeV1","");
+        if(eggTable[key] is not JsonObject egg ||
+           !petDefinitions.TryGetValue(ReadInt(egg,"petId",0),out var seed))
+            return Error(400,"宠物蛋配置缺失");
+        string entity=Guid.NewGuid().ToString("N");
+        var pet=new JsonObject { ["level"]=1 };
+        MergePetDefaults(pet,seed,entity,0);
+        foreach(string field in new[]{"hpQualification","reHpQualification","atkQualification",
+            "defQualification","physical","bone","capacity"})
+        {
+            var range=egg[field].ToString().Split(';').Select(int.Parse).ToArray();
+            pet[field]=Random.Shared.Next(range[0],range[^1]+1);
+        }
+        var sexes=egg["sex"].ToString().Split(';');
+        int sex=int.Parse(sexes.Length==1 || Random.Shared.Next(100)<int.Parse(egg["sexProbability"].ToString().Split(';')[0])
+            ? sexes[0] : sexes[1]);
+        pet["sex"]=sex;
+        void Skills(string slot,string ids,string probabilities)
+        {
+            var skills=new JsonObject();
+            var names=egg[ids].ToString().Split(';');
+            var rates=egg[probabilities].ToString().Split(';');
+            for(int i=0;i<Math.Min(names.Length,rates.Length);i++)
+                if(names[i]!="-1" && Random.Shared.NextDouble()<double.Parse(rates[i],System.Globalization.CultureInfo.InvariantCulture))
+                    skills[names[i]]=1;
+            pet["skill"][slot]=skills;
+        }
+        Skills("pet","petSkillIds","firstPetSkillProbability");
+        Skills("horse","horseSkillIds","firstHorseSkillProbability");
+        NormalizePetMountFields(pet,false);
+        string description=$"{seed.Quality}星·{seed.Name}【{(sex==1?"雄":"雌")}】";
+        var result=new JsonObject {
+            ["code"]=200,["id"]=id,["index"]=index,["count"]=1,
+            ["give"]=new JsonArray(new JsonObject{["type"]="petEgg",["subType"]=int.Parse(key),
+                ["count"]=1,["data"]=pet.DeepClone()}),
+            ["consume"]=new JsonArray(new JsonObject{["type"]="item",["subType"]=id,["count"]=1}),
+            ["isDirectShow"]=true,["texts"]=new JsonArray("获得宠物:"+description)
+        };
+        ConsumeBagItem(id,1);
+        pets[entity]=pet;
+        Save();
+        return result;
+    }
     internal JsonObject OpenConsumable(JsonObject request,JsonObject prop,JsonObject player,int id,int count,int index)
     {
         if(GetBagItemCount(id)<count) return Error(400,"物品不足");
         string kind=prop["attributeT1"].ToString(), mode=prop["attributeT2"].ToString();
+        if(kind=="petEgg" && mode=="direct") return HatchEgg(prop,id,count,index);
         if (mode=="file" && kind=="coin" && ReadString(prop,"attributeV1","")=="exp" &&
             ReadString(prop,"attributeV2","")=="EXP" && ReadString(prop,"attributeV3","")=="item_"+id)
         {

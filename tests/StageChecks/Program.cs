@@ -365,6 +365,24 @@ internal static class StageChecks
             Enter();
             void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
+            Seed(101016001,1);
+            var petBag=game.info["bag"].AsObject();
+            var fullPets=petBag["pet"].AsObject();
+            for(int slot=0;slot<500;slot++)
+                fullPets["test"+slot]=new JsonObject {["id"]=170211101,["entityId"]="test"+slot};
+            Call(use,new(){["id"]=101016001,["count"]=1},false);
+            Check(game.GetBagItemCount(101016001)==1,"full bag consumed egg");
+            game.info["bag"]["pet"]=new JsonObject();
+            var hatch=Call(use,new(){["id"]=101016001,["count"]=1});
+            var rabbit=hatch["give"][0]["data"];
+            Check((int)rabbit["id"]==170211101 && (int)rabbit["sex"]==1 &&
+                hatch["texts"][0].ToString().Contains("玉兔"),"egg result");
+            Call(use,new(){["id"]=101016001,["count"]=1},false);
+            game=new GameState(path,cfg);
+            Enter();
+            Check(game.GetBagItemCount(101016001)==0 &&
+                game.info["bag"]["pet"][rabbit["entityId"].ToString()]!=null,"egg reload");
+            Console.WriteLine("Egg OK");
             Seed(101098001,6);
             Seed(101015004,2);
             var potionRole=game.info["p1"].AsObject();
