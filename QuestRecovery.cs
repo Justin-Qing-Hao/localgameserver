@@ -298,12 +298,17 @@ internal static class QuestRecovery
 		JsonArray jsonArray2 = new JsonArray();
 		foreach (JsonNode item in Quests(state) ?? new JsonArray())
 		{
-			if (!(item is JsonObject jsonObject) || N(jsonObject["status"]) != 2 || Eligible(table, jsonObject) == null)
+			if (!(item is JsonObject jsonObject) || Eligible(table, jsonObject) == null)
 			{
 				continue;
 			}
 			JsonObject jsonObject2 = prior.GetValueOrDefault(N(jsonObject["id"]));
-			if (jsonObject2 != null && N(jsonObject2["status"]) == 2 && JsonNode.DeepEquals(jsonObject2["progress"], jsonObject["progress"]))
+			// onQuestFinish updates existing client tasks using the supplied status and progress.
+			// Newly accepted tasks already carry their initial progress in onQuestNew.
+			int status = N(jsonObject["status"]);
+			if (status != 2 && !(status == 1 && jsonObject2 != null && N(jsonObject2["status"]) == 1))
+				continue;
+			if (jsonObject2 != null && N(jsonObject2["status"]) == status && JsonNode.DeepEquals(jsonObject2["progress"], jsonObject["progress"]))
 			{
 				continue;
 			}

@@ -540,7 +540,7 @@ internal static class StageChecks
         game.info["sweepEnergy"]=100;
         foreach(var (rootId,taskId) in new[]{(700101,1307),(700201,1309),(700301,1314)})
         {
-            int requiredWins=taskId==1314?5:5;
+            const int requiredWins=5;
             for(int run=1;run<=requiredWins;run++)
             {
             var treeDaily=Call("scene.dailyHandler.getLocalDaily");
@@ -553,11 +553,18 @@ internal static class StageChecks
                     ["localDailyToken"]=treeDaily["token"].DeepClone(),["localDailyDay"]=treeDaily["day"].DeepClone(),
                     ["localDailySession"]=treeSession,["localDailyCost"]=300});
                 treeSession=beginTree["localDailySession"].ToString();
-                Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                var settlement=Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
                     ["localDailySession"]=treeSession,["localDailyNext"]=room==rootId?rootId+1:0});
+                var updates=(settlement["__storyEvents"] as JsonArray ?? new JsonArray())
+                    .Where(e=>e["route"].ToString()=="onQuestFinish")
+                    .SelectMany(e=>e["data"].AsArray()).Where(q=>(int)q["id"]==taskId).ToArray();
+                Check(updates.Length==(room==rootId?0:1),"tree push count "+room+" run "+run);
+                if(room!=rootId)
+                    Check((int)updates[0]["progress"][rootId.ToString()]==run &&
+                          (int)updates[0]["status"]==(run<requiredWins?1:2),"tree progress "+taskId+" run "+run);
                 Check(Status(taskId)==(room==rootId || run<requiredWins?1:2),"tree room "+room+" run "+run);
             }
-            if(run==1 && requiredWins>1) Commit(taskId,false);
+            if(run==1) Commit(taskId,false);
             }
             Commit(taskId);
             Commit(taskId,false);
