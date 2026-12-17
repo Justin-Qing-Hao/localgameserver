@@ -322,6 +322,7 @@ package modules.petHorse
          }
          else if(petInfoVo)
          {
+            if(!petInfoVo.isSwitch) fightHorseTabBar.setTabbarIndexNoEvent(0);
             this.newDispatchEvent("PET_HORSE_SWITCH");
          }
       }
@@ -510,6 +511,12 @@ package modules.petHorse
                if(petItemVo.level >= _loc1_.level)
                {
                   Unify.show(btnChange);
+                  if(PetConfigVO(petItemVo.configVo).switchId > 0 && PetConfigVO(petItemVo.configVo).hetiId <= 0)
+                  {
+                     Unify.show(iconPet,iconHorse,btnPet,btnHorse,switchIcon);
+                     iconPet.gotoAndStop(2);
+                     iconHorse.gotoAndStop(1);
+                  }
                   if(PetConfigVO(petItemVo.configVo).hetiId > 0)
                   {
                      Unify.hide(btnChange);

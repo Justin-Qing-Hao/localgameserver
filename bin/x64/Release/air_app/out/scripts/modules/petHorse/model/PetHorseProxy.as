@@ -217,6 +217,33 @@ package modules.petHorse.model
          return Number(_loc2_.consume_subType);
       }
       
+      private var rideChoice:Object;
+
+      public function requestForm(selection:Object) : void
+      {
+         var current:PetInfoVo = PetHorseManager.getIns().getPetInfoVoByEntityId(selection.entityId);
+         if(!current) return;
+         var target:int = int(current.configVo.switchId);
+         if(target <= 0) target = int(current.configVo.hetiId);
+         if(target <= 0) return;
+         if(current.isSwitch)
+         {
+            switchover({"entityId":selection.entityId,"petId":target});
+            return;
+         }
+         rideChoice = selection;
+         CreateComponent.createWarnBar("是否使用1个驯灵鞭，激活并切换到坐骑形态？").backFunction = confirmRide;
+      }
+
+      private function confirmRide() : void
+      {
+         if(!rideChoice) return;
+         var selected:Object = rideChoice;
+         rideChoice = null;
+         selected.rideAfterUnlock = true;
+         startSwitch(selected);
+      }
+
       public function startSwitch(param1:Object) : void
       {
          var _loc2_:int = getItemId(param1.petId);
@@ -254,6 +281,10 @@ package modules.petHorse.model
       private function startSwitchBack(param1:Object) : void
       {
          useItemBack(param1);
+         if(param1.pet && param1.pet.switchAble && param1.consume && param1.consume.length && int(param1.consume[0].subType) == 101702001)
+         {
+            requestForm({"entityId":param1.pet.entityId});
+         }
       }
       
       private function findEvolveVo(param1:Object) : PetEvolveVo

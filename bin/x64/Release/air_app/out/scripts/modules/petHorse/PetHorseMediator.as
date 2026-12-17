@@ -84,7 +84,7 @@ package modules.petHorse
          }
          if(param1.type == "PET_HORSE_SWITCH")
          {
-            proxy.switchover(viewer.data);
+            proxy.requestForm(viewer.data);
             return;
          }
          if(param1.type == "OPEN_JH")
@@ -192,7 +192,7 @@ package modules.petHorse
          switch(param1)
          {
             case "btnXh":
-               proxy.startSwitch(viewer.data);
+               proxy.requestForm(viewer.data);
                break;
             case "btnHeti":
                proxy.startHeti(viewer.data);
