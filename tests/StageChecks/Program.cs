@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--bag")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -36,6 +36,26 @@ internal static class StageChecks
             int item=int.Parse(reward["give"][0]["subType"].ToString());
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
+        }
+        if (args.Contains("--formation"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            int Score() => (int)Call("scene.characterHandler.getPower")["power"];
+            int baseline=Score();
+            var flag=ExtraEquipmentGrants.Create(game,"formationFlag",220010101,"formation-test");
+            flag["hpMax"]=200;
+            game.info["bag"]["formationFlag"]["formation-test"]=flag;
+            Check(Score()==baseline,"bag should not add power");
+            var equipped=Call("scene.formationHandler.equip",new(){["entityId"]="formation-test",["pos"]=101});
+            int after=Score();
+            Check(after>baseline && (int)equipped["power"]==after,"equip power");
+            Enter();
+            Check(Score()==after,"formation reload");
+            Call("scene.formationHandler.unequip",new(){["fid"]=1,["pos"]=101});
+            Check(Score()==baseline && game.info["bag"]["formationFlag"]["formation-test"]!=null,"unequip");
+            Console.WriteLine($"Formation {baseline} -> {after} -> {Score()}");
+            return;
         }
         if(args.Contains("--bag"))
         {

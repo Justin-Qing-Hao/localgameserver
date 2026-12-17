@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -697,6 +697,12 @@ internal static class FullMallContract
 				JsonObject jsonObject2 = (flag2 ? ((JsonObject)s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("TryHandle", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[3] { s, route, payload })) : MarketplaceSpecialGrant.TryHandlePetElf(s, route, payload));
 				if (flag2 && jsonObject2 != null && Int(jsonObject2["code"]) == 200)
 				{
+					if (route is "scene.formationHandler.equip" or "scene.formationHandler.unequip")
+					{
+						var updated = GiftHandlerContract.Power(s);
+						jsonObject2["power"] = updated["power"].DeepClone();
+						jsonObject2["fightPower"] = updated["fightPower"].DeepClone();
+					}
 					Call(s, "Save", Array.Empty<object>());
 				}
 				return jsonObject2 ?? ((JsonObject)Call(s, "HandleCoreBeforeFullMall", new object[2] { route, payload }));

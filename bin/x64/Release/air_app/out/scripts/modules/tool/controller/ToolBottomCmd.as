@@ -1,5 +1,6 @@
 package modules.tool.controller
 {
+   import models.GameData;
    import com.ywxgame.controller.BasicCommand;
    import com.ywxgame.models.manager.BagModelManager;
    import com.ywxgame.models.manager.FightPowerManager;
@@ -42,7 +43,7 @@ package modules.tool.controller
             _loc8_ = _loc6_[_loc9_];
             _loc2_ = _loc8_.name;
             _loc3_ = _loc7_.getBtn(_loc2_);
-            if(FunctionOpenManager.getIns().isOpenByVo(_loc8_))
+            if((GameData.isDevelopLocal && _loc2_ == "formations") || FunctionOpenManager.getIns().isOpenByVo(_loc8_))
             {
                _loc5_.push(_loc3_);
             }
