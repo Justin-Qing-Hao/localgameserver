@@ -2,6 +2,7 @@ package modules.nineTower.view
 {
    import flash.display.MovieClip;
    import flash.display.SimpleButton;
+   import flash.events.MouseEvent;
    import flash.text.TextField;
    import localfix.LocalDailyUI;
    import models.vo.module.ItemVoManager;
@@ -48,7 +49,14 @@ package modules.nineTower.view
          this.createItem();
          this.createTabbar();
          this.initSweepBtn();
-         LocalDailyUI.decorateNative(this,"nineTower1");
+      }
+
+      override protected function onSweep(event:MouseEvent) : void
+      {
+         var floor:int = int(event.currentTarget.name.substr(1));
+         if(floor < 1 || floor > 9) return;
+         var mid:int = tabbar.tabbarIndex == 0 ? 100001 + floor * 10 : 100100 + floor;
+         this.newDispatchEvent("event-click",{"id":mid,"type":"sweep"});
       }
       
       private function createTabbar() : void

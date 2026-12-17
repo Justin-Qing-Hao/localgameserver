@@ -210,6 +210,11 @@ internal static class DailyHandlerContract
 		if (num > 0)
 		{
 			bool flag = false;
+			foreach (string player in new[]{"p1","p2"})
+			{
+				if (s.info[player]?["equipments"]?["amulet"] is JsonObject equipped &&
+					N(equipped["id"]) == num && N(equipped["level"]) >= N(st["magicweaponLevel"])) flag = true;
+			}
 			JsonNode jsonNode = s.info["bag"]?["magicWeapon"];
 			if (jsonNode is JsonArray jsonArray)
 			{
@@ -576,6 +581,40 @@ internal static class DailyHandlerContract
 		jsonObject3["give"] = jsonArray;
 		jsonObject3["consume"] = ((num3 > 0) ? new JsonArray(Coin("ticket", num3)) : new JsonArray());
 		return jsonObject3;
+	}
+
+	internal static string TowerSweep(GameState s, int mid, JsonObject sweep, out bool paid, out int price, out Action spend)
+	{
+		paid = false;
+		price = 0;
+		spend = null;
+		var stage = Stage(s,mid);
+		if (S(stage?["group"]) != "3") return "玄塔楼层无效";
+		var reason = Eligible(s,stage);
+		if (reason != null) return reason;
+		int required = N(sweep["magicweaponId"]);
+		bool Matches(JsonNode item)
+		{
+			if (item is not JsonObject relic) return false;
+			int id = N(relic["id"]);
+			return id == required || N(s.FeatureTable("Magicweapon")[id.ToString()]?["originalId"]) == required;
+		}
+		bool owned = Matches(s.info["p1"]?["equipments"]?["amulet"]) || Matches(s.info["p2"]?["equipments"]?["amulet"]);
+		if (s.info["bag"]?["magicWeapon"] is JsonObject bag)
+			foreach (var entry in bag) owned |= Matches(entry.Value);
+		if (!owned) return "请先获得对应法宝";
+		var power = GiftHandlerContract.Power(s);
+		if (Math.Max(N(power["p1"]),N(power["p2"])) < N(sweep["powerMin"])) return "战力不足";
+		var group = (JsonObject)Writable(s)["groups"]["3"];
+		var cfg = (JsonObject)Rules(s)["groups"]["3"];
+		paid = Used(group) >= Limit(s,cfg);
+		price = N(cfg["paidCost"]);
+		string field = paid ? "paid" : "used";
+		spend = () => {
+			group[field] = checked(N(group[field])+1);
+			SyncDaily(s);
+		};
+		return null;
 	}
 
 	private static void SyncDaily(GameState s)

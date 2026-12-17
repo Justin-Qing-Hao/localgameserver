@@ -383,6 +383,7 @@ internal static class StageChecks
         Enter();
         Check(Status(1101)==3 && game.FindMagicWeapon(eid)["growthRate"].ToString()==reset["growthRate"].ToString(),"relic persistence");
         Console.WriteLine("tower and relic OK");
+        Call("sweep",new(){["mid"]=100011},false);
         for(int i=1;i<=9;i++)
         {
             Start(i==9?30091:30000+10*i);
@@ -391,6 +392,26 @@ internal static class StageChecks
             Check(Status(1000+i)==2,"elite "+i);
         }
         Check(Status(1201)==1,"nightmare unlock");
+        var originalAttack=game.info["p1"]["atk"].DeepClone();
+        game.info["p1"]["atk"]=500000;
+        game.info["sweepEnergy"]=100;
+        var towerSweep=Call("sweep",new(){["mid"]=100011});
+        Check((int)towerSweep["dungeon"]["dailyCount"]==2 && towerSweep["give"].AsArray().Count>0,"tower sweep settlement");
+        Call("sweep",new(){["mid"]=100101},false);
+        ProgressConsistency.RecordWin(game,100101,0,0);
+        game.FindMagicWeapon(eid)["level"]=17;
+        var eliteTower=Call("sweep",new(){["mid"]=100101});
+        Check((int)eliteTower["dungeon"]["dailyCount"]==3 && eliteTower["give"].AsArray().Count>0,"elite tower shared attempts");
+        Call("sweep",new(){["mid"]=100011},false);
+        game.SetMoney("ticket",100);
+        game.info["sweepEnergy"]=0;
+        Call("sweep",new(){["mid"]=100011,["type"]=1},false);
+        Check(game.GetMoney("ticket")==100,"tower failed charge");
+        game.info["sweepEnergy"]=100;
+        Call("sweep",new(){["mid"]=100011,["type"]=1});
+        Check(game.GetMoney("ticket")==0,"tower paid repeat");
+        game.info["p1"]["atk"]=originalAttack;
+        Console.WriteLine("tower sweep OK");
         Start(40010);
         var drops=Call("getDungeonTreasureDrop")["drop"].AsArray();
         Check(drops.Count>0,"empty treasure");

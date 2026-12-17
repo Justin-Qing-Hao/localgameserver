@@ -132,6 +132,11 @@ internal sealed partial class GameState
     private JsonObject StageRequest(string route, JsonObject payload)
     {
         int mid=StageParent(ReadInt(payload,"mid",0));
+        if (route=="scene.copyHandler.sweep" && TowerFloor(mid))
+        {
+            RefreshStageDay();
+            return SweepStage(mid,ReadInt(payload,"type",0)==1);
+        }
         if (Elite(mid)||Nightmare(mid))
         {
             RefreshStageDay();
@@ -148,14 +153,17 @@ internal sealed partial class GameState
         return HandleCore(route,payload);
     }
 
+    private static bool TowerFloor(int id) => id is >=100101 and <=100109 || id is >=100011 and <=100091 && id%10==1;
+
     private JsonObject SweepStage(int mid, bool confirmed)
     {
         if (activeCopy!=null) return Error(400,"请先结束当前战斗");
         var row=FeatureRow("Sweep",mid);
         var record=StageRecord(mid);
-        if (row==null || ReadInt(row,"type",-1)!=(Elite(mid)?0:4)) return Error(400,"该关卡未开放速通");
+        bool tower=TowerFloor(mid);
+        if (row==null || ReadInt(row,"type",-1)!=(tower?2:Elite(mid)?0:4)) return Error(400,"该关卡未开放速通");
         int gate=ReadInt(row,"openSweepDungeonId",-1);
-        if (record==null || !IsDungeonPassed(mid) || gate>0 && !IsDungeonPassed(gate)
+        if ((!tower && (record==null || !IsDungeonPassed(mid))) || gate>0 && !IsDungeonPassed(gate)
             || ReadInt(record,"star",0)<ReadInt(row,"star",3)) return Error(400,"请先满足通关和星级条件");
         var cost=FeatureRow("ConsumeConfig",ReadInt(row,"consumeId",0));
         int price=ReadInt(cost,"consume_count",0);
@@ -163,10 +171,17 @@ internal sealed partial class GameState
         int balance=ReadInt(info,"sweepEnergy",0);
         // Only the confirmed repeat action may spend tickets. Buy only the missing resources.
         bool extraRun = StageUsed(mid) >= 2;
+        Action spendTower=null;
+        int towerPrice=0;
+        if (tower)
+        {
+            var message=DailyHandlerContract.TowerSweep(this,mid,row,out extraRun,out towerPrice,out spendTower);
+            if (message!=null) return Error(400,message);
+        }
         int energy = Math.Clamp(balance,0,price);
         if (!confirmed && (extraRun || energy < price))
             return Error(400,"次数或速通能量不足，请确认再次速通费用");
-        int runPrice = Nightmare(mid)
+        int runPrice = tower ? towerPrice : Nightmare(mid)
             ? ReadInt(FeatureRow("DungeonTreasureShare",1400200),"purchaseTicket",0)
             : ReadInt(FeatureRow("Dungeon",mid),"consume_count",0);
         int energyRate = ReadInt(FeatureRow("Common",1),"sweepEnergyTicket",2);
@@ -223,7 +238,12 @@ internal sealed partial class GameState
             SetMoney("ticket",wallet-tickets);
             consume.Add(new JsonObject { ["type"]="coin", ["subType"]="ticket", ["count"]=tickets });
         }
-        if (!extraRun) SpendStageRun(mid);
+        if (tower)
+        {
+            spendTower();
+            record=StageRecord(100011);
+        }
+        else if (!extraRun) SpendStageRun(mid);
         Save();
         var result=new JsonObject { ["code"]=200,["give"]=give,["dungeon"]=record.DeepClone(),
             ["consume"]=consume, ["ticket"]=wallet-tickets, ["sweepEnergy"]=balance-energy };
