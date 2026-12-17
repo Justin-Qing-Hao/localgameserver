@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--fairy") && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--mall") && !args.Contains("--fairy") && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -51,6 +51,27 @@ internal static class StageChecks
                 Check((int)game.info["sweepEnergy"]>0,"daily energy");
                 if(login==0) game=new GameState(path,cfg);
             }
+        }
+        if (args.Contains("--mall"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            ProgressConsistency.RecordWin(game,100011,1,1);
+            game.SetMoney("yuanbao",1200);
+            JsonObject BuyWood(int count,bool ok=true)=>Call("scene.shopHandler.buyMall",new(){["shopId"]=100122,["count"]=count,["money"]=120},ok);
+            BuyWood(2);
+            game=new GameState(path,cfg);
+            Check((int)Enter()["everyDaySetting"]["mallBuyCount"]["100122"]["buyCount"]==2,"purchase reload");
+            BuyWood(4,false);
+            Check(game.GetMoney("yuanbao")==960 && game.GetBagItemCount(101301004)==2,"rejected order");
+            BuyWood(3);
+            BuyWood(1,false);
+            Check(game.GetMoney("yuanbao")==600 && game.GetBagItemCount(101301004)==5,"limit");
+            game.info["localMallLimits"]["day"]="20000101";
+            BuyWood(1);
+            Check(game.GetBagItemCount(101301004)==6,"reset");
+            Console.WriteLine("PASS mall");
+            return;
         }
         if (args.Contains("--fairy"))
         {

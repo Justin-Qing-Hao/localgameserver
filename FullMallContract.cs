@@ -203,10 +203,7 @@ internal static class FullMallContract
 		{
 			return "VIP等级未达到商品购买条件";
 		}
-		if (Int(row["purchaseMaxNum"]) > 0 || Int(row["dayPurchaseMaxNum"]) > 0 || Int(row["weekPurchaseMaxNum"]) > 0)
-		{
-			return "此限购商品尚未接入本地限购记录，暂不能购买";
-		}
+		// Purchase limits are checked together for all lines before charging.
 		string text2 = Str(row["sell_type"]);
 		int num5 = Int(row["sell_subType"]);
 		string text3 = text2 switch
@@ -495,8 +492,33 @@ internal static class FullMallContract
 	/// <param name="batch"></param> 批量
 	/// <returns></returns>
 
+	private static JsonObject Limits(GameState s)
+	{
+		var today = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).Date;
+		string day = today.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
+		string week = today.AddDays(-((int)today.DayOfWeek+6)%7).ToString("yyyyMMdd",CultureInfo.InvariantCulture);
+		var counters = Info(s)["localMallLimits"]?.DeepClone() as JsonObject ?? new JsonObject();
+		if (Str(counters["day"]) != day) counters["daily"] = new JsonObject();
+		if (Str(counters["week"]) != week) counters["weekly"] = new JsonObject();
+		counters["forever"] ??= new JsonObject();
+		counters["day"] = day;
+		counters["week"] = week;
+		return counters;
+	}
+
+	internal static void SyncLimits(GameState s, JsonObject reply)
+	{
+		var limits = Limits(s);
+		reply["everyDaySetting"] ??= new JsonObject();
+		reply["everyWeekSetting"] ??= new JsonObject();
+		reply["everyDaySetting"]["mallBuyCount"] = limits["daily"].DeepClone();
+		reply["everyWeekSetting"]["mallBuyCount"] = limits["weekly"].DeepClone();
+		reply["mall"] = limits["forever"].DeepClone();
+	}
+
 	private static JsonObject Execute(GameState s, JsonArray ids, JsonArray counts, JsonArray prices, bool batch)
 	{
+		var limits = Limits(s);
 		JsonArray jsonArray = new JsonArray();
 		Dictionary<string, long> dictionary = new Dictionary<string, long>();
 		for (int i = 0; i < ids.Count; i++)
@@ -511,6 +533,15 @@ internal static class FullMallContract
 			if (batch && Str(jsonObject["sell_type"]) != "fashion")
 			{
 				return Error("批量时装购买只接受时装商品");
+			}
+			foreach (var (field,period) in new[]{("dayPurchaseMaxNum","daily"),("weekPurchaseMaxNum","weekly"),("purchaseMaxNum","forever")})
+			{
+				int max = Int(jsonObject[field]);
+				if (max <= 0) continue;
+				string sku = id.ToString(CultureInfo.InvariantCulture);
+				int bought = Int(limits[period][sku]?["buyCount"],0);
+				if (Int(counts[i]) > max-bought) return Error($"超过限购数量，还可购买{Math.Max(0,max-bought)}件");
+				limits[period][sku] = new JsonObject { ["buyCount"]=bought+Int(counts[i]) };
 			}
 			jsonArray.Add(jsonObject.DeepClone());
 			string key = Str(jsonObject["consume_subType"]);
@@ -565,6 +596,8 @@ internal static class FullMallContract
 					["give"] = Give(s, jsonObject2, num)
 				});
 			}
+			Info(s)["localMallLimits"] = limits;
+			foreach (JsonObject line in jsonArray2) SyncLimits(s,line);
 			flag = true;
 			Call(s, "Save", Array.Empty<object>());
 			if (batch)
