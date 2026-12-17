@@ -13,6 +13,7 @@ section{max-height:60vh;overflow:auto}table{border-collapse:collapse;width:100%;
 <header><a href="/">← 新增商品</a><h1>已有商品</h1></header>
 <main><nav><select id="mode"><option value="on">原配置 · 可下架</option><option value="off">已手动下架 · 可恢复</option></select>
 <input id="search" placeholder="搜索名称、商品编号或物品编号"><select id="origin"><option value="">全部来源</option><option value="local">本地新增</option><option value="base">原版商品</option></select>
+<select id="kind" aria-label="商品分类"><option value="">全部分类</option></select>
 <label><input id="chosen" type="checkbox">只看所选</label></nav>
 <section><table><thead><tr><th><input id="all" type="checkbox" title="选择筛选结果"></th><th>商品 / 编号</th><th>物品编号</th><th>数量</th><th>价格</th><th>来源</th><th>配置期限</th></tr></thead><tbody id="rows"></tbody></table></section>
 <footer><span id="summary"></span><button id="clear">清空选择</button><button id="save" disabled>下架所选</button></footer>
@@ -22,7 +23,8 @@ const $=id=>document.getElementById(id),selected=new Set()
 let data=[],visible=[]
 function render(){
  const off=$('mode').value==='off',q=$('search').value.trim().toLowerCase(),origin=$('origin').value
- visible=data.filter(x=>x.off===off&&(!origin||x.local===(origin==='local'))&&(!$('chosen').checked||selected.has(x.id))&&[x.name,x.id,x.sell_subType].join(' ').toLowerCase().includes(q))
+ const kind=$('kind').value
+ visible=data.filter(x=>x.off===off&&(!kind||x.kind===kind)&&(!origin||x.local===(origin==='local'))&&(!$('chosen').checked||selected.has(x.id))&&[x.name,x.id,x.sell_subType,x.kind].join(' ').toLowerCase().includes(q))
  $('rows').replaceChildren()
  for(const x of visible){
   const row=$('rows').insertRow(),box=document.createElement('input')
@@ -30,7 +32,7 @@ function render(){
   box.onchange=()=>{box.checked?selected.add(x.id):selected.delete(x.id);if($('chosen').checked)render();else summary()}
   row.insertCell().append(box)
   const title=row.insertCell(),id=document.createElement('small')
-  title.textContent=x.name;id.textContent='#'+x.id;title.append(id)
+  title.textContent=x.name;id.textContent='#'+x.id+' · '+x.kind;title.append(id)
   const currency=({ticket:'点券',yuanbao:'元宝'})[x.consume_subType]||x.consume_subType
   for(const value of [x.sell_subType,x.sell_count,x.consume_count+' '+currency,x.local?'本地新增':'原版',x.underTime=='-1'&&x.shelfTime=='-1'?'常驻':(x.shelfTime=='-1'?'不限':x.shelfTime)+' 至 '+(x.underTime=='-1'?'不限':x.underTime)])row.insertCell().textContent=value
  }
@@ -44,14 +46,25 @@ function summary(){
  $('save').disabled=!selected.size
 }
 async function load(){
- const res=await fetch('/shelf')
- if(!res.ok)throw Error(await res.text())
- data=await res.json();for(const r of data)r.id=String(r.id)
+ const [res,items]=await Promise.all([fetch('/shelf'),fetch('/items')])
+ for(const response of [res,items])if(!response.ok)throw Error(await response.text())
+ const kinds=new Map((await items.json()).map(p=>[String(p.id),p.kind]))
+ const labels={fashion:'时装',equipment:'装备',pet:'宠物',petElf:'宠物精灵',feather:'羽毛',wing:'翅膀',rune:'灵符',formationFlag:'阵旗',magicWeapon:'法宝',fairy:'幻兽',title:'称号',coin:'货币'}
+ data=await res.json()
+ for(const r of data){
+  r.id=String(r.id)
+  const kind=r.sell_type==='item'?kinds.get(String(r.sell_subType)):labels[r.sell_type]
+  r.kind=kind&&kind!=='-1'?kind:(r.sell_type==='item'?'其他道具':'其他商品')
+ }
+ const menu=$('kind'),previous=menu.value
+ menu.length=1
+ for(const kind of [...new Set(data.map(x=>x.kind))].sort((a,b)=>a.localeCompare(b,'zh')))menu.add(new Option(kind,kind))
+ if(data.some(x=>x.kind===previous))menu.value=previous
  selected.clear();$('chosen').checked=false;render()
 }
 $('clear').onclick=()=>{selected.clear();$('chosen').checked=false;render()}
 $('mode').onchange=$('clear').onclick
-for(const id of ['origin','search','chosen'])$(id).oninput=render
+for(const id of ['origin','search','chosen','kind'])$(id).oninput=render
 $('all').onchange=()=>{for(const r of visible)$('all').checked?selected.add(r.id):selected.delete(r.id);render()}
 $('save').onclick=async()=>{
  const off=$('mode').value==='on',ids=[...selected]
