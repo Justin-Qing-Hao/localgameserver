@@ -44,10 +44,14 @@ internal static class StageChecks
             int ScoreSpirit() => (int)Call("scene.characterHandler.getPower")["power"];
             int initial=ScoreSpirit();
             const string prefix="scene.characterHandler.";
+            int verifiedStages=0;
+            var spirits=game.FeatureTable("WeaponSpirit");
+            Check(spirits.ContainsKey("280002007"),"missing red lotus Lv7");
             foreach(int first in new[]{280002001,280001001,280003001})
             {
                 string entity="";
-                for(int step=0;step<6;step++)
+                int maxLevel=spirits.Count(x=>x.Value["series"].ToString()==spirits[first.ToString()]["series"].ToString());
+                for(int step=0;step<maxLevel;step++)
                 {
                     int id=first+step;
                     var cfgRow=game.FeatureTable("WeaponSpirit")[id.ToString()];
@@ -63,15 +67,18 @@ internal static class StageChecks
                         Call(prefix+"putOnEquip",new(){["type"]="weaponSpirit",["entityId"]=entity,["equipEntityId"]=entity,["index"]=0});
                     }
                     Check(ScoreSpirit()>initial,"spirit power");
+                    verifiedStages++;
+                    if(id==280002007)
+                        Check(mat==101056010 && (int)response["weaponSpirit"]["skillId"]==9200026 && (int)response["weaponSpirit"]["atk"]==732,"red lotus Lv7");
                 }
-                Call(prefix+"advanceWeaponSpirit",new(){["id"]=first+5},false);
+                Call(prefix+"advanceWeaponSpirit",new(){["id"]=first+maxLevel-1},false);
                 Call(prefix+"setShowWeaponSpirit",new(){["index"]=0,["show"]=1});
                 var loaded=Enter()["p1"];
-                Check((int)loaded["showWeaponSpirit"]==1 && (int)loaded["equipments"]["weaponSpirit"]["id"]==first+5,"reload");
+                Check((int)loaded["showWeaponSpirit"]==1 && (int)loaded["equipments"]["weaponSpirit"]["id"]==first+maxLevel-1,"reload");
                 Call(prefix+"takeOffEquip",new(){["type"]="weaponSpirit",["part"]="weaponSpirit",["entityId"]=entity,["index"]=0});
                 Check(ScoreSpirit()==initial,"unequip power");
             }
-            Console.WriteLine("PASS 18 stages");
+            Console.WriteLine($"PASS {verifiedStages} stages");
             return;
         }
 
