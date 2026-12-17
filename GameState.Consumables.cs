@@ -31,6 +31,25 @@ internal sealed partial class GameState
     {
         if(GetBagItemCount(id)<count) return Error(400,"物品不足");
         string kind=prop["attributeT1"].ToString(), mode=prop["attributeT2"].ToString();
+        if (mode=="file" && kind=="coin" && ReadString(prop,"attributeV1","")=="exp" &&
+            ReadString(prop,"attributeV2","")=="EXP" && ReadString(prop,"attributeV3","")=="item_"+id)
+        {
+            int level=ReadInt(player,"level",1);
+            if (level>=MaxRoleLevel) return Error(400,"角色已满级");
+            int amount=ReadInt(FeatureRow("EXP",level),"item_"+id,0);
+            if (amount<=0 || count!=1) return Error(400,"当前等级无法使用该经验药水");
+            ConsumeBagItem(id,1);
+            AddRoleExperience(player,amount);
+            if (index==0)
+            {
+                SaveActiveRoleLoadout(player);
+                UpdateActiveRecordSummary(player);
+            }
+            Save();
+            return new JsonObject { ["code"]=200,["id"]=id,["index"]=index,["count"]=1,
+                ["give"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="exp",["count"]=amount}),
+                ["consume"]=new JsonArray(new JsonObject{["type"]="item",["subType"]=id,["count"]=1}) };
+        }
         var ids=prop["attributeV1"].ToString().Split(';');
         var values=prop["attributeV2"].ToString().Split(';');
         var rewards=new Dictionary<(string type,string key),int>();
