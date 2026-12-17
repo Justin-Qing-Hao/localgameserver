@@ -1407,10 +1407,13 @@ class BackpackTips extends BasicTips
             setTextField(_loc34_,_loc55_,_loc12_,_loc8_,15);
             _loc12_ += 25;
          }
-         _loc12_ += 35;
-         _loc27_.updateStartTime();
-         _loc29_ = AttributeValue.getFashionTime(_loc27_.startTime,_loc27_.expiredTime);
-         setTextField(_loc29_.name + _loc29_.num,_loc55_,_loc12_,_loc29_.color,15);
+         if(prop.titleVo.usefulLife > 0)
+         {
+            _loc12_ += 35;
+            _loc27_.updateStartTime();
+            _loc29_ = AttributeValue.getFashionTime(_loc27_.startTime,_loc27_.expiredTime);
+            setTextField(_loc29_.name + _loc29_.num,_loc55_,_loc12_,_loc29_.color,15);
+         }
          _loc50_ = setTextField(prop.titleVo.describe,_loc55_,_loc12_ += 35);
          _loc12_ = _loc50_.y + _loc50_.height + 20;
          background.height = _loc12_;
