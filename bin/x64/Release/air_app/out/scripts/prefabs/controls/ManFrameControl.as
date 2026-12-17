@@ -196,7 +196,7 @@ package prefabs.controls
          {
             _loc3_ = keySet2.getKeyCodeByAction("jumpNormal");
          }
-         var _loc18_:Boolean = _input.GetKeyDown(_loc4_) || (_input.GetKeyDown(_loc3_) || _input.GetKeyDown(87));
+         var _loc18_:Boolean = _input.GetKeyDown(_loc4_) || _input.GetKeyDown(_loc3_);
          var _loc25_:Boolean = _input.GetKey(_loc43_) || _input.GetKey(_loc40_);
          if(_loc50_.buff_reverse_keys.length > 0)
          {
