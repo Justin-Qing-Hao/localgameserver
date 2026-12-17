@@ -6,6 +6,33 @@ internal sealed partial class GameState
 {
     private (int Slot, string Entity, JsonObject Values)? pendingPetRoll;
 
+    private void ApplyPetLevelGrowth(JsonObject pet)
+    {
+        int levels = Math.Clamp(ReadInt(pet,"level",1),1,MaxRoleLevel) - 1;
+        var common = FeatureRow("Common",1);
+        var previous = pet["localLevelBonus"] as JsonObject;
+        var growth = new JsonObject();
+        void Apply(string attribute, string qualification)
+        {
+            double factor = ReadDouble(common, qualification+"Index", 0);
+            int points = Math.Max(0,ReadInt(pet,qualification,0));
+            int amount = (int)Math.Floor(levels * points * factor + 1e-8);
+            growth[attribute] = amount;
+            // Only change the level component. Evolution and passives own their own deltas.
+            int delta = amount - ReadInt(previous,attribute,0);
+            if (delta == 0) return;
+            int old = ReadInt(pet,attribute,0);
+            pet[attribute] = old + delta;
+            if (attribute == "hpMax")
+                pet["hp"] = Math.Clamp(ReadInt(pet,"hp",old)+delta,0,old+delta);
+        }
+        Apply("hpMax","hpQualification");
+        Apply("reHP","reHpQualification");
+        Apply("atk","atkQualification");
+        Apply("phyDef","defQualification");
+        pet["localLevelBonus"] = growth;
+    }
+
     internal void ShareStageExperience(JsonArray give)
     {
         if (info["p1"] is not JsonObject owner || owner["equipments"]?["pet"] is not JsonObject pet)
@@ -37,8 +64,10 @@ internal sealed partial class GameState
         pet["level"] = level;
         pet["petEXP"] = (int)remaining;
         pet["exp"] = (int)remaining;
+        RecalculatePetFightPower(pet);
         SaveActiveRoleLoadout(owner);
-        give.Add(new JsonObject { ["type"]="petAttr", ["subType"]="petEXP", ["index"]=0, ["count"]=credited });
+        give.Add(new JsonObject { ["type"]="petAttr", ["subType"]="petEXP", ["index"]=0,
+            ["count"]=credited, ["pet"]=pet.DeepClone() });
     }
 
     private JsonObject SelectedPet(JsonObject request) =>

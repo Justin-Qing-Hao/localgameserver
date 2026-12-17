@@ -48,6 +48,14 @@ internal static class StageChecks
             foreach(var key in GameState.PowerAttributeNames)
                 Console.WriteLine($"{key} {Math.Round(game.GetEffectiveRoleAttribute(player,key),MidpointRounding.AwayFromZero)} auditEntry base {auditEntry["p1"][key]}");
             Console.WriteLine($"power {score} pet {gear["pet"]?["fightPower"]}");
+            if (gear["pet"] is JsonObject activePet)
+            {
+                var snapshot=activePet.DeepClone();
+                var again=Enter()["p1"]["equipments"]["pet"];
+                foreach(var key in new[]{"hpMax","atk","phyDef","reHP","fightPower","localLevelBonus"})
+                    Check(JsonNode.DeepEquals(snapshot[key],again[key]),"pet reload "+key);
+                gear=game.info["p1"]["equipments"].AsObject();
+            }
             gear["pet"]=new JsonObject { ["fightPower"]=999999, ["atk"]=9999 };
             Check(ScoreRole()==score,"active pet affects role");
             gear.Remove("pet");
@@ -466,6 +474,8 @@ internal static class StageChecks
                 Pet()["petEXP"]=0;
                 Feed(food);
                 Check((int)Pet()["level"]>1 && game.GetBagItemCount(food)==0,"feed "+food);
+                Check((int)Pet()["fightPower"]>(int)rabbit["fightPower"] &&
+                    (int)Pet()["hpMax"]>(int)rabbit["hpMax"],"feed growth");
             }
             game=new GameState(path,cfg);
             Enter();
@@ -506,6 +516,21 @@ internal static class StageChecks
             Call(use,new(){["id"]=101707003,["entityId"]=petKey},false);
             Check(game.GetBagItemCount(101707003)==2,"max level debit");
             Console.WriteLine("Pet care OK");
+            var testPet=Pet().DeepClone().AsObject();
+            testPet["level"]=1;
+            testPet["petEXP"]=0;
+            foreach(var field in new[]{"hpQualification","atkQualification","defQualification","reHpQualification"})
+                testPet[field]=960;
+            var owner=game.info["p1"].AsObject();
+            owner["equipments"]["pet"]=testPet;
+            var stageGive=new JsonArray(new JsonObject{["type"]="coin",["subType"]="exp",["count"]=110});
+            game.ShareStageExperience(stageGive);
+            var updated=stageGive[1]["pet"];
+            Check((int)updated["level"]==2 && (int)updated["hpMax"]==(int)rabbit["hpMax"]+540 &&
+                (int)updated["atk"]==(int)rabbit["atk"]+18 && (int)updated["phyDef"]==(int)rabbit["phyDef"]+3 &&
+                (int)updated["reHP"]==(int)rabbit["reHP"]+1 &&
+                (int)updated["fightPower"]==(int)rabbit["fightPower"]+1056,"stage growth");
+            owner["equipments"].AsObject().Remove("pet");
             var beast=Pet();
             beast["id"]=171031201;
             beast["level"]=60;

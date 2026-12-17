@@ -377,8 +377,6 @@ internal sealed partial class GameState
 
 	private void NormalizePetMountFields(JsonObject pet, bool active)
 	{
-		if (pet["skill"]?["passivity"] is JsonObject passive && (passive.Count>0 || pet["localPerkBonus"]!=null))
-			RecalculatePetFightPower(pet);
 		foreach (string field in new[] { "physical", "bone", "capacity" })
 		{
 			string keyName = field + "Progress";
@@ -390,6 +388,7 @@ internal sealed partial class GameState
 				pet[field] = 1 + ReadInt(progress, "level", 0);
 		}
 		int key = ReadInt(pet, "id", 0);
+		RecalculatePetFightPower(pet);
 		if (!petRelations.TryGetValue(key, out PetRelation value))
 		{
 			return;
@@ -543,6 +542,7 @@ internal sealed partial class GameState
 
 	private void RecalculatePetFightPower(JsonObject pet)
 	{
+		ApplyPetLevelGrowth(pet);
 		var previous = pet["localPerkBonus"] as JsonObject;
 		var bonus = new JsonObject();
 		if (pet["skill"]?["passivity"] is JsonObject learned)
@@ -685,7 +685,7 @@ internal sealed partial class GameState
 				["horse"] = new JsonObject()
 			}
 		};
-		pet["fightPower"] = PetAttributePower(pet);
+		RecalculatePetFightPower(pet);
 		return pet;
 	}
 

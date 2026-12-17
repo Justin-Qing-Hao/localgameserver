@@ -95,7 +95,14 @@ package controllers.item
                   var _loc7_:* = _loc5_.subType;
                   if("petEXP" === _loc7_)
                   {
-                     UserModelManager.getIns().addFightPetExp(_loc5_.count,_loc5_.index + 1);
+                     if(_loc5_.pet)
+                     {
+                        PetHorseManager.getIns().updateItem(_loc5_);
+                     }
+                     else
+                     {
+                        UserModelManager.getIns().addFightPetExp(_loc5_.count,_loc5_.index + 1);
+                     }
                   }
                }
                else if(_loc5_.type == "buff")
