@@ -142,7 +142,8 @@ internal sealed partial class GameState
     {
         var pet=SelectedPet(request);
         int item=remove?101704002:101704001;
-        if(pet==null || GetBagItemCount(item)<1)return Error(400,"宠物不存在或灵花不足");
+        if(pet==null)return Error(400,"未找到选中的宠物，请重新选择");
+        if(GetBagItemCount(item)<1)return Error(400,remove?"去灵花不足":"明灵花不足");
         var skills=pet["skill"]["passivity"].AsObject();
         var result=new JsonObject{["code"]=200,["consume"]=PetCost(item)};
         if(remove)

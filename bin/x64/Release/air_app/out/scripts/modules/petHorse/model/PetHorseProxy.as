@@ -166,14 +166,12 @@ package modules.petHorse.model
                str += "\n" + Unify.tip(1069,num);
                str = TipsManager.align(str);
             }
-            CreateComponent.createWarnBar(str).backFunction = (function():*
-            {
-               var back:Function;
-               return back = function():void
-               {
-                  sendMessage("scene.petHandler.removePassivitySkill",useItemBack,data);
-               };
-            })();
+            pendingForget = {
+               "petEntityId":String(param1.entityId),
+               "skillId":String(param1.skillId),
+               "skLev":int(param1.skLev)
+            };
+            CreateComponent.createWarnBar(str).backFunction = confirmForget;
          }
          else
          {
@@ -185,6 +183,16 @@ package modules.petHorse.model
          }
       }
       
+      private var pendingForget:Object;
+
+      private function confirmForget() : void
+      {
+         if(!pendingForget) return;
+         var chosen:Object = pendingForget;
+         pendingForget = null;
+         sendMessage("scene.petHandler.removePassivitySkill",useItemBack,chosen);
+      }
+
       public function skillPassUpgrade(param1:Object) : void
       {
          var _loc2_:int = int(param1.totalNum);

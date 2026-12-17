@@ -47,7 +47,7 @@ internal static class StageChecks
             int before=game.GetBagItemCount(101704002);
             Check(keys.Length>1 && before>0,"need active pet with multiple passives and a flower");
             const string route="scene.petHandler.removePassivitySkill";
-            var req=new JsonObject{["entityId"]=entity,["skillId"]=JsonNode.Parse(keys[0]+".0"),["skLev"]=1};
+            var req=new JsonObject{["petEntityId"]=entity,["skillId"]=keys[0],["skLev"]=1};
             var reply=Call(route,req);
             Check(reply["pet"]["skill"]["passivity"][keys[0]]==null,"selected skill");
             Call(route,req,false);
