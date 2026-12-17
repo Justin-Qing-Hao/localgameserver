@@ -319,8 +319,28 @@ internal static class StageChecks
         if(Status(1)==2) Commit(1);
         for(int i=1;i<=9;i++)
         {
-            Start(i==9?1006:i);
+            if(i==5)
+            {
+                Check(game.StageParent(1002)==1002 && game.StageParent(1009)==1009 &&
+                      game.StageParent(1010)==1010 && game.StageParent(1011)==1011,"hidden room is not a clear");
+                Check(game.StageParent(1008)==14 && game.StageParent(1015)==17 &&
+                      game.StageParent(1057)==1057 && game.StageParent(1058)==48,"branch bosses");
+                Start(1002);
+                Finish(1);
+                Check(!(bool)Call("canEnterCopy",new(){["mid"]=6})["canEnter"],"hidden room skipped stage 5");
+            }
+            Start(i switch {5=>1003,9=>1006,_=>i});
             var end=Finish();
+            Check((bool)Call("canEnterCopy",new(){["mid"]=i+1})["canEnter"],"next stage locked after "+i);
+            if(i==5)
+            {
+                var saved=game.info["dungeon"].AsArray().Single(x=>(int)x["id"]==5);
+                saved["id"]=1003;
+                game.Save();
+                game=new GameState(path,cfg);
+                Enter();
+                Check((bool)Call("canEnterCopy",new(){["mid"]=6})["canEnter"],"legacy hidden clear");
+            }
             if(i<=3)
             {
                 var gear=end["items"].AsArray().Single(x=>x["type"].ToString()=="equipment" && int.Parse(x["subType"].ToString())==110101000+i);

@@ -14,6 +14,18 @@ internal sealed partial class GameState
         if (mid is not (>= 1002 and < 2000 or >= 30011 and < 40000)) return mid;
         var row = FeatureRow("Dungeon",mid);
         if (row == null) return mid;
+        if (mid < 2000)
+        {
+            // A hidden route can pass through several rooms before rejoining the main path.
+            // Only the terminal room points to the same next stage as the main entrance.
+            int next = ReadInt(row,"nextId",-1);
+            var visited = new System.Collections.Generic.HashSet<int> { mid };
+            int source = ReadInt(row,"fromId",-1);
+            while (source is >= 1002 and < 2000 && visited.Add(source))
+                source = ReadInt(FeatureRow("Dungeon",source),"fromId",-1);
+            if (source is < 1 or > 80 || (next <= 0 && source != 80)) return mid;
+            return ReadInt(FeatureRow("Dungeon",source),"nextId",-2) == next ? source : mid;
+        }
         int parent = ReadInt(row,"comefromId",-1);
         if (parent is not (>=1 and <=80) && !Elite(parent)) return mid;
         var main = FeatureRow("Dungeon",parent);
