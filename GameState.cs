@@ -44,8 +44,6 @@ internal sealed partial class GameState
 
 	private const int TitleBagMax = 100;
 
-	private const int TitleSeedVersion = 1;
-
 	private static readonly string[] BagCapacityKeys = new string[12]
 	{
 		"equipBagMax", "fashionBagMax", "itemBagMax", "consumablesBagMax", "featherBagMax", "itemWarehouseMax", "consumablesWarehouseMax", "superWareHouseItemBagMax", "superWareHouseConsumablesBagMax", "runeBagMax",

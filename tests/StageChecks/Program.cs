@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -36,6 +36,63 @@ internal static class StageChecks
             int item=int.Parse(reward["give"][0]["subType"].ToString());
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
+        }
+        if (args.Contains("--titles"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            Check(game.info["bag"]["title"].AsObject().Count==0,"preloaded titles");
+            const string activate="scene.titleHandler.activeTitle";
+            var rules=JsonNode.Parse(ConfigFiles.ReadAllText(Path.Combine(cfg,"TitleOpen.json"))).AsObject();
+            int activated=0, blocked=0;
+            Call(activate,new(){["titleId"]=140002002},false);
+            foreach(var rule in rules.Select(p=>p.Value).OrderBy(r=>(int)r["id"]))
+            {
+                int id=(int)rule["id"], sub=(int)rule["openSubType"], amount=(int)rule["openCount"];
+                var req=new JsonObject{["titleId"]=id};
+                if(id>=140010006 && id<=140010011)
+                {
+                    Call(activate,req,false);
+                    blocked++;
+                    continue;
+                }
+                if(id==140027001)
+                {
+                    Call(activate,req,false);
+                    game.info["p2"]=new JsonObject{["charId"]=2002,["equipments"]=new JsonObject()};
+                }
+                bool material=rule["openType"].ToString()=="itemId";
+                if(material)
+                {
+                    Call(activate,req,false);
+                    game.AddGiveToBag(new(){["type"]="item",["subType"]=sub,["count"]=amount});
+                }
+                else if(rule["openType"].ToString()=="vip")
+                {
+                    game.info["vip"]["level"]=sub-1;
+                    Call(activate,req,false);
+                    game.info["vip"]["level"]=sub;
+                }
+                else
+                {
+                    Call(activate,req,false);
+                    game.info["dungeon"].AsArray().Add(new JsonObject{["id"]=sub,["passNum"]=1});
+                }
+                var reply=Call(activate,req);
+                var item=reply["give"][0]["data"];
+                Check((int)item["id"]==id,"title "+id);
+                if(material) Check(game.GetBagItemCount(sub)==0 && (int)reply["consume"][0]["count"]==amount,"cost "+id);
+                Call(activate,req,false);
+                if(id==140002001)
+                    Call("scene.characterHandler.putOnEquip",new(){["type"]="title",["part"]="title",["entityId"]=item["entityId"].ToString(),["index"]=0});
+                activated++;
+            }
+            Call("scene.characterHandler.setShowTitle",new(){["index"]=0,["show"]=0});
+            var role=Enter()["p1"];
+            Check((int)role["equipments"]["title"]["id"]==140002004,"equipped upgrade");
+            Check(game.info["bag"]["title"].AsObject().Count==34 && activated==180 && blocked==6,"series count");
+            Console.WriteLine($"PASS {activated} activated, {blocked} blocked, equipped upgrade and reload");
+            return;
         }
         if (args.Contains("--spirit"))
         {

@@ -351,7 +351,7 @@ internal sealed partial class GameState
 		pendingMagicWeaponEntityId = string.Empty;
 		ExtraRecords.BeforeEnter(this, payload);
 		AccountWallet.Restore(this, wallet);
-		ClientTitleCompatibility.CleanInfo(info);
+		CleanTitles();
 		int value = ReadInt(payload, "index", 0);
 		value = (activeRecordIndex = Math.Clamp(value, 0, 15));
 		JsonObject jsonObject = info["p1"]?.AsObject() ?? new JsonObject();

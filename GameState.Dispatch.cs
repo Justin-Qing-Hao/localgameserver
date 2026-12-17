@@ -126,6 +126,9 @@ internal sealed partial class GameState
 			return PutOnEquip(P_1);
 		case "scene.characterHandler.takeOffEquip":
 			return TakeOffEquip(P_1);
+		case "scene.characterHandler.setShowTitle":
+			return SetShowTitle(P_1);
+		case "scene.titleHandler.activeTitle":
 		case "scene.equipHandler.activateTitle":
 			return ActivateTitle(P_1);
 		case "scene.equipHandler.equipTitle1":
@@ -1001,7 +1004,7 @@ internal sealed partial class GameState
 		AddStarterPets(info, jsonObject8);
 		NormalizePetMountState();
 		NormalizeFairyState();
-		EnsureTitleState();
+		CleanTitles();
 	}
 
 	internal void SaveBeforeLocalBagCapacity()
