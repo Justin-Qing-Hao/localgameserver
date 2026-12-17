@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Text.Json.Nodes;
 
@@ -66,6 +66,46 @@ internal static class WingClientFix
 			}
 		}
 		return null;
+	}
+
+	internal static void SetFeatherPower(GameState game, JsonObject response)
+	{
+		var weights = game.powerAttributeCatalog;
+		int role = 0;
+		if (int.TryParse(game.info["p1"]?["charId"]?.ToString(), out var character))
+			role = System.Math.Clamp((int)GameState.GetBaseRoleId(character)-2001,0,GameState.RoleSkills.Length-1);
+
+		void Fill(JsonNode node)
+		{
+			if (node is JsonArray array)
+			{
+				foreach (var child in array) Fill(child);
+				return;
+			}
+			if (node is not JsonObject item) return;
+			if ((item["type"]?.ToString()=="feather" || item["part"]?.ToString()=="feather") && item["id"]!=null)
+			{
+				double score=0;
+				foreach (var key in GameState.PowerAttributeNames)
+				{
+					if (!int.TryParse(item[key]?.ToString(),out int amount) || amount<=0) continue;
+					GameState.RolePowerWeightFallback.TryGetValue(key,out double fallback);
+					score+=amount*System.Math.Max(0,weights.GetWeight(1,key,fallback));
+				}
+				item["power"]=GameState.ClampPowerToInt(score*weights.GetRoleFactor(1,role,1.0));
+				return;
+			}
+			foreach (var pair in item)
+				if (pair.Value is JsonObject or JsonArray) Fill(pair.Value);
+		}
+
+		var entry=response["info"];
+		Fill(entry?["bag"]?["feather"]);
+		Fill(entry?["bag"]?["wing"]);
+		Fill(entry?["p1"]?["equipments"]?["wing"]);
+		Fill(entry?["p2"]?["equipments"]?["wing"]);
+		foreach (string key in new[]{"wing","wing1","feather","give","equip","oldEquip","newFeather","oldFeather"})
+			Fill(response[key]);
 	}
 
 	internal static JsonObject Prepare(JsonObject response)

@@ -97,7 +97,10 @@ internal sealed partial class GameState
 				jsonObject3 = Error(500, "请求失败，未完成本次操作。详情已记录到本地诊断日志。");
 			}
 		}
-		return WingClientFix.Prepare(jsonObject3);
+		var response = WingClientFix.Prepare(jsonObject3);
+		if (response != null && response["code"]?.ToString()=="200")
+			WingClientFix.SetFeatherPower(this, response);
+		return response;
 	}
 
 	private static bool IsOnlineRoute(string route)

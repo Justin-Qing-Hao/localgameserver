@@ -59,11 +59,15 @@ internal static class StageChecks
             Call(attach,new(){["entityId"]="invalid",["i"]=0,["featherEntityId"]=featherKey},false);
             var result=Call(attach,request);
             int mounted=PowerWing();
+            int displayed=(int)result["wing"]["inlay"]["0"]["power"];
+            Check(displayed>0 && Math.Abs(displayed-(mounted-basePower))<=1,"feather tooltip");
             Check(result["wing"]["inlay"]["0"]["entityId"].ToString()==featherKey && mounted>basePower,"feather equip");
             Call(attach,request,false);
-            Enter();
+            var wingEntry=Enter();
+            Check((int)wingEntry["p1"]["equipments"]["wing"]["inlay"]["0"]["power"]==displayed,"reload display");
             Check(PowerWing()==mounted,"reload wing");
             var removed=Call("scene.wingHandler.uninlay",new(){["entityId"]=wingEntity,["i"]=0});
+            Check((int)removed["feather"]["power"]==displayed,"bag display");
             Check(removed["feather"]["entityId"].ToString()==featherKey && PowerWing()==basePower,"feather removal");
             Console.WriteLine($"wing {startPower} -> {basePower} -> {mounted} -> {PowerWing()}");
             return;
