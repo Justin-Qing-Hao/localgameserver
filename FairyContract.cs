@@ -68,6 +68,29 @@ internal static class FairyContract
 			return GameState.Error(404, $"Fairy feed definition {num} is missing");
 		}
 		JsonArray jsonArray = new JsonArray();
+		int index=GameState.ReadInt(jsonObject,"index",0);
+		int cap=Math.Min(200,GameState.ReadInt(s.info[index==1?"p2":"p1"] as JsonObject,"level",1));
+		int current=GameState.ReadInt(jsonObject,"level",1);
+		if(current>=cap) return GameState.Error(400,"幻兽已达到当前等级上限");
+		var daily=s.info["everyDaySetting"] as JsonObject ?? new JsonObject();
+		string counter="feedDayNum_"+index;
+		string day=DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).ToString("yyyyMMdd");
+		if(s.info["fairyFeedDay"]?.ToString()!=day)
+		{
+			daily["feedDayNum_0"]=0;
+			daily["feedDayNum_1"]=0;
+			s.info["fairyFeedDay"]=day;
+		}
+		s.info["everyDaySetting"]=daily;
+		int used=GameState.ReadInt(daily,counter,0);
+		if(feed.ConsumeType=="coin")
+		{
+			if(num!=current) return GameState.Error(400,"幻兽等级已变化");
+			int vip=GameState.ReadInt(s.info["vip"] as JsonObject,"level",0);
+			int bonus=GameState.ReadInt(s.FeatureTable("VIP")[vip.ToString()] as JsonObject,"freeFairyFeedNum",0);
+			int limit=GameState.ReadInt(s.FeatureTable("FairyFeed")[num.ToString()] as JsonObject,"feedDayNum",10);
+			if(used>=limit+bonus) return GameState.Error(400,"今日灵魂喂养次数已用完");
+		}
 		int num2 = Math.Max(0, feed.ConsumeCount);
 		if (string.Equals(feed.ConsumeType, "coin", StringComparison.OrdinalIgnoreCase))
 		{
@@ -102,9 +125,11 @@ internal static class FairyContract
 			});
 		}
 		int i = Math.Max(1, GameState.ReadInt(jsonObject, "level", 1));
-		int num3 = Math.Max(1, GameState.ReadInt(s.info["p1"]?.AsObject(), "level", 1));
+		int num3 = cap;
 		int num4 = Math.Max(0, GameState.ReadInt(jsonObject, "exp", 0));
-		int num5 = Math.Max(0, feed.ExpAdd);
+		bool crit=Random.Shared.NextDouble()<feed.CritRate;
+		int num5=feed.ExpAdd*(crit?2:1);
+		if(feed.ConsumeType=="coin") daily[counter]=used+1;
 		for (num4 += num5; i < num3 && num4 >= s.fairyCatalog.GetExpMax(i); i++)
 		{
 			num4 -= s.fairyCatalog.GetExpMax(i);
@@ -118,6 +143,8 @@ internal static class FairyContract
 			["code"] = 200,
 			["fairy"] = jsonObject.DeepClone(),
 			["addExp"] = num5,
+			["critRate"] = crit,
+			["everyDaySetting"] = daily.DeepClone(),
 			["feedId"] = num,
 			["consume"] = jsonArray,
 			["give"] = new JsonArray()
@@ -180,82 +207,44 @@ internal static class FairyContract
 		{
 			return GameState.Error(404, "Fairy was not found");
 		}
-		string text = GameState.ReadString(payload, "attr", string.Empty);
-		bool flag;
-		switch (text)
+		if (!s.fairyCatalog.TryGetTrain(GameState.ReadInt(jsonObject,"step",1),out var limits))
+			return GameState.Error(400,"未找到培养配置");
+		var helper = s.fairyCatalog.TrainHelper;
+		var train = jsonObject["train"] as JsonObject ?? CreateFairyTrain();
+		var changes = new JsonObject();
+		string[] attrs = { "atk","critical","hit","lucky" };
+		string attr = GameState.ReadString(payload,"attr","");
+		bool random = operation == -1;
+		if (!random && (!attrs.Contains(attr) || operation is not (0 or 1))) return GameState.Error(400,"培养参数错误");
+		int material = random ? helper.SubTypeRandom : helper.SubTypeFix(operation);
+		int cost = random ? helper.CountRandom : helper.CountFix(operation);
+		if (cost<=0 || s.GetBagItemCount(material)<cost) return GameState.Error(400,"培养材料不足");
+		int Value(string name) => GameState.ReadInt(train,name,0)+GameState.ReadInt(changes,name,0);
+		int remaining = limits.TrainMax - FairyTrainTotal(train);
+		if (random)
 		{
-		case "atk":
-		case "critical":
-		case "hit":
-		case "lucky":
-			flag = true;
-			break;
-		default:
-			flag = false;
-			break;
-		}
-		if (!flag)
-		{
-			return GameState.Error(400, "Invalid fairy training attribute");
-		}
-		if (!s.fairyCatalog.TryGetTrain(GameState.ReadInt(jsonObject, "step", 1), out FairyTrainDefinition train))
-		{
-			return GameState.Error(404, "Fairy training definition is missing");
-		}
-		FairyTrainHelperDefinition trainHelper = s.fairyCatalog.TrainHelper;
-		JsonObject jsonObject2 = (JsonObject)(jsonObject["train"] = jsonObject["train"]?.AsObject() ?? CreateFairyTrain());
-		int num = GameState.ReadInt(jsonObject2, text, 0);
-		int num2 = FairyTrainTotal(jsonObject2);
-		int val = Math.Max(1, trainHelper.AttributeFix);
-		if (operation == -1 || operation == -2)
-		{
-			val = Math.Max(1, trainHelper.AttributeRandom * trainHelper.Coefficient(text));
-		}
-		if (operation == 1)
-		{
-			if (num <= 0)
+			for (int i=0;i<Math.Min(remaining,helper.AttributeRandom);i++)
 			{
-				return GameState.Error(400, "Fairy training attribute is already zero");
+				var available = attrs.Where(name=>Value(name)<limits.Cap(name)).ToArray();
+				if (available.Length==0) break;
+				string key = available[Random.Shared.Next(available.Length)];
+				changes[key] = GameState.ReadInt(changes,key,0)+1;
 			}
-			val = Math.Min(val, num);
-			num -= val;
 		}
 		else
 		{
-			val = Math.Min(val, Math.Max(0, train.TrainMax - num2));
-			val = Math.Min(val, Math.Max(0, train.Cap(text) - num));
-			if (val <= 0)
-			{
-				return GameState.Error(400, "Fairy training is at its limit");
-			}
-			num += val;
+			int delta = operation==1 ? -Math.Min(helper.AttributeFix,Value(attr))
+				: Math.Max(0,Math.Min(helper.AttributeFix,Math.Min(remaining,limits.Cap(attr)-Value(attr))));
+			if (delta!=0) changes[attr]=delta;
 		}
-		int num3 = ((operation == -1 || operation == -2) ? trainHelper.CountRandom : trainHelper.CountFix((operation == 1) ? 1 : 0));
-		int num4 = ((operation == -1 || operation == -2) ? trainHelper.SubTypeRandom : trainHelper.SubTypeFix((operation == 1) ? 1 : 0));
-		if (s.GetBagItemCount(num4) < num3)
-		{
-			return GameState.Error(500, "Not enough fairy training material");
-		}
-		s.ConsumeBagItem(num4, num3);
-		jsonObject2[text] = num;
-		JsonObject value = new JsonObject { [text] = ((operation == 1) ? (-val) : val) };
-		SaveFairyState(s, jsonObject);
-		return new JsonObject
-		{
-			["code"] = 200,
-			["fairy"] = jsonObject.DeepClone(),
-			["attrAdd"] = value,
-			["consume"] = new JsonArray
-			{
-				new JsonObject
-				{
-					["type"] = "item",
-					["subType"] = num4,
-					["count"] = num3
-				}
-			},
-			["give"] = new JsonArray()
-		};
+		if (changes.Count==0) return GameState.Error(400,"培养已达限制");
+		s.ConsumeBagItem(material,cost);
+		foreach (var pair in changes) train[pair.Key]=Value(pair.Key);
+		jsonObject["train"]=train;
+		SaveFairyState(s,jsonObject);
+		return new JsonObject { ["code"]=200, ["fairy"]=jsonObject.DeepClone(), ["attrAdd"]=changes,
+			["consume"]=new JsonArray(new JsonObject { ["type"]="item",["subType"]=material,["count"]=cost }),
+			["give"]=new JsonArray() };
 	}
 	internal static JsonObject UpgradeFairyHalo(GameState s, JsonObject payload)
 	{

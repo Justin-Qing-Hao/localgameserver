@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--fairy") && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -51,6 +51,37 @@ internal static class StageChecks
                 Check((int)game.info["sweepEnergy"]>0,"daily energy");
                 if(login==0) game=new GameState(path,cfg);
             }
+        }
+        if (args.Contains("--fairy"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            var fairyTest=new JsonObject {["entityId"]="testFairy",["id"]=190080001,["level"]=1,["exp"]=20,["step"]=2,
+                ["index"]=0,["type"]="fairy",["train"]=new JsonObject{["atk"]=200,["hit"]=0,["critical"]=0,["lucky"]=0}};
+            game.info["bag"]["fairy"]["testFairy"]=fairyTest;
+            game.info["p1"]["level"]=32;
+            game.EnsureBagItemCountAtLeast(101035002,41);
+            const string fairyRoute="scene.fairyHandler.";
+            var trainRequest=new JsonObject{["entityId"]="testFairy",["attr"]="atk"};
+            for(int n=1;n<=40;n++){
+                var training=Call(fairyRoute+"fairyRandomTrain",trainRequest);
+                var stats=training["fairy"]["train"].AsObject();
+                Check((int)stats["atk"]==200 && FairyContract.FairyTrainTotal(stats)==200+5*n,"random training");
+            }
+            Call(fairyRoute+"fairyRandomTrain",trainRequest,false);
+            Check(game.GetBagItemCount(101035002)==1,"training cap");
+            game.SetMoney("spirit",500);
+            var feeding=Call(fairyRoute+"upgrade",new(){["entityId"]="testFairy",["feedId"]=1});
+            Check((int)feeding["fairy"]["level"]==2 && (int)feeding["everyDaySetting"]["feedDayNum_0"]==1,"feeding");
+            game.EnsureBagItemCountAtLeast(101035001,1);
+            var itemFeed=Call(fairyRoute+"upgrade",new(){["entityId"]="testFairy",["feedId"]=99999});
+            Check((int)itemFeed["fairy"]["level"]>2 && game.GetBagItemCount(101035001)==0,"item feeding");
+            var requirements=FairyContract.ParseFairyRequirements(game.fairyCatalog.GetHalo(190080001,1));
+            foreach(var req in requirements) game.EnsureBagItemCountAtLeast(req.Id,req.Count);
+            Check((int)Call(fairyRoute+"upgradeHalo",trainRequest)["fairy"]["haloLevel"]==1,"halo");
+            Check(requirements.Count>0 && requirements.All(x=>game.GetBagItemCount(x.Id)==0),"halo cost");
+            Console.WriteLine("fairy training, halo and feeding OK");
+            return;
         }
         if (args.Contains("--titles"))
         {
