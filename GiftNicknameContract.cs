@@ -112,6 +112,8 @@ internal static class GiftNicknameContract
 		JsonNode n = p["count"] ?? p["num"];
 		int num2 = (p.ContainsKey("index") ? N(p["index"]) : 0);
 		int num3 = ((!p.ContainsKey("count") && !p.ContainsKey("num")) ? 1 : N(n));
+		// PropItem omits the quantity and UseItemCmd serializes it as zero.
+		if (num == 101037001 && S(p["count"]) == "0" && !p.ContainsKey("num")) num3 = 1;
 		if (num2 < 0 || num2 > 1)
 		{
 			return Error("角色选择无效");

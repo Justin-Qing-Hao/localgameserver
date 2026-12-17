@@ -131,7 +131,12 @@ internal sealed partial class GameState
         {
             if(type=="coin")
             {
-                SetMoney(key,checked(GetMoney(key)+quantity));
+                if(key=="sweepEnergy")
+                {
+                    RefreshStageDay();
+                    info["sweepEnergy"]=checked(ReadInt(info,"sweepEnergy",0)+quantity);
+                }
+                else SetMoney(key,checked(GetMoney(key)+quantity));
                 give.Add(new JsonObject{["type"]=type,["subType"]=key,["count"]=quantity});
                 continue;
             }

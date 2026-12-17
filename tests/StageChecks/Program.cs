@@ -334,6 +334,15 @@ internal static class StageChecks
             void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
             Seed(101098001,6);
+            Seed(101037001,5);
+            game.info["sweepEnergy"]=0;
+            var crystal=Call(use,new(){["id"]=101037001,["count"]=0,["index"]=0});
+            Check((int)crystal["give"][0]["count"]==10 && (int)game.info["sweepEnergy"]==10 && game.GetBagItemCount(101037001)==4,"panel crystal");
+            Call(use,new(){["id"]=101037001,["count"]=3});
+            Call(use,new(){["id"]=101037001,["count"]=2},false);
+            game=new GameState(path,cfg);
+            Enter();
+            Check((int)game.info["sweepEnergy"]==40 && game.GetBagItemCount(101037001)==1,"crystal reload");
             var box=Call(use,new(){["id"]="101098001",["count"]=5});
             Check(box["give"].AsArray().Sum(x=>(int)x["count"])==5&&game.GetBagItemCount(101098001)==1,"weight");
             Call(use,new(){["id"]=101098001,["count"]=2},false);
