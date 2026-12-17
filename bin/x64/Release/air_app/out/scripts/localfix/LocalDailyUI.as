@@ -995,7 +995,7 @@ package localfix
          {
             return false;
          }
-         if(!nativeValid() || !nativeName)
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1010,7 +1010,7 @@ package localfix
          {
             return false;
          }
-         if(!nativeValid() || !nativeName)
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1018,6 +1018,11 @@ package localfix
          return prepareNative(id,[id,int(player().pMode),false,1,null,null,false],false);
       }
       
+      private static function isYamaEntry(id:int) : Boolean
+      {
+         return id >= 400101 && id <= 401501 && id % 100 == 1;
+      }
+
       private static function prepareNative(id:int, args:Array, allowAutoClose:Boolean = false) : Boolean
       {
          var life:Object;
@@ -1029,7 +1034,7 @@ package localfix
          {
             return true;
          }
-         if(!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName)
+         if(!isYamaEntry(id) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
          {
             alert("该分支暂未接入日常挑战");
             return true;
@@ -1063,7 +1068,7 @@ package localfix
                return;
             }
             found = nativeStages[id];
-            if(!found || found.stage.locked)
+            if(!found || found.stage.locked || isYamaEntry(id) && int(found.group.id) != 5)
             {
                nativeBusy = false;
                alert(found ? String(found.stage.locked) : "该关卡暂未接入");
@@ -1250,7 +1255,17 @@ package localfix
       public static function decorateNative(view:Object, name:String) : void
       {
          var second:Boolean = false;
-         if(!nativeValid() || !view)
+         // A quest or post-battle return can mount the panel before daily data is available.
+         if(name == "tenYama" && view && isLocal() && (!nativeValid() || nativeName != name))
+         {
+            epoch += 1;
+            resetNative();
+            nativeName = name;
+            nativeOwner = player();
+            nativeRid = String(cls("modules.utils.Unify").rid);
+            nativeEpoch = epoch;
+         }
+         if((!nativeValid() && name != "tenYama") || !view || !isLocal())
          {
             return;
          }
