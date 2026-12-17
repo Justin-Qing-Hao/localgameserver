@@ -377,6 +377,16 @@ internal sealed partial class GameState
 
 	private void NormalizePetMountFields(JsonObject pet, bool active)
 	{
+		foreach (string field in new[] { "physical", "bone", "capacity" })
+		{
+			string keyName = field + "Progress";
+			EnsureObjectOn(pet, keyName);
+			var progress = pet[keyName].AsObject();
+			Ensure(progress, "level", 0);
+			Ensure(progress, "exp", 0);
+			if (ReadInt(pet, field, 0) <= ReadInt(progress, "level", 0))
+				pet[field] = 1 + ReadInt(progress, "level", 0);
+		}
 		int key = ReadInt(pet, "id", 0);
 		if (!petRelations.TryGetValue(key, out PetRelation value))
 		{

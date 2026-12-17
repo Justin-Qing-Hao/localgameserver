@@ -68,36 +68,6 @@ internal static class GiftNicknameContract
 		return (jsonArray[num] is JsonObject jsonObject && N(jsonObject["status"], 0) != 0 && Info(s)["p1"] is JsonObject) ? jsonObject : null;
 	}
 
-	private static bool SpecializedPetRequest(object s, JsonObject p, int id)
-	{
-		if (!(Call(s, "FindPetFromPayload", new object[1] { p }) is JsonObject))
-		{
-			return false;
-		}
-		Type type = s.GetType().Assembly.GetType("PetTrainingCatalog");
-		bool flag = (bool)type.GetMethod("IsTrainingFruit", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { id });
-		string text = S(p["subType"] ?? p["subtype"]);
-		if (flag)
-		{
-			goto IL_00cf;
-		}
-		switch (text)
-		{
-		case "physicalProgress":
-		case "boneProgress":
-		case "capacityProgress":
-		case "petEXP":
-			goto IL_00cf;
-		}
-		int result = ((text == "exp") ? 1 : 0);
-		goto IL_00d0;
-		IL_00d0:
-		return (byte)result != 0;
-		IL_00cf:
-		result = 1;
-		goto IL_00d0;
-	}
-
 	private static JsonObject ExecuteGift(object s, JsonObject p)
 	{
 		if (p == null)
@@ -177,10 +147,9 @@ internal static class GiftNicknameContract
 	{
 		lock (Field(s, "stateGate"))
 		{
-			if (p != null && SpecializedPetRequest(s, p, N(p["id"] ?? p["itemId"], 0)))
-			{
-				return (JsonObject)Call(s, "UseItemBeforeGiftNameFix", new object[1] { p });
-			}
+			int item = N(p?["id"] ?? p?["itemId"], 0);
+			if (item is >= 101707001 and <= 101711004 || S(p?["targetType"]) == "pet")
+				return ((GameState)s).UsePetSupply(p, item);
 			return ExecuteGift(s, p);
 		}
 	}

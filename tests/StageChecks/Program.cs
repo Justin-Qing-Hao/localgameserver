@@ -383,6 +383,59 @@ internal static class StageChecks
             Check(game.GetBagItemCount(101016001)==0 &&
                 game.info["bag"]["pet"][rabbit["entityId"].ToString()]!=null,"egg reload");
             Console.WriteLine("Egg OK");
+            string petKey=rabbit["entityId"].ToString();
+            JsonObject Pet()=>game.info["bag"]["pet"][petKey].AsObject();
+            JsonObject Feed(int item)=>Call(use,new(){["id"]=item,["entityId"]=petKey,["targetType"]="pet"});
+            Check((int)rabbit["physicalProgress"]["level"]==0 && (int)rabbit["physical"]>0,"new pet talents");
+            Pet()["physicalProgress"]=new JsonObject();
+            game.info["p1"]["level"]=60;
+            foreach(int food in new[]{101707001,101707002,101707003,101707004,101707005,101707006})
+            {
+                Seed(food,1);
+                Pet()["level"]=1;
+                Pet()["petEXP"]=0;
+                Feed(food);
+                Check((int)Pet()["level"]>1 && game.GetBagItemCount(food)==0,"feed "+food);
+            }
+            game=new GameState(path,cfg);
+            Enter();
+            Check((int)Pet()["physicalProgress"]["level"]==0,"old pet repair");
+            Seed(101711002,6);
+            while((int)Pet()["physicalProgress"]["level"]==0 && game.GetBagItemCount(101711002)>0)Feed(101711002);
+            Check((int)Pet()["physicalProgress"]["level"]==1,"train level");
+            foreach(int item in new[]{101711001,101711003,101711004,101708001,101709001,101709002,101709003,101709004})
+            {
+                Seed(item,1);
+                Feed(item);
+                Check(game.GetBagItemCount(item)==0 && (int)Pet()["physical"]>1,"train/reset "+item);
+            }
+            const string handler="scene.petHandler.";
+            for(int fruitId=101710001;fruitId<=101710005;fruitId++)
+            {
+                Seed(fruitId,1);
+                var preview=Call(handler+"tryResetPetAttr",new(){["id"]=fruitId,["entityId"]=petKey});
+                Call(handler+"confirmResetPetAttr");
+                foreach(var change in preview["newAttrs"].AsArray())
+                    Check((int)Pet()[change["attr"].ToString()]==(int)change["val"],"confirm");
+                Call(handler+"confirmResetPetAttr",null,false);
+            }
+            Seed(101704001,1);
+            Seed(101704002,1);
+            Call(handler+"studyPassivitySkill",new(){["entityId"]=petKey,["skillId"]=0});
+            string learned=Pet()["skill"]["passivity"].AsObject().Single().Key;
+            Call(handler+"removePassivitySkill",new(){["entityId"]=petKey,["skillId"]=int.Parse(learned)});
+            Check(Pet()["skill"]["passivity"].AsObject().Count==0 && game.GetBagItemCount(101704001)==0 &&
+                game.GetBagItemCount(101704002)==0,"potential");
+            Seed(101707003,3);
+            Pet()["level"]=1;
+            Pet()["petEXP"]=0;
+            game.info["p1"]["level"]=2;
+            var batch=Call(use,new(){["id"]=101707003,["entityId"]=petKey,["count"]=3});
+            Check((int)batch["consume"][0]["count"]==1 && game.GetBagItemCount(101707003)==2 &&
+                (int)Pet()["level"]==2,"stop feeding at cap");
+            Call(use,new(){["id"]=101707003,["entityId"]=petKey},false);
+            Check(game.GetBagItemCount(101707003)==2,"max level debit");
+            Console.WriteLine("Pet care OK");
             Seed(101098001,6);
             Seed(101015004,2);
             var potionRole=game.info["p1"].AsObject();

@@ -171,9 +171,9 @@ internal sealed partial class GameState
 		case "scene.petHandler.studyAoyi":
 			return StudyPetSkill(P_1, "aoyi");
 		case "scene.petHandler.studyPassivitySkill":
-			return StudyPetSkill(P_1, "passivity");
+			return ChangePotential(P_1, false);
 		case "scene.petHandler.removePassivitySkill":
-			return RemovePetPassivitySkill(P_1);
+			return ChangePotential(P_1, true);
 		case "scene.petHandler.upgradeSkill":
 			return UpgradePetSkill(P_1, "pet");
 		case "scene.petHandler.upgradeAoyi":

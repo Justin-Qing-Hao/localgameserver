@@ -322,28 +322,6 @@ internal sealed partial class GameState
 		return EconomySafety.UpgradePetSkill(this, payload, bucket);
 	}
 
-	private JsonObject RemovePetPassivitySkill(JsonObject payload)
-	{
-		JsonObject jsonObject = FindPetFromPayload(payload);
-		if (jsonObject == null)
-		{
-			return Error(404, "Pet was not found");
-		}
-		int num = ReadInt(payload, "skillId", ReadInt(payload, "id", 0));
-		JsonObject jsonObject2 = jsonObject["skill"]?["passivity"]?.AsObject();
-		if (jsonObject2 != null && num > 0)
-		{
-			jsonObject2.Remove(num.ToString());
-		}
-		SavePetState(jsonObject);
-		return new JsonObject
-		{
-			["code"] = 200,
-			["pet"] = jsonObject.DeepClone(),
-			["consume"] = new JsonArray()
-		};
-	}
-
 	private JsonObject EnablePetSwitch(JsonObject payload)
 	{
 		JsonObject jsonObject = FindPetFromPayload(payload);
@@ -364,37 +342,6 @@ internal sealed partial class GameState
 	private JsonObject EvolvePet(JsonObject payload)
 	{
 		return EconomySafety.EvolvePet(this, payload);
-	}
-
-	private JsonObject ResetPetAttribute(JsonObject payload, bool confirm)
-	{
-		JsonObject jsonObject = FindPetFromPayload(payload);
-		if (jsonObject == null)
-		{
-			return Error(404, "Pet was not found");
-		}
-		JsonObject jsonObject2 = jsonObject.DeepClone().AsObject();
-		jsonObject2["atk"] = Math.Max(1, ReadInt(jsonObject2, "atk", 40) + (confirm ? 1 : 0));
-		jsonObject2["physical"] = ReadInt(jsonObject2, "physical", 4);
-		jsonObject2["bone"] = ReadInt(jsonObject2, "bone", 4);
-		jsonObject2["capacity"] = ReadInt(jsonObject2, "capacity", 4);
-		if (confirm)
-		{
-			jsonObject.Clear();
-			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
-			{
-				jsonObject[item.Key] = item.Value?.DeepClone();
-			}
-			RecalculatePetFightPower(jsonObject);
-			SavePetState(jsonObject);
-		}
-		return new JsonObject
-		{
-			["code"] = 200,
-			["pet"] = jsonObject.DeepClone(),
-			["newPet"] = jsonObject2,
-			["consume"] = new JsonArray()
-		};
 	}
 
 	private JsonObject ChangePetFacade(JsonObject payload, string operation)
