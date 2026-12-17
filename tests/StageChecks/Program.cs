@@ -54,6 +54,17 @@ internal static class StageChecks
         }
         if (args.Length==0)
         {
+            const string toggle="scene.activityHandler.setActivityClose";
+            foreach(int hidden in new[]{1,0})
+            {
+                Call(toggle,new(){["id"]=7,["state"]=hidden});
+                Call(toggle,new(){["id"]=7,["state"]=2},false);
+                game=new GameState(path,cfg);
+                Enter();
+                Check((int)game.user["records"][0]["actOpen"]["7"]==hidden &&
+                      game.user["records"][1]["actOpen"]?["7"]==null,"daily reminder isolation and reload");
+            }
+            Console.WriteLine("Daily reminder OK");
             const string upgrade="scene.itemHandler.updateComposeByTicket", make="scene.itemHandler.compose";
             game.SetMoney("ticket",399);
             Call(upgrade,null,false);

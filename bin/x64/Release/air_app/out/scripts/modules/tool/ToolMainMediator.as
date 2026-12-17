@@ -125,7 +125,7 @@ package modules.tool
       
       override public function listNotificationInterests() : Array
       {
-         return ["CMD_CREATE_MODULE","CMD_CLOSE_MODULE",Const.NF_START_GAME,"cmdEnterScene","OPEN_TOOL_MAIN","CLOSE_TOOL_MAIN","UPDATE_TASK_NAVIGATE","NF_ROLE_LEVEL_UPDATE","UPDATE_MAIL","UPDATE_LIGHT_EFFECT",Const.PUSH_CHAT_PRIVATE,Const.UPDATE_CHAT_PRIVATE,"UPDATE_SOCIAL","UPDATE_SOCIAL_SHOW","BTN_REFINE","BTN_REFINE_ALL","UPDATE_SERVER_TIME","UPDATE_UNION_JOIN_LEAVE","UPDATE_WANT_GO_WHERE","CLOSE_ROLE_HEAD"];
+         return ["CMD_CREATE_MODULE","CMD_CLOSE_MODULE",Const.NF_START_GAME,"cmdEnterScene","OPEN_TOOL_MAIN","CLOSE_TOOL_MAIN","UPDATE_TASK_NAVIGATE","UPDATE_DAY_RED","NF_ROLE_LEVEL_UPDATE","UPDATE_MAIL","UPDATE_LIGHT_EFFECT",Const.PUSH_CHAT_PRIVATE,Const.UPDATE_CHAT_PRIVATE,"UPDATE_SOCIAL","UPDATE_SOCIAL_SHOW","BTN_REFINE","BTN_REFINE_ALL","UPDATE_SERVER_TIME","UPDATE_UNION_JOIN_LEAVE","UPDATE_WANT_GO_WHERE","CLOSE_ROLE_HEAD"];
       }
       
       override public function handleNotification(param1:INotification) : void
@@ -154,6 +154,10 @@ package modules.tool
                break;
             case "CLOSE_TOOL_MAIN":
                viewer.visible = false;
+               break;
+            case "UPDATE_DAY_RED":
+               viewer.iconShowHide("taskCanReceive",proxy.checkTask);
+               TaskManager.getIns().type = 2;
                break;
             case "UPDATE_TASK_NAVIGATE":
                if(TaskManager.getIns().checkTaskIsComplete())

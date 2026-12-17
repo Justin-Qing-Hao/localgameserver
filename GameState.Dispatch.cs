@@ -31,6 +31,21 @@ internal sealed partial class GameState
 		}
 		switch (P_0)
 		{
+		case "scene.activityHandler.setActivityClose":
+		{
+			int id = ReadInt(P_1, "id", -1);
+			int state = ReadInt(P_1, "state", -1);
+			if (id < 1 || state is not (0 or 1))
+				return Error(400, "无效的提醒设置");
+			if (user["records"] is not JsonArray records || activeRecordIndex < 0 ||
+				activeRecordIndex >= records.Count || records[activeRecordIndex] is not JsonObject record)
+				return Error(400, "请先进入存档");
+			if (record["actOpen"] is not JsonObject settings)
+				record["actOpen"] = settings = new JsonObject();
+			settings[id.ToString(CultureInfo.InvariantCulture)] = state;
+			Save();
+			return new JsonObject { ["code"] = 200, ["id"] = id, ["state"] = state };
+		}
 		case "scene.activityHandler.getRechargeActivityReward":
 			return FirstRecharge.Claim(this, P_1);
 		case "gate.gateHandler.queryEntry":

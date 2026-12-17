@@ -1,6 +1,8 @@
 package modules.task
 {
    import com.ywxgame.models.manager.TaskManager;
+   import com.ywxgame.models.manager.ActivityManager;
+   import models.vo.module.ActivityCommon;
    import flash.display.MovieClip;
    import flash.display.Sprite;
    import modules.BasicModule;
@@ -128,7 +130,7 @@ package modules.task
          }
          if(red2)
          {
-            red2.visible = TaskManager.getIns().checkDay();
+            red2.visible = !ActivityManager.getIns().getDataOtherState(ActivityCommon.dayTaskRedPoint) && TaskManager.getIns().checkDay();
          }
          if(red3)
          {
