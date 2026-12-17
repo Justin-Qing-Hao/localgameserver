@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -679,29 +679,6 @@ internal static class PetTrialHandlerContract
 		return jsonObject6;
 	}
 
-	private static long Power(JsonObject pet)
-	{
-		checked
-		{
-			long num = N(pet["hpMax"]) + 20L * unchecked((long)N(pet["atk"])) + 10L * unchecked((long)N(pet["phyDef"]));
-			if (pet["equipments"] is JsonObject jsonObject)
-			{
-				foreach (KeyValuePair<string, JsonNode> item in jsonObject)
-				{
-					if (item.Value is JsonObject jsonObject2)
-					{
-						num = num + N(jsonObject2["hpMax"]) + 20L * unchecked((long)N(jsonObject2["atk"])) + 10L * unchecked((long)N(jsonObject2["phyDef"]));
-					}
-				}
-			}
-			if (num < 0)
-			{
-				throw new InvalidOperationException("Negative pet power");
-			}
-			return num;
-		}
-	}
-
 	private static JsonObject Move(GameState s, JsonObject q, bool previous)
 	{
 		string text = MutationGate(s, q);
@@ -756,7 +733,7 @@ internal static class PetTrialHandlerContract
 				if (!(text2 == "-1"))
 				{
 					JsonObject jsonObject3 = dictionary[text2];
-					num2 = checked(num2 + Power(jsonObject3));
+					num2 = checked(num2 + s.PetAttributePower(jsonObject3));
 					num3 = Math.Max(num3, N(jsonObject3["level"]));
 				}
 			}

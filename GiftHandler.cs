@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -94,15 +94,12 @@ internal static class GiftHandlerContract
 		}
 		int num = N(role["roleBaseId"], (int)GameState.GetBaseRoleId(N(role["charId"], 2001)));
 		int num2 = Math.Clamp(num - 2001, 0, ((Array)GameState.RoleSkills).Length - 1);
-		IReadOnlyDictionary<string, double> readOnlyDictionary = (IReadOnlyDictionary<string, double>)GameState.RolePowerWeightFallback;
 		PowerAttributeCatalog s2 = s.powerAttributeCatalog;
 		double num3 = 0.0;
 		string[] array = (string[])GameState.PowerAttributeNames;
 		foreach (string text in array)
 		{
-			readOnlyDictionary.TryGetValue(text, out var value);
-			value = Math.Max(0.0, (double)s2.GetWeight(1, text, value));
-			num3 += (double)s.GetEffectiveRoleAttribute(role, text) * value;
+			num3 += s.GetEffectiveRoleAttribute(role, text) * s.AttributePowerWeight(text);
 		}
 		num3 *= (double)s2.GetRoleFactor(1, num2, 1.0);
 		num3 += (double)Math.Max(0, N(role["equipments"]?["pet"]?["fightPower"]));

@@ -502,9 +502,15 @@ internal static class StageChecks
             foreach(int materialId in new[]{101705004,101705007,101705009})Seed(materialId,1);
             Pair();
             Check((int)Pet()["quality"]==4 && game.GetBagItemCount(101705004)==0,"four star");
+            var panel = new JsonObject {
+                ["hpMax"]=4331, ["reHP"]=7, ["atk"]=139, ["phyDef"]=26, ["mpMax"]=1000,
+                ["lucky"]=2950, ["guardian"]=2950,
+                ["equipments"]=new JsonObject { ["petElf"]=new JsonObject { ["toughness"]=213 } }
+            };
+            Check(game.PetAttributePower(panel)==38651,"pet panel weighted power");
             int fourBase=(int)Pet()["fightPower"];
             Wear("putOnEquip");
-            Check((int)Pet()["fightPower"]==fourBase+213,"four star butterfly power");
+            Check((int)Pet()["fightPower"]==fourBase+852,"four star butterfly power");
             Pair();
             Pair();
             Pair(false);
@@ -516,12 +522,12 @@ internal static class StageChecks
             var grown=Call(handler+"refinePetElf",new(){["petEntityId"]=petKey,["petElfEntityId"]="butterfly",["itemId"]=101722003});
             int elfLevel=(int)grown["petElf"]["level"];
             int afterStone=(int)grown["pet"]["fightPower"];
-            Check(game.GetBagItemCount(101722003)==0 && elfLevel>0 && afterStone==beforeStone+3*74*elfLevel,"stone growth power");
+            Check(game.GetBagItemCount(101722003)==0 && elfLevel>0 && afterStone==beforeStone+16*74*elfLevel,"stone growth power");
             game=new GameState(path,cfg);
             Enter();
             Check((int)Pet()["fightPower"]==afterStone,"equipped power reload");
             Wear("takeOffEquip");
-            Check((int)Pet()["fightPower"]==beforeStone-639,"unequip power");
+            Check((int)Pet()["fightPower"]==beforeStone-3408,"unequip power");
             var butterfly=game.info["bag"]["petElf"]["butterfly"];
             Check((int)butterfly["exp"]>0,"elf exp");
             butterfly["level"]=5;

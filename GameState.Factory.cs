@@ -557,50 +557,52 @@ internal sealed partial class GameState
 					ReadDouble(row,"boneValue",0) * ReadInt(pet,"bone",0));
 			}
 		}
-		int extra = 0;
-		foreach (string key in new[]{"hpMax","atk","phyDef","reHP","critical","hit","dodge","guardian","lucky","toughness"})
+		foreach (string key in PetPowerAttributes)
 		{
 			int added = ReadInt(bonus,key,0);
 			int delta = added - ReadInt(previous,key,0);
 			if (delta != 0) pet[key] = ReadInt(pet,key,0) + delta;
 			if (key=="hpMax" && delta!=0)
 				pet["hp"] = Math.Clamp(ReadInt(pet,"hp",0)+delta,0,ReadInt(pet,key,0));
-			if (key is not ("hpMax" or "atk" or "phyDef")) extra += added;
 		}
-		// The client applies resistances from petPerks itself.
-		foreach (var pair in bonus)
-			if (pair.Key.EndsWith("Resist",StringComparison.Ordinal)) extra += ReadInt(bonus,pair.Key,0);
 		pet["localPerkBonus"] = bonus;
 		pet["petPerks"] = bonus.DeepClone();
-		int num = ReadInt(pet, "hpMax", 0) + ReadInt(pet, "atk", 0) * 20 + ReadInt(pet, "phyDef", 0) * 10;
-		if (pet["equipments"] is JsonObject jsonObject)
-		{
-			foreach (KeyValuePair<string, JsonNode> item in jsonObject)
-			{
-				if (item.Value is JsonObject obj)
-				{
-					num += ReadInt(obj, "hpMax", 0) + ReadInt(obj, "atk", 0) * 20 + ReadInt(obj, "phyDef", 0) * 10;
-					if (item.Key == "petElf")
-					{
-						foreach (var key in new[]{"reHP","hit","dodge","critical","toughness","lucky","guardian"})
-							extra += ReadInt(obj, key, 0);
-						if (obj["petElfAtt"]?["special"] is JsonObject special)
-						{
-							foreach (var stat in special)
-							{
-								int weight = stat.Key switch { "atk" => 20, "phyDef" => 10, _ => 1 };
-								if (double.TryParse(stat.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value))
-									extra += (int)(value * weight);
-							}
-						}
-					}
-				}
-			}
-		}
-		pet["fightPower"] = num + extra;
+		pet["fightPower"] = PetAttributePower(pet);
 	}
 
-	private static JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
+	// Pet MP is a placeholder and does not appear on the pet panel.
+	private static readonly string[] PetPowerAttributes =
+		{ "hpMax", "atk", "phyDef", "reHP", "critical", "hit", "dodge", "guardian", "lucky", "toughness" };
+
+	internal int PetAttributePower(JsonObject pet)
+	{
+		double total = 0;
+		foreach (string key in PetPowerAttributes)
+		{
+			// Passive bonuses have already been merged into the pet above.
+			double value = ReadDouble(pet, key, 0);
+			if (pet["equipments"] is JsonObject slots)
+			{
+				foreach (var slot in slots)
+				{
+					if (slot.Value is not JsonObject equipment) continue;
+					value += ReadDouble(equipment, key, 0);
+					if (slot.Key == "petElf" && equipment["petElfAtt"]?["special"] is JsonObject special)
+						value += ReadDouble(special, key, 0);
+				}
+			}
+			total += value * AttributePowerWeight(key);
+		}
+		return ClampPowerToInt(total);
+	}
+
+	internal double AttributePowerWeight(string key)
+	{
+		RolePowerWeightFallback.TryGetValue(key, out double fallback);
+		return Math.Max(0, powerAttributeCatalog.GetWeight(1, key, fallback));
+	}
+
+	private JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
 	{
 		JsonObject jsonObject = new JsonObject();
 		int[] skills = seed.Skills;
@@ -608,7 +610,7 @@ internal sealed partial class GameState
 		{
 			jsonObject[num.ToString()] = 10;
 		}
-		return new JsonObject
+		var pet = new JsonObject
 		{
 			["id"] = seed.Id,
 			["charId"] = seed.Id,
@@ -622,7 +624,6 @@ internal sealed partial class GameState
 			["petEXP"] = 0,
 			["quality"] = seed.Quality,
 			["fightStatus"] = fightStatus,
-			["fightPower"] = seed.HpMax + seed.Atk * 20 + seed.PhyDef * 10,
 			["hp"] = seed.HpMax,
 			["hpMax"] = seed.HpMax,
 			["mp"] = 1000,
@@ -684,6 +685,8 @@ internal sealed partial class GameState
 				["horse"] = new JsonObject()
 			}
 		};
+		pet["fightPower"] = PetAttributePower(pet);
+		return pet;
 	}
 
 	private void Ensure(string key, JsonNode value)
