@@ -484,6 +484,47 @@ internal static class StageChecks
             Check((int)Pet()["id"]==171031301 && (int)Pet()["switchAble"]==1 &&
                 (int)Pet()["skill"]["pet"]["4109130"]==4 && game.GetBagItemCount(101712012)==0,"evolve reload");
             Console.WriteLine("Passive, mount and evolution OK");
+            var tiger=Pet();
+            tiger["id"]=170631301;
+            tiger["quality"]=3;
+            tiger["sex"]=2;
+            tiger["level"]=100;
+            var elfBag=game.info["bag"]["pet"].Parent["petElf"].AsObject();
+            elfBag["butterfly"]=new JsonObject{["type"]="petElf",["part"]="petElf",["entityId"]="butterfly",
+                ["id"]=240010801,["level"]=0,["exp"]=0,["quality"]=1};
+            JsonObject Wear(string action,bool ok=true)=>Call(handler+action,new(){["type"]="petElf",
+                ["petEntityId"]=petKey,["entityId"]="butterfly",["part"]="petElf"},ok);
+            Wear("putOnEquip",false);
+            JsonObject Pair(bool ok=true)=>Call(handler+"rebirthWithSystem",new(){["petEntityId"]=petKey,
+                ["recommendId"]=Pet()["id"]+"_2_"+((int)Pet()["quality"]==4?3:(int)Pet()["quality"])+"_1_0"},ok);
+            Pair(false);
+            Seed(101705003,999);
+            foreach(int materialId in new[]{101705004,101705007,101705009})Seed(materialId,1);
+            Pair();
+            Check((int)Pet()["quality"]==4 && game.GetBagItemCount(101705004)==0,"four star");
+            Wear("putOnEquip");
+            Pair();
+            Pair();
+            Pair(false);
+            Check((int)Pet()["quality"]==6,"six star");
+            Seed(101722001,2);
+            Call(handler+"refinePetElf",new(){["petEntityId"]=petKey,["petElfEntityId"]="butterfly",["itemId"]=101722001});
+            Wear("takeOffEquip");
+            var butterfly=game.info["bag"]["petElf"]["butterfly"];
+            Check((int)butterfly["exp"]>0,"elf exp");
+            butterfly["level"]=5;
+            Seed(101720002,2);
+            var elfReq=new JsonObject{["petElfEntityId"]="butterfly"};
+            Call(handler+"advancePetElf",elfReq);
+            Check((int)butterfly["id"]==240010802,"advance");
+            Seed(101723001,10);
+            Call(handler+"rebirthPetElf",elfReq);
+            Check((int)butterfly["id"]==240010801,"rebirth");
+            Call(handler+"freePetElf",elfReq);
+            game=new GameState(path,cfg);
+            Enter();
+            Check((int)Pet()["quality"]==6 && game.info["bag"]["petElf"]["butterfly"]==null,"pet reload");
+            Console.WriteLine("Pet stars and elf OK");
             Seed(101098001,6);
             Seed(101015004,2);
             var potionRole=game.info["p1"].AsObject();

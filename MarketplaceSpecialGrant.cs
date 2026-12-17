@@ -304,7 +304,7 @@ internal static class MarketplaceSpecialGrant
 		};
 	}
 
-	private static JsonObject PreparedElf(object s, JsonObject item, JsonObject pet)
+	internal static JsonObject PreparedElf(object s, JsonObject item, JsonObject pet)
 	{
 		JsonObject jsonObject = (JsonObject)item.DeepClone();
 		int num = N(item["id"]);
@@ -317,7 +317,8 @@ internal static class MarketplaceSpecialGrant
 		string[] attributes = Attributes;
 		foreach (string propertyName in attributes)
 		{
-			jsonObject[propertyName] = Attribute(S(jsonNode3?[propertyName]), quality, species);
+			double basis = Attribute(S(jsonNode3?[propertyName]), quality, species);
+			jsonObject[propertyName] = basis==0 ? 0 : (int)(basis + N(item["level"])*N(jsonNode3?[propertyName+"Add"]));
 		}
 		JsonObject jsonObject3 = new JsonObject();
 		JsonNode jsonNode4 = jsonObject2[N(jsonNode["specialId"], -1).ToString(CultureInfo.InvariantCulture)];
@@ -419,7 +420,7 @@ internal static class MarketplaceSpecialGrant
 		case "scene.petHandler.refinePetElf":
 		case "scene.petHandler.advancePetElf":
 		case "scene.petHandler.rebirthPetElf":
-			return Failure("本地版已支持真灵购买和穿戴；成长、进阶、重生与放生尚未实现，未扣除任何物品");
+			return s.GrowElf(route,payload);
 		}
 	}
 

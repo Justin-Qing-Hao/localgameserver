@@ -156,6 +156,8 @@ internal sealed partial class GameState
 			return ResetAllSkill(P_1);
 		case "scene.characterHandler.resetJob":
 			return ResetJob(P_1);
+		case "scene.petHandler.rebirthWithSystem":
+			return SystemRebirth(P_1);
 		case "scene.petHandler.putOnEquip":
 			return PutOnPetEquip(P_1);
 		case "scene.petHandler.takeOffEquip":
