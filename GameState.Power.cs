@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -358,7 +358,9 @@ internal sealed partial class GameState
 
 	private JsonObject SellItem(JsonObject payload)
 	{
-		return EquipmentSales.Sell(this, payload);
+		if (payload?["type"]?.ToString() == "item" && payload["id"] != null)
+            return SellStack(payload);
+        return EquipmentSales.Sell(this, payload);
 	}
 
 }

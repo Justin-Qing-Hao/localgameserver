@@ -14,7 +14,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0) File.Copy(args[0], path);
+        if (args.Length > 0 && !args.Contains("--bag")) File.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -37,6 +37,35 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if(args.Contains("--bag"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            Enter();
+            void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
+            const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
+            Seed(101098001,6);
+            var box=Call(use,new(){["id"]="101098001",["count"]=5});
+            Check(box["give"].AsArray().Sum(x=>(int)x["count"])==5&&game.GetBagItemCount(101098001)==1,"weight");
+            Call(use,new(){["id"]=101098001,["count"]=2},false);
+            Seed(101101001,3);
+            Call(use,new(){["id"]=101101001,["userChoose"]=-1},false);
+            int old=game.GetBagItemCount(101201003);
+            Call(use,new(){["id"]=101101001,["count"]=2,["userChoose"]=0});
+            Check(game.GetBagItemCount(101201003)==old+2&&game.GetBagItemCount(101101001)==1,"choice");
+            Seed(101012001,4);
+            int money=game.GetMoney("spirit");
+            int price=(int)game.FeatureTable("Prop")["101012001"]["price"];
+            Call(sell,new(){["type"]="item",["id"]="101012001",["count"]=2});
+            Check(game.GetMoney("spirit")==money+2*price&&game.GetBagItemCount(101012001)==2,"sale");
+            Call(sell,new(){["type"]="item",["id"]="101012001",["count"]=3},false);
+            Call(use,new(){["id"]=101012001,["count"]=2});
+            Check(game.GetMoney("spirit")==money+2*price+4000,"potion");
+            Enter();
+            Check(game.GetBagItemCount(101101001)==1&&game.GetBagItemCount(101201003)==old+2,"reload");
+            Console.WriteLine("Bag checks passed");
+            return;
+        }
+
         if (args.Length==0) Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
         var entry=Enter();
         Console.WriteLine("entered");

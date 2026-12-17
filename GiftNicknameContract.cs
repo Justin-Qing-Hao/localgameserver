@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -57,88 +57,6 @@ internal static class GiftNicknameContract
 	}
 
 	// 幻兵/幻饰/幻衣礼盒：按职业发放对应时装
-	private static JsonObject UseProfessionBox(object s, int boxId, int count, JsonObject player, JsonObject box)
-	{
-		string[] ids = S(box["attributeV1"]).Split(';', StringSplitOptions.RemoveEmptyEntries);
-		if (ids.Length == 0)
-		{
-			return Error("礼包奖励配置不完整，未扣物");
-		}
-		int charId = N(player["charId"], 0);
-		int index = ((charId > 0) ? ((charId % 10) - 1) : 0);
-		if (index < 0)
-		{
-			index = 0;
-		}
-		if (index >= ids.Length)
-		{
-			index = ids.Length - 1;
-		}
-		if (!int.TryParse(ids[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out int rewardId) || rewardId <= 0)
-		{
-			return Error("礼包奖励配置无效，未扣物");
-		}
-		JsonObject rewardTable = RewardTable(s);
-		if (!(rewardTable[rewardId.ToString(CultureInfo.InvariantCulture)] is JsonObject reward))
-		{
-			return Error("礼包奖励配置不存在，未扣物");
-		}
-		string giveType = S(reward["type"]);
-		int subType = N(reward["subType"], 0);
-		int perBox = Math.Max(1, N(reward["count"], 1));
-		if (string.IsNullOrWhiteSpace(giveType) || subType <= 0)
-		{
-			return Error("礼包奖励配置无效，未扣物");
-		}
-		JsonObject give = new JsonObject
-		{
-			["type"] = giveType,
-			["subType"] = subType,
-			["count"] = perBox * count
-		};
-		Call(s, "AddGiveToBag", new object[1] { give });
-		string entityId = S(give["entityId"]);
-		if (!string.IsNullOrWhiteSpace(entityId) && Info(s)["bag"] is JsonObject bag && bag["fashion"] is JsonObject fashions && fashions[entityId] is JsonObject created)
-		{
-			foreach (KeyValuePair<string, JsonNode> pair in created)
-			{
-				if (pair.Key != "type" && pair.Key != "subType" && pair.Key != "count")
-				{
-					give[pair.Key] = pair.Value?.DeepClone();
-				}
-			}
-		}
-		Call(s, "ConsumeBagItem", new object[2] { boxId, count });
-		return new JsonObject
-		{
-			["code"] = 200,
-			["consume"] = new JsonArray { new JsonObject { ["type"] = "item", ["subType"] = boxId, ["count"] = count } },
-			["give"] = new JsonArray { give }
-		};
-	}
-
-	private static JsonObject RewardTable(object s)
-	{
-		string text = Path.Combine((string)Field(s, "featureConfigRoot"), "Reward.json");
-		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", F).Invoke(null, new object[1] { text });
-		if (!(JsonNode.Parse(json) is JsonObject result))
-		{
-			throw new InvalidDataException("Reward configuration unavailable");
-		}
-		return result;
-	}
-
-	private static JsonObject PropTable(object s)
-	{
-		string text = Path.Combine((string)Field(s, "featureConfigRoot"), "Prop.json");
-		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-		if (!(JsonNode.Parse(json) is JsonObject result))
-		{
-			throw new InvalidDataException("Prop configuration unavailable");
-		}
-		return result;
-	}
-
 	private static JsonObject ActiveRecord(object s)
 	{
 		JsonArray jsonArray = User(s)["records"] as JsonArray;
@@ -148,64 +66,6 @@ internal static class GiftNicknameContract
 			return null;
 		}
 		return (jsonArray[num] is JsonObject jsonObject && N(jsonObject["status"], 0) != 0 && Info(s)["p1"] is JsonObject) ? jsonObject : null;
-	}
-
-	private static void Add(Dictionary<int, long> values, int id, long count)
-	{
-		values.TryGetValue(id, out var value);
-		values[id] = checked(value + count);
-	}
-
-	private static Dictionary<int, long> Quantities(JsonObject items)
-	{
-		Dictionary<int, long> dictionary = new Dictionary<int, long>();
-		foreach (KeyValuePair<string, JsonNode> item in items)
-		{
-			if (!(item.Value is JsonObject jsonObject))
-			{
-				throw new InvalidDataException("Invalid bag item");
-			}
-			int num = N(jsonObject["id"]);
-			int num2 = N(jsonObject["count"]);
-			if (num < 1 || num2 < 0)
-			{
-				throw new InvalidDataException("Invalid bag quantity");
-			}
-			if (num2 > 0)
-			{
-				Add(dictionary, num, num2);
-			}
-		}
-		return dictionary;
-	}
-
-	private static string Capacity(JsonObject bag, JsonObject table, Dictionary<int, long> projected)
-	{
-		int num = 0;
-		int num2 = 0;
-		foreach (KeyValuePair<int, long> item in projected)
-		{
-			if (item.Value < 0 || item.Value > int.MaxValue)
-			{
-				return "物品数量已达上限，未使用礼包";
-			}
-			if (item.Value != 0)
-			{
-				if (table[item.Key.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject && N(jsonObject["isConsume"], 0) == 1)
-				{
-					num2++;
-				}
-				else
-				{
-					num++;
-				}
-			}
-		}
-		if (num > N(bag["itemBagMax"], 500) || num2 > N(bag["consumablesBagMax"], 500))
-		{
-			return "材料或消耗品背包空间不足，未使用礼包";
-		}
-		return null;
 	}
 
 	private static bool SpecializedPetRequest(object s, JsonObject p, int id)
@@ -282,7 +142,7 @@ internal static class GiftNicknameContract
 				num = N(jsonObject4["id"]);
 			}
 		}
-		JsonObject jsonObject5 = PropTable(s);
+		JsonObject jsonObject5 = ((GameState)s).FeatureTable("Prop");
 		if (!(jsonObject5[num.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject6) || S(jsonObject6["type"]) != "item")
 		{
 			return Error("道具资料不存在，未扣物");
@@ -292,16 +152,8 @@ internal static class GiftNicknameContract
 			return Error("此道具不能直接使用");
 		}
 		DiagnosticLog.Write($"[use] id={num} count={num3} type={S(jsonObject6["type"])} t1={S(jsonObject6["attributeT1"])} t2={S(jsonObject6["attributeT2"])}");
-		bool isDirectItemGift = S(jsonObject6["attributeT1"]) == "item" && S(jsonObject6["attributeT2"]) == "direct";
-		bool isProfessionBox = S(jsonObject6["attributeT1"]) == "rewardId" && S(jsonObject6["attributeT2"]) == "profession";
-		if (!isDirectItemGift && !isProfessionBox)
-		{
-			return Error("此道具的使用功能尚未实现，未扣物");
-		}
-		if (num3 > 1 && N(jsonObject6["isBatch"], 0) != 1)
-		{
+		if (num3 > 1 && S(jsonObject6["attributeT2"]) != "userChoose" && N(jsonObject6["isBatch"],0) != 1)
 			return Error("此礼包不支持批量使用");
-		}
 		int num4 = N(jsonObject6["userLevel"]);
 		int num5 = N(jsonObject6["roleConditions"]);
 		if (num4 < 1 || num5 < 0 || num5 > 8)
@@ -316,113 +168,7 @@ internal static class GiftNicknameContract
 		{
 			return Error("此礼包不适用于所选角色");
 		}
-		// 幻兵/幻饰/幻衣礼盒：attributeT1=rewardId, attributeT2=profession
-		// attributeV1 是按职业排列的时装 id，按当前角色 charId 取对应项
-		if (S(jsonObject6["attributeT1"]) == "rewardId" && S(jsonObject6["attributeT2"]) == "profession")
-		{
-			return UseProfessionBox(s, num, num3, jsonObject, jsonObject6);
-		}
-		if (S(jsonObject6["attributeT3"]) != "0" || S(jsonObject6["attributeV3"]) != "0")
-		{
-			return Error("礼包附加奖励规则尚未支持，未扣物");
-		}
-		Dictionary<int, long> dictionary = Quantities(jsonObject3);
-		dictionary.TryGetValue(num, out var value);
-		if (value < num3)
-		{
-			return Error("背包中礼包数量不足");
-		}
-		string[] array = S(jsonObject6["attributeV1"]).Split(';');
-		string[] array2 = S(jsonObject6["attributeV2"]).Split(';');
-		if (array.Length == 0 || array.Length != array2.Length)
-		{
-			return Error("礼包奖励配置不完整，未扣物");
-		}
-		Dictionary<int, long> dictionary2 = new Dictionary<int, long>();
-		for (int i = 0; i < array.Length; i++)
-		{
-			if (!int.TryParse(array[i], NumberStyles.None, CultureInfo.InvariantCulture, out var result) || !int.TryParse(array2[i], NumberStyles.None, CultureInfo.InvariantCulture, out var result2) || result < 1 || result2 < 1)
-			{
-				return Error("礼包奖励数量配置无效，未扣物");
-			}
-			if (!(jsonObject5[result.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject7) || S(jsonObject7["type"]) != "item")
-			{
-				return Error("礼包含未知奖励，未扣物");
-			}
-			checked
-			{
-				Add(dictionary2, result, unchecked((long)result2) * unchecked((long)num3));
-			}
-		}
-		Add(dictionary, num, -num3);
-		foreach (KeyValuePair<int, long> item in dictionary2)
-		{
-			Add(dictionary, item.Key, item.Value);
-		}
-		string text2 = Capacity(jsonObject2, jsonObject5, dictionary);
-		if (text2 != null)
-		{
-			return Error(text2);
-		}
-		JsonObject value2 = (JsonObject)Info(s).DeepClone();
-		JsonObject value3 = (JsonObject)User(s).DeepClone();
-		bool flag = false;
-		try
-		{
-			Call(s, "ConsumeBagItem", new object[2] { num, num3 });
-			JsonArray jsonArray = new JsonArray();
-			foreach (KeyValuePair<int, long> item2 in dictionary2)
-			{
-				JsonObject jsonObject8 = new JsonObject
-				{
-					["type"] = "item",
-					["subType"] = item2.Key,
-					["count"] = checked((int)item2.Value)
-				};
-				Call(s, "AddGiveToBag", new object[1] { jsonObject8 });
-				jsonArray.Add(jsonObject8);
-			}
-			Dictionary<int, long> dictionary3 = Quantities((JsonObject)Info(s)["bag"]["item"]);
-			foreach (KeyValuePair<int, long> item3 in dictionary)
-			{
-				dictionary3.TryGetValue(item3.Key, out var value4);
-				if (value4 != item3.Value)
-				{
-					throw new InvalidDataException("Gift transaction mismatch");
-				}
-			}
-			flag = true;
-			Call(s, "Save", Array.Empty<object>());
-			JsonObject jsonObject9 = new JsonObject();
-			jsonObject9["code"] = 200;
-			jsonObject9["index"] = num2;
-			jsonObject9["id"] = num;
-			jsonObject9["consume"] = new JsonArray(new JsonObject
-			{
-				["type"] = "item",
-				["subType"] = num,
-				["count"] = num3
-			});
-			jsonObject9["give"] = jsonArray;
-			return jsonObject9;
-		}
-		catch
-		{
-			Set(s, "info", value2);
-			Set(s, "user", value3);
-			if (flag)
-			{
-				try
-				{
-					Call(s, "Save", Array.Empty<object>());
-				}
-				catch
-				{
-					return Error("礼包保存和回滚写入失败，请检查存档备份");
-				}
-			}
-			return Error("礼包使用未完成，已回滚本次扣物和奖励");
-		}
+		return ((GameState)s).OpenConsumable(p,jsonObject6,jsonObject,num,num3,num2);
 	}
 
 	internal static JsonObject Use(object s, JsonObject p)
@@ -433,14 +179,7 @@ internal static class GiftNicknameContract
 			{
 				return (JsonObject)Call(s, "UseItemBeforeGiftNameFix", new object[1] { p });
 			}
-			try
-			{
-				return ExecuteGift(s, p);
-			}
-			catch
-			{
-				return Error("道具资料或请求异常，未完成使用");
-			}
+			return ExecuteGift(s, p);
 		}
 	}
 
