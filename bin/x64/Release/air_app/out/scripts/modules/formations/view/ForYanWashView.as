@@ -47,8 +47,8 @@ package modules.formations.view
          iconLoad.setXY(0,0);
          this.getMc("item").addChild(iconLoad);
          this.txtName = this.createTextField(675,240,124,25,"center",18,0);
-         this.txtMoney = this.createTextField(582,534,60,20,"left",16);
-         this.txtTicket = this.createTextField(763,534,60,20,"left",16);
+         this.txtMoney = this.createTextField(569,541,100,24,"center",15);
+         this.txtTicket = this.createTextField(687,541,116,24,"center",15);
          lightSelect = MaterialManager.getIns().getMovieClip("selectLightCircle");
          lightSelect.gotoAndStop(2);
          lightMove = MaterialManager.getIns().getMovieClip("selectLightCircle");

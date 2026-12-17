@@ -46,8 +46,8 @@ package modules.formations.view
       {
          super.render();
          this.txtName = this.createTextField(675,301,124,25,"center",18,0);
-         this.txtMoney = this.createTextField(582,525,60,20,"left",16);
-         this.txtTicket = this.createTextField(763,525,60,20,"left",16);
+         this.txtMoney = this.createTextField(569,532,100,24,"center",15);
+         this.txtTicket = this.createTextField(687,532,116,24,"center",15);
          lightSelect = MaterialManager.getIns().getMovieClip("selectLight");
          lightSelect.gotoAndStop(2);
          lightMove = MaterialManager.getIns().getMovieClip("selectLight");
