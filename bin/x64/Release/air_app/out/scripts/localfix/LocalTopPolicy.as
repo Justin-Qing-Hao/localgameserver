@@ -49,7 +49,7 @@ package localfix
          "petWar":"灵宠乱斗"
       };
       
-      private static const READY:Object = {"nineTower":true};
+      private static const READY:Object = {"nineTower":true,"tenYama":true};
       
       private static const CORE:Array = ["level","dungeonId","taskId","hideAfterDungeonId","roleConditions"];
       

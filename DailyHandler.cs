@@ -589,7 +589,9 @@ internal static class DailyHandlerContract
 		price = 0;
 		spend = null;
 		var stage = Stage(s,mid);
-		if (S(stage?["group"]) != "3") return "玄塔楼层无效";
+		string key = S(stage?["group"]);
+		if (key != "3" && key != "5") return "日常挑战关卡无效";
+		if (key == "5" && !Passed(s,mid)) return "请先通关对应殿";
 		var reason = Eligible(s,stage);
 		if (reason != null) return reason;
 		int required = N(sweep["magicweaponId"]);
@@ -602,11 +604,11 @@ internal static class DailyHandlerContract
 		bool owned = Matches(s.info["p1"]?["equipments"]?["amulet"]) || Matches(s.info["p2"]?["equipments"]?["amulet"]);
 		if (s.info["bag"]?["magicWeapon"] is JsonObject bag)
 			foreach (var entry in bag) owned |= Matches(entry.Value);
-		if (!owned) return "请先获得对应法宝";
+		if (required > 0 && !owned) return "请先获得对应法宝";
 		var power = GiftHandlerContract.Power(s);
 		if (Math.Max(N(power["p1"]),N(power["p2"])) < N(sweep["powerMin"])) return "战力不足";
-		var group = (JsonObject)Writable(s)["groups"]["3"];
-		var cfg = (JsonObject)Rules(s)["groups"]["3"];
+		var group = (JsonObject)Writable(s)["groups"][key];
+		var cfg = (JsonObject)Rules(s)["groups"][key];
 		paid = Used(group) >= Limit(s,cfg);
 		price = N(cfg["paidCost"]);
 		string field = paid ? "paid" : "used";

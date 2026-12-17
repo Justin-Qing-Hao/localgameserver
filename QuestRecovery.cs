@@ -83,7 +83,7 @@ internal static class QuestRecovery
 
 	internal static bool TowerBranch(JsonObject row)
 	{
-		return N(row["id"]) is >= 1101 and <= 1109 or >= 1130 and <= 1136;
+		return N(row["id"]) is >= 1101 and <= 1109 or >= 1111 and <= 1120 or >= 1130 and <= 1136;
 	}
 
 	internal static bool StageBranch(JsonObject row)
@@ -126,7 +126,7 @@ internal static class QuestRecovery
 		var known = new Dictionary<int, JsonObject>();
 		foreach (var node in jsonArray)
 			if (node is JsonObject quest) known.TryAdd(N(quest["id"]), quest);
-		foreach (int root in new[] { 2, 1001, 1101, 1201 })
+		foreach (int root in new[] { 2, 1001, 1101, 1111, 1201 })
 		{
 			if (root == 2 && !known.ContainsKey(2) && N(known.GetValueOrDefault(1)?["status"]) != 3) continue;
 			int id = root;

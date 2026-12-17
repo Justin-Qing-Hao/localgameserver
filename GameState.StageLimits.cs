@@ -153,7 +153,7 @@ internal sealed partial class GameState
         return HandleCore(route,payload);
     }
 
-    private static bool TowerFloor(int id) => id is >=100101 and <=100109 || id is >=100011 and <=100091 && id%10==1;
+    private static bool TowerFloor(int id) => id is >=400101 and <=401501 && id%100==1 || id is >=100101 and <=100109 || id is >=100011 and <=100091 && id%10==1;
 
     private JsonObject SweepStage(int mid, bool confirmed)
     {
@@ -241,7 +241,7 @@ internal sealed partial class GameState
         if (tower)
         {
             spendTower();
-            record=StageRecord(100011);
+            record=StageRecord(mid>=400101 ? 400101 : 100011);
         }
         else if (!extraRun) SpendStageRun(mid);
         Save();

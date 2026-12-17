@@ -491,6 +491,30 @@ internal static class StageChecks
         Check(game.GetMoney("ticket")==0,"tower paid repeat");
         game.info["p1"]["atk"]=originalAttack;
         Console.WriteLine("tower sweep OK");
+        game.info["p1"]["level"]=36;
+        var yamaDaily=Call("scene.dailyHandler.getLocalDaily");
+        Check(Status(1111)==1,"yama quest missing");
+        Call("sweep",new(){["mid"]=400101},false);
+        var yamaStart=StartYama();
+        JsonObject StartYama()=>Call("createSinglePlayerCopy",new(){["mid"]=400101,["rnd"]=123,
+            ["localDailyToken"]=yamaDaily["token"].DeepClone(),["localDailyDay"]=yamaDaily["day"].DeepClone()});
+        Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+            ["localDailySession"]=yamaStart["localDailySession"].DeepClone(),["localDailyNext"]=0});
+        Check(Status(1111)==2,"yama clear");
+        Commit(1111);
+        Commit(1111,false);
+        Check(Status(1112)==1,"yama next quest");
+        game.info["p1"]["atk"]=500000;
+        game.info["sweepEnergy"]=100;
+        var yama=Call("sweep",new(){["mid"]=400101});
+        Check((int)yama["dungeon"]["dailyCount"]==2 && (int)yama["sweepEnergy"]==90 && yama["give"].AsArray().Count>0,"yama sweep");
+        Call("sweep",new(){["mid"]=400101});
+        game.SetMoney("ticket",200);
+        Call("sweep",new(){["mid"]=400101},false);
+        Call("sweep",new(){["mid"]=400101,["type"]=1});
+        Check(game.GetMoney("ticket")==0,"yama paid sweep");
+        game.info["p1"]["atk"]=originalAttack.DeepClone();
+        Console.WriteLine("Yama quests and sweep OK");
         Start(40010);
         var drops=Call("getDungeonTreasureDrop")["drop"].AsArray();
         Check(drops.Count>0,"empty treasure");

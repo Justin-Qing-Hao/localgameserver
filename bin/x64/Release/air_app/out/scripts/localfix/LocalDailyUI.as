@@ -1263,7 +1263,7 @@ package localfix
          {
             bindNativeView(view as DisplayObjectContainer,panel,name);
          }
-         if(name != "fuLuShou" && name != "nineTower" && name != "nineTower1")
+         if(name != "fuLuShou" && name != "nineTower" && name != "nineTower1" && name != "tenYama")
          {
             disableNativeSweep(panel);
          }
