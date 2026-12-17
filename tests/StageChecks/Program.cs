@@ -123,6 +123,21 @@ internal static class StageChecks
             game.info["localMallLimits"]["day"]="20000101";
             BuyWood(1);
             Check(game.GetBagItemCount(101301004)==6,"reset");
+            game.SetMoney("ticket",8000);
+            JsonObject TimeBuy(int id,int count,bool ok=true)=>Call("scene.shopHandler.buy",new(){["shopId"]=id,["count"]=count},ok);
+            TimeBuy(63360,1,false);
+            TimeBuy(63484,2,false);
+            var ring=TimeBuy(63484,1);
+            string ringKey=ring["give"][0]["entityId"].ToString();
+            Check(game.GetMoney("ticket")==800 && (int)ring["shop"]["63484"]["buyCount"]==1,"ring price and limit");
+            TimeBuy(63487,1,false);
+            TimeBuy(63492,3);
+            game=new GameState(path,cfg);
+            var loadedShop=Enter();
+            Check(loadedShop["bag"]["equip"][ringKey]!=null && game.GetBagItemCount(101031012)==3 && game.GetMoney("ticket")==200,"shop reload");
+            game.SetMoney("ticket",8000);
+            TimeBuy(63484,1,false);
+            Check(game.GetMoney("ticket")==8000,"repeat debit");
             Console.WriteLine("PASS mall");
             return;
         }

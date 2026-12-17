@@ -28,6 +28,8 @@ internal sealed partial class GameState
 	private JsonObject BuyShop(JsonObject payload)
 	{
 		int num = ReadInt(payload, "shopId", 0);
+		if (num > 0 && PetRule("Shop", num.ToString()) is JsonObject row && ReadInt(row,"type",0)==6)
+			return ShopPurchaseConsistency.BuyTimeShop(this, payload, row, DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).DateTime);
 		int count = Math.Clamp(ReadInt(payload, "count", 1), 1, 999);
 		if (!shopCatalog.TryGet(num, out var good))
 		{
