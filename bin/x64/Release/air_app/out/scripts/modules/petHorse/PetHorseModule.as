@@ -502,6 +502,8 @@ package modules.petHorse
       private function updateSwitch() : void
       {
          var _loc1_:PetSwitchVo = null;
+         // Activation can switch forms without another click on the tab bar.
+         fightHorseTabBar.setTabbarIndexNoEvent(petInfoVo.isPet ? 0 : 1);
          Unify.hide(iconPet,iconHorse,btnPet,btnHorse,btnChange,switchIcon,btnHeti,iconHeti,hetiIcon);
          if(petInfoVo.isSwitch == false)
          {
