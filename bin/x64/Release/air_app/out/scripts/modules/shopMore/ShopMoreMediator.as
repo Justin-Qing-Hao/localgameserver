@@ -24,7 +24,7 @@ package modules.shopMore
       private function onSendMessage(param1:MoonEvent) : void
       {
          var _loc2_:ShopMoreVo = param1.data as ShopMoreVo;
-         if(_loc2_.type == 1)
+         if(_loc2_.type == 1 || _loc2_.shopType == 24)
          {
             proxy.type = _loc2_.shopType;
             facade.sendNotification("OPEN_SHOP_ITEM");

@@ -10,7 +10,7 @@ internal static class PetTrialHandlerContract
 
 	private const string Key = "__localPetTrialV1";
 
-	private const string Pin = "99e411c0b6057839323a984a9e213a5443f7324e41890874ed59cd5b8dfec7d3";
+	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameState,JsonObject> RuleCache = new();
 
 	private static string S(JsonNode n)
 	{
@@ -41,7 +41,7 @@ internal static class PetTrialHandlerContract
 
 	private static JsonObject Table(GameState s, string n)
 	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
+		return s.ClientTable(n);
 	}
 
 	private static JsonObject Row(GameState s, string t, int id)
@@ -91,96 +91,36 @@ internal static class PetTrialHandlerContract
 		return jsonObject;
 	}
 
-	private static JsonObject Rules(GameState s)
+	private static JsonObject Rules(GameState s) => RuleCache.GetValue(s, BuildRules);
+
+	private static JsonObject BuildRules(GameState s)
 	{
-		JsonObject jsonObject = Table(s, "LocalPetTrialRules");
-		JsonObject jsonObject2 = Table(s, "PetChallengeLayer");
-		JsonObject jsonObject3 = Table(s, "PetChallengDungeon");
-		if (N(jsonObject["version"]) != 1 || jsonObject2.Count != 20 || jsonObject3.Count != 120)
+		var stages = Table(s,"PetChallengDungeon");
+		var layers = Table(s,"PetChallengeLayer");
+		var monsters = Table(s,"Monster");
+		var choices = new JsonObject();
+		foreach (var pair in stages)
 		{
-			throw new InvalidOperationException("Pet trial original table shape");
+			var stage = pair.Value;
+			var teams = S(stage["monsterId"]).Split(';');
+			var candidates = new JsonArray();
+			for (int i=0; i<teams.Length; i++)
+			{
+				var ids = teams[i].Split(',');
+				if (ids.Length <= 3 && Array.TrueForAll(ids,id=>monsters[id]!=null)) candidates.Add(i);
+			}
+			choices[pair.Key] = candidates;
 		}
-		StringBuilder stringBuilder = new StringBuilder();
-		string[] array = new string[4] { "PetChallengeLayer", "PetChallengDungeon", "Reward", "Shop" };
-		string[] array2 = new string[4] { "id,startId,passId,resetNumber,resetTicket,powerLimit,maxPetLevel,returnCD", "id,layerId,dungeonId,prevId,nextId,dailyCountMax,rewardId,monsterId,elfid", "id,type,subType,count", "id,type,sell_type,sell_subType,sell_count,consume_type,consume_subType,consume_count,showLevel,roleConditions,PetChallengeLayer,visibleAfterDungeonId,purchaseMaxNum,dayPurchaseMaxNum,weekPurchaseMaxNum" };
-		for (int i = 0; i < 4; i++)
+		var rules = new JsonObject { ["safeCandidates"]=choices };
+		foreach (var row in Table(s,"FunctionOpen"))
 		{
-			int num;
-			switch (i)
-			{
-			default:
-				num = 24001;
-				break;
-			case 2:
-				num = 10901;
-				break;
-			case 0:
-			case 1:
-				num = 1;
-				break;
-			}
-			int num2 = num;
-			int num3 = i switch
-			{
-				2 => 10921, 
-				1 => 120, 
-				0 => 20, 
-				_ => 24024, 
-			};
-			JsonObject jsonObject4 = i switch
-			{
-				1 => jsonObject3, 
-				0 => jsonObject2, 
-				_ => Table(s, array[i]), 
-			};
-			for (int j = num2; j <= num3; j++)
-			{
-				if (!(jsonObject4[j.ToString()] is JsonObject jsonObject5) || N(jsonObject5["id"]) != j)
-				{
-					throw new InvalidOperationException("Pet trial table ID");
-				}
-				stringBuilder.Append(array[i]);
-				string[] array3 = array2[i].Split(',');
-				foreach (string propertyName in array3)
-				{
-					stringBuilder.Append('|').Append(S(jsonObject5[propertyName]));
-				}
-				stringBuilder.Append('\n');
-			}
+			string name = S(row.Value["name"]);
+			if (name=="petTower" || name=="dailyFight")
+				rules[name=="petTower" ? "gate" : "dailyGate"] = row.Value.DeepClone();
 		}
-		for (int l = 1; l <= 120; l++)
-		{
-			if (!(jsonObject["safeCandidates"]?[l.ToString()] is JsonArray jsonArray))
-			{
-				throw new InvalidOperationException("Missing candidate audit");
-			}
-			stringBuilder.Append(l).Append('|');
-			for (int m = 0; m < jsonArray.Count; m++)
-			{
-				if (m > 0)
-				{
-					stringBuilder.Append(',');
-				}
-				stringBuilder.Append(N(jsonArray[m], -1));
-			}
-			stringBuilder.Append('\n');
-		}
-		string[] array4 = new string[2] { "gate", "dailyGate" };
-		foreach (string text in array4)
-		{
-			stringBuilder.Append(text);
-			string[] array5 = new string[5] { "level", "dungeonId", "taskId", "roleConditions", "hideAfterDungeonId" };
-			foreach (string propertyName2 in array5)
-			{
-				stringBuilder.Append('|').Append(S(jsonObject[text]?[propertyName2]));
-			}
-			stringBuilder.Append('\n');
-		}
-		if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stringBuilder.ToString()))).ToLowerInvariant() != "99e411c0b6057839323a984a9e213a5443f7324e41890874ed59cd5b8dfec7d3")
-		{
-			throw new InvalidOperationException("Pet trial original configuration fingerprint");
-		}
-		return jsonObject;
+		var signature = stages.ToJsonString()+layers.ToJsonString()+rules.ToJsonString();
+		rules["config"] = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signature)));
+		return rules;
 	}
 
 	private static string Gate(GameState s)
@@ -284,7 +224,7 @@ internal static class PetTrialHandlerContract
 			if (s.info["petDungeonSetting"] is JsonObject jsonObject2)
 			{
 				int num = N(jsonObject2["layerId"], 1);
-				if (num >= 1 && num <= 20)
+				if (num >= 1 && num <= Table(s,"PetChallengeLayer").Count)
 				{
 					jsonObject["layerId"] = num;
 				}
@@ -292,7 +232,7 @@ internal static class PetTrialHandlerContract
 				{
 					foreach (KeyValuePair<string, JsonNode> item in jsonObject3)
 					{
-						if (int.TryParse(item.Key, out var result) && result >= 1 && result <= 120 && N(item.Value?["dailyCnt"]) > 0)
+						if (int.TryParse(item.Key, out var result) && result >= 1 && result <= Table(s,"PetChallengDungeon").Count && N(item.Value?["dailyCnt"]) > 0)
 						{
 							((JsonObject)jsonObject["history"])[item.Key] = new JsonObject { ["dailyCnt"] = 1 };
 						}
@@ -310,7 +250,7 @@ internal static class PetTrialHandlerContract
 			jsonObject["resetCnt"] = 0;
 			jsonObject["token"] = Guid.NewGuid().ToString("N");
 		}
-		if (N(jsonObject["layerId"]) < 1 || N(jsonObject["layerId"]) > 20 || !(jsonObject["history"] is JsonObject) || !(jsonObject["choices"] is JsonObject) || !(jsonObject["shopCounts"] is JsonObject))
+		if (N(jsonObject["layerId"]) < 1 || N(jsonObject["layerId"]) > Table(s,"PetChallengeLayer").Count || !(jsonObject["history"] is JsonObject) || !(jsonObject["choices"] is JsonObject) || !(jsonObject["shopCounts"] is JsonObject))
 		{
 			throw new InvalidOperationException("Invalid pet trial state");
 		}
@@ -420,12 +360,12 @@ internal static class PetTrialHandlerContract
 		JsonObject jsonObject2 = Rules(s);
 		JsonObject jsonObject3 = new JsonObject();
 		JsonObject jsonObject4 = new JsonObject();
-		for (int i = 1; i <= 120; i++)
+		for (int i = 1; i <= Table(s,"PetChallengDungeon").Count; i++)
 		{
 			JsonArray jsonArray = (JsonArray)jsonObject2["safeCandidates"][i.ToString()];
 			if (jsonArray.Count == 0)
 			{
-				jsonObject4[i.ToString()] = "缺少原版技能4108321，本关暂不可用";
+				jsonObject4[i.ToString()] = "当前关卡没有可用的敌方阵容";
 			}
 			if (jsonObject["choices"]?[i.ToString()] != null)
 			{
@@ -444,8 +384,8 @@ internal static class PetTrialHandlerContract
 				["record"] = S(Record(s)["_id"]),
 				["token"] = S(jsonObject["token"]),
 				["day"] = Day(),
-				["config"] = "99e411c0b6057839323a984a9e213a5443f7324e41890874ed59cd5b8dfec7d3",
-				["layerMax"] = 20,
+				["config"] = S(Rules(s)["config"]),
+				["layerMax"] = Table(s,"PetChallengeLayer").Count,
 				["choices"] = jsonObject3,
 				["locked"] = jsonObject4,
 				["retreatUntil"] = L(jsonObject["retreatUntil"]),
@@ -463,7 +403,7 @@ internal static class PetTrialHandlerContract
 			return text;
 		}
 		JsonObject jsonObject = State(s);
-		return (jsonObject == null || q == null || S(q["localOwner"]) != Owner(s) || S(q["localToken"]).Length != 32 || S(q["localToken"]) != S(jsonObject["token"]) || S(q["localConfig"]) != "99e411c0b6057839323a984a9e213a5443f7324e41890874ed59cd5b8dfec7d3" || S(q["localDay"]) != Day() || S(jsonObject["day"]) != Day()) ? "存档或挑战记录已变化，请重新打开宠物试练" : null;
+		return (jsonObject == null || q == null || S(q["localOwner"]) != Owner(s) || S(q["localToken"]).Length != 32 || S(q["localToken"]) != S(jsonObject["token"]) || S(q["localConfig"]) != S(Rules(s)["config"]) || S(q["localDay"]) != Day() || S(jsonObject["day"]) != Day()) ? "存档或挑战记录已变化，请重新打开宠物试练" : null;
 	}
 
 	private static bool Passed(JsonObject st, int id)
@@ -546,7 +486,7 @@ internal static class PetTrialHandlerContract
 		int num2 = N(jsonObject["choices"]?[num.ToString()], -1);
 		if (num2 < 0)
 		{
-			return Error("缺少原版技能4108321，本关暂不可用，未扣除次数");
+			return Error("当前关卡没有可用的敌方阵容，未扣除次数");
 		}
 		JsonObject jsonObject2 = Row(s, "PetChallengDungeon", num);
 		string[] array = S(jsonObject2["monsterId"]).Split(';');
@@ -711,7 +651,7 @@ internal static class PetTrialHandlerContract
 		}
 		else
 		{
-			if (num >= 20)
+			if (num >= Table(s,"PetChallengeLayer").Count)
 			{
 				return Error("已经是原版最后一周天");
 			}
@@ -799,11 +739,9 @@ internal static class PetTrialHandlerContract
 
 	private static JsonObject Buy(GameState s, JsonObject q)
 	{
-		string text = MutationGate(s, q);
-		if (text != null)
-		{
-			return Error(text);
-		}
+		string text = Gate(s);
+		if (text != null) return Error(text);
+		Writable(s);
 		int id = N(q["shopId"]);
 		int num = N(q["count"], -1);
 		JsonObject jsonObject = Row(s, "Shop", id);
@@ -883,8 +821,9 @@ internal static class PetTrialHandlerContract
 				["week"] = Week(),
 				["weekly"] = num10 + num
 			};
-			Rotate(jsonObject2);
+			SyncShopLimits(s);
 			JsonObject jsonObject6 = SaveResult(s);
+			jsonObject6["everyWeekSetting"] = s.info["everyWeekSetting"].DeepClone();
 			jsonObject6["give"] = new JsonArray(jsonObject5);
 			jsonObject6["consume"] = new JsonArray(new JsonObject
 			{
@@ -894,6 +833,17 @@ internal static class PetTrialHandlerContract
 			});
 			return jsonObject6;
 		}
+	}
+
+	private static void SyncShopLimits(GameState s)
+	{
+		s.info["everyWeekSetting"] ??= new JsonObject();
+		var week = s.info["everyWeekSetting"];
+		week["shopBuyCount"] ??= new JsonObject();
+		foreach (var row in State(s)["shopCounts"].AsObject())
+			week["shopBuyCount"][row.Key] = new JsonObject {
+				["buyCount"] = S(row.Value["week"])==Week() ? N(row.Value["weekly"]) : 0
+			};
 	}
 
 	internal static JsonObject Handle(GameState s, string route, JsonObject q)
@@ -948,18 +898,19 @@ internal static class PetTrialHandlerContract
 					}
 				}
 				JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalPetTrial(route, q);
-				if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && Owner(s) != ""
-					&& ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalPetTrialRules.json")))
+				if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && Owner(s) != "")
 				{
 					Rules(s);
 					JsonObject jsonObject2 = Writable(s);
 					jsonObject2.Remove("session");
+					SyncShopLimits(s);
 					jsonObject2.Remove("receipt");
 					Rotate(jsonObject2);
 					Sync(s);
 					s.Save();
 					if (jsonObject["info"] is JsonObject jsonObject3)
 					{
+						jsonObject3["everyWeekSetting"] = s.info["everyWeekSetting"].DeepClone();
 						jsonObject3["petDungeonTeam"] = jsonObject2["team"].DeepClone();
 						jsonObject3["petDungeonSetting"] = Setting(s);
 						if (!(jsonObject3["everyDaySetting"] is JsonObject))

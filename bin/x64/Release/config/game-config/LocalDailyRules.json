@@ -276,6 +276,28 @@
         300112
       ],
       "vipCounts": "-1"
+    },
+    "27": {
+      "id": 27,
+      "name": "丹熏山",
+      "category": "forest",
+      "freeLimit": 2,
+      "paidCost": 200,
+      "gate": {
+        "level": 1,
+        "content": "神兽森林",
+        "id": 4,
+        "activityId": -1,
+        "name": "forest",
+        "hideAfterDungeonId": 0,
+        "taskId": 1,
+        "dungeonId": "6",
+        "roleConditions": 0
+      },
+      "entries": [
+        300113
+      ],
+      "vipCounts": "-1"
     }
   },
   "stages": {
@@ -1723,6 +1745,23 @@
       "description": "地  点：碧水深渊 nBOSS：建马 n等  级：144 n推  荐：1510000 n掉落：n流荧金鬃、流荧鳞皮 n流荧龙角、流荧马蹄 n滢晶石",
       "entry": true,
       "level": 144,
+      "previous": "-1",
+      "from": "-1",
+      "finishBId": 0,
+      "closeType": 3,
+      "type": 0,
+      "kind": "battle",
+      "magicweaponId": -1,
+      "magicweaponLevel": -1
+    },
+    "300113": {
+      "id": 300113,
+      "root": 300113,
+      "group": 27,
+      "name": "丹熏山",
+      "description": "地  点：丹熏山 nBOSS：耳鼠 n等  级：130 n推  荐：1268000 n掉落：n耳鼠锐魂、耳鼠体魂 n耳鼠锋魂、耳鼠疾魂 n灵纹妖玉、灵纹玉髓",
+      "entry": true,
+      "level": 130,
       "previous": "-1",
       "from": "-1",
       "finishBId": 0,
@@ -3961,7 +4000,6 @@
   "unsupported": [
     "竞技场",
     "斗宠大会",
-    "宠物试练",
     "镇妖塔",
     "世界BOSS",
     "十绝阵"
@@ -3973,7 +4011,8 @@
     "1",
     "8",
     "9",
-    "25"
+    "25",
+    "27"
   ],
   "vip": {
     "0": {
@@ -4693,7 +4732,5 @@
     }
   },
   "blessingDurationMinutes": 30,
-  "blockedForestStages": [
-    300113
-  ]
+  "blockedForestStages": []
 }

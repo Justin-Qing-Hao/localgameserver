@@ -257,11 +257,11 @@ package models.proxys
          var param:Object;
          var isCloseSelf:Boolean;
          var timeNum:int;
-         if(["petTower","petTrial","tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","fuLuShou","btn_fls","forest","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
+         if(["tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","fuLuShou","btn_fls","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
          {
             return;
          }
-         if((param1 == "nineTower" || param1 == "tenYama" || param1 == "treeKing") && LocalDailyUI.interceptModule(param1))
+         if((param1 == "nineTower" || param1 == "tenYama" || param1 == "treeKing" || param1 == "forest") && LocalDailyUI.interceptModule(param1))
          {
             return;
          }

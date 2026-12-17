@@ -5,7 +5,9 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-    private JsonObject PetRule(string table,string key)
+    private JsonObject PetRule(string table,string key) => ClientTable(table)[key] as JsonObject;
+
+    internal JsonObject ClientTable(string table)
     {
         string cache="client/"+table;
         if(!featureTables.TryGetValue(cache,out var rows))
@@ -13,7 +15,7 @@ internal sealed partial class GameState
             rows=JsonNode.Parse(File.ReadAllText(Path.Combine(featureConfigRoot,"cg1_20261214_1_newConfig",table+".json"))).AsObject();
             featureTables[cache]=rows;
         }
-        return rows[key] as JsonObject;
+        return rows;
     }
 
     private JsonObject SystemRebirth(JsonObject request)

@@ -132,6 +132,74 @@ internal static class StageChecks
             game.SetMoney("ticket",0);
             Console.WriteLine("Stove OK");
         }
+        if (args.Contains("--trial"))
+        {
+            const string trial="scene.petHandler.";
+            Enter();
+            game.info.Remove("__localPetTrialV1");
+            game.info.Remove("petDungeonSetting");
+            game.info.Remove("__localDailyV1");
+            game.info["p1"]["level"]=168;
+            var dailyTrial=Call("scene.dailyHandler.getLocalDaily");
+            var forest=Call("createSinglePlayerCopy",new(){["mid"]=300101,["rnd"]=123,
+                ["localDailyToken"]=dailyTrial["token"].DeepClone(),["localDailyDay"]=dailyTrial["day"].DeepClone()});
+            Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                ["localDailySession"]=forest["localDailySession"].DeepClone(),["localDailyNext"]=0});
+            for(int attempt=0;attempt<3;attempt++){
+                var branchDaily=Call("scene.dailyHandler.getLocalDaily");
+                var groups=branchDaily["groups"].AsArray();
+                Check((int)groups.Single(g=>(int)g["id"]==25)["remaining"]==3,"forest shared count");
+                Check((int)groups.Single(g=>(int)g["id"]==27)["remaining"]==2-attempt,"branch count");
+                var branch=Call("createSinglePlayerCopy",new(){["mid"]=300113,["rnd"]=123,
+                    ["localDailyToken"]=branchDaily["token"].DeepClone(),["localDailyDay"]=branchDaily["day"].DeepClone()},attempt<2);
+                if(attempt<2) Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                    ["localDailySession"]=branch["localDailySession"].DeepClone(),["localDailyNext"]=0});
+            }
+            Console.WriteLine("forest OK");
+            var snap=Call(trial+"getLocalPetTrial");
+            Check((int)snap["localPetTrial"]["layerMax"]==21,"layers");
+            JsonObject Meta(){
+                var meta=snap["localPetTrial"];
+                return new(){["localOwner"]=meta["owner"].DeepClone(),["localToken"]=meta["token"].DeepClone(),
+                    ["localDay"]=meta["day"].DeepClone(),["localConfig"]=meta["config"].DeepClone()};
+            }
+            var petId=game.info["p1"]["equipments"]["pet"]["entityId"].ToString();
+            var team=Meta();
+            team["pets"]=new JsonArray(petId,"-1","-1");
+            snap=Call(trial+"savePetDungeonTeam",team);
+            var startTrial=Meta();
+            startTrial["petDungeonId"]=1;
+            var sessionTrial=Call(trial+"beginChallengeDungeon",startTrial)["localPetTrialSession"];
+            var endTrial=new JsonObject{["localSession"]=sessionTrial["token"].DeepClone(),["localOwner"]=sessionTrial["owner"].DeepClone(),
+                ["petDungeonId"]=1,["mid"]=900101,["win"]=1};
+            int beans=game.GetMoney("trialStone"),jade=game.GetMoney("lingyu");
+            snap=Call(trial+"endChallengeDugeon",endTrial);
+            Call(trial+"endChallengeDugeon",endTrial);
+            Check(game.GetMoney("trialStone")==beans+2,"reward replay");
+            foreach(int item in new[]{101000020,101000029,101038003}){
+                game.AddGiveToBag(new(){["type"]="item",["subType"]=item,["count"]=2});
+                Call("scene.itemHandler.useItem",new(){["id"]=item,["count"]=2});
+            }
+            Check(game.GetMoney("trialStone")==beans+20004 && game.GetMoney("lingyu")==jade+2,"trial currencies");
+            Call("scene.shopHandler.buy",new(){["shopId"]=24001,["count"]=2});
+            Check(game.GetMoney("trialStone")==beans+19998,"bean shop");
+            Call("scene.shopHandler.buy",new(){["shopId"]=24013,["count"]=1},false);
+            game.info["__localPetTrialV1"]["layerId"]=17;
+            game.SetMoney("trialStone",490000);
+            Call("scene.shopHandler.buy",new(){["shopId"]=24024,["count"]=1});
+            Check(game.GetMoney("trialStone")==0,"branch shop");
+            game.SetMoney("lingyu",100000);
+            Call("scene.shopHandler.buy",new(){["shopId"]=24013,["count"]=3});
+            int left=game.GetMoney("lingyu");
+            Check(left<100000,"jade shop");
+            game=new GameState(path,cfg);
+            var loaded=Enter();
+            Check((int)loaded["everyWeekSetting"]["shopBuyCount"]["24013"]["buyCount"]==3,"weekly reload");
+            Call("scene.shopHandler.buy",new(){["shopId"]=24013,["count"]=1},false);
+            Check(game.GetMoney("lingyu")==left,"weekly debit");
+            Console.WriteLine("trial OK");
+            return;
+        }
         if (args.Contains("--mall"))
         {
             Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});

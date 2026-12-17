@@ -74,6 +74,20 @@ package models.vo.module
          super();
       }
       
+      override public function buildFromObject(param1:Object) : void
+      {
+         super.buildFromObject(param1);
+         if(id == 101000020 || id == 101000029)
+         {
+            isUse = 1;
+            isBatch = 1;
+            attributeT1 = "coin";
+            attributeT2 = "direct";
+            attributeV1 = id == 101000020 ? "trialStone" : "lingyu";
+            attributeV2 = "1";
+         }
+      }
+
       public function get clone() : PropVo
       {
          var _loc1_:PropVo = new PropVo();

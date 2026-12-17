@@ -9,17 +9,15 @@ internal sealed partial class GameState
 {
 	internal JsonObject Handle(string route, JsonObject payload)
 	{
-		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily") &&
+		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily"
+             or "scene.petHandler.getLocalPetTrial" or "scene.petHandler.finishLocalPetTrial" or "scene.petHandler.abandonLocalPetTrial") &&
 			(route.StartsWith("scene.local", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.demonTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.rebirthTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.gmHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.userMazeHandler.", StringComparison.Ordinal) ||
 			 route.Contains("Local", StringComparison.Ordinal) && !route.StartsWith("scene.recordHandler.", StringComparison.Ordinal) ||
-			 route is "scene.petHandler.beginChallengeDungeon" or "scene.petHandler.endChallengeDugeon"
-			 or "scene.petHandler.resetPetChallengeDungeon" or "scene.petHandler.resetPreLayer"
-			 or "scene.petHandler.savePetDungeonTeam" or "scene.petHandler.toNextLayer"
-			 or "scene.copyHandler.getHaloReward" or "scene.haloHandler.buyHaloRewardCnt"
+			 route is "scene.copyHandler.getHaloReward" or "scene.haloHandler.buyHaloRewardCnt"
 			 or "scene.haloHandler.getDungeonId" or "scene.haloHandler.getHaloDungeonLog"))
 			return Error(400, "该功能已关闭");
 		if (IsOnlineRoute(route))

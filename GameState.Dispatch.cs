@@ -770,7 +770,7 @@ internal sealed partial class GameState
 
 	internal JsonObject HandleCoreBeforeLocalBagCapacity(string P_0, JsonObject P_1)
 	{
-		return GiftHandlerContract.Handle(this, P_0, P_1);
+		return PetTrialHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal void NormalizeInfoBeforeLocalBagCapacity(JsonObject P_0)

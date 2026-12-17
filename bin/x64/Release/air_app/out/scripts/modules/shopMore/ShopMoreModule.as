@@ -7,7 +7,6 @@ package modules.shopMore
    import modules.utils.Unify;
    import org.moon.TextManager;
    import org.moon.event.MoonEvent;
-   import org.moon.sun.McButton;
    import org.moon.sun.McTabBar;
    
    public class ShopMoreModule extends ShopModule
@@ -15,7 +14,6 @@ package modules.shopMore
       
       private var tabbarMc:McTabBar;
       
-      private var mcBtn:McButton;
       
       public function ShopMoreModule()
       {
@@ -29,7 +27,7 @@ package modules.shopMore
          var _loc3_:TextField = null;
          tabbarMc = this.getMcTabBar(["left1","left2","left3","left4"]);
          tabbarMc.tabbarIndex = 0;
-         var _loc2_:Array = ["更\n多\n商\n店"];
+         var _loc2_:Array = ["\u8bd5\n\u70bc\n\u5546\n\u5e97"];
          _loc4_ = 3;
          while(_loc4_ >= 1)
          {
@@ -45,24 +43,15 @@ package modules.shopMore
             _loc3_.text = _loc2_[_loc4_];
             _loc4_++;
          }
-         tabbarMc.removeMcItem(3);
-         mcBtn = this.createMcButton("left4");
-         mcBtn.buttonmc.visible = false;
-         mcBtn.buttonmc.mouseEnabled = false;
       }
       
       override protected function onTabbarChange(param1:MoonEvent) : void
       {
-         var _loc2_:int = tabbarMc.tabbarIndex + 1;
+         var _loc2_:int = tabbarMc.tabbarIndex == 3 ? 11 : tabbarMc.tabbarIndex + 1;
          var _loc3_:ShopMoreVo = Unify.vo(_loc2_,"ShopMore");
          this.newDispatchEvent("change",_loc3_);
       }
       
-      override protected function onMoonHandler(param1:MoonEvent) : void
-      {
-         var _loc2_:ShopMoreVo = Unify.vo(4,"ShopMore");
-         this.newDispatchEvent("change",_loc2_);
-      }
       
       public function hideButtons() : void
       {

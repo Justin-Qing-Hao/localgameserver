@@ -602,7 +602,7 @@ package localfix
       
       private static function nativeModule(id:int) : String
       {
-         return id == 3 ? "nineTower" : (id == 5 ? "tenYama" : (id == 7 ? "treeKing" : (id == 25 ? "forest" : (id == 1 || id == 8 || id == 9 ? "fuLuShou" : ""))));
+         return id == 3 ? "nineTower" : (id == 5 ? "tenYama" : (id == 7 ? "treeKing" : (id == 25 || id == 27 ? "forest" : (id == 1 || id == 8 || id == 9 ? "fuLuShou" : ""))));
       }
       
       private static function nativeSame(e:int, owner:Object, rid:String) : Boolean
@@ -995,7 +995,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id))
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1010,7 +1010,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id))
+         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1039,7 +1039,7 @@ package localfix
          {
             return true;
          }
-         if(!isYamaEntry(id) && !isTreeEntry(id) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
+         if(!isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
          {
             alert("该分支暂未接入日常挑战");
             return true;
@@ -1073,7 +1073,7 @@ package localfix
                return;
             }
             found = nativeStages[id];
-            if(!found || found.stage.locked || isYamaEntry(id) && int(found.group.id) != 5 || isTreeEntry(id) && int(found.group.id) != 7)
+            if(!found || found.stage.locked || id >= 300101 && id <= 300113 && int(found.group.id) != (id == 300113 ? 27 : 25) || isYamaEntry(id) && int(found.group.id) != 5 || isTreeEntry(id) && int(found.group.id) != 7)
             {
                nativeBusy = false;
                alert(found ? String(found.stage.locked) : "该关卡暂未接入");
@@ -1153,6 +1153,11 @@ package localfix
       }
       
       public static function nativeTreeClick(id:int) : Boolean
+      {
+         return nativeStageClick(id);
+      }
+
+      public static function nativeStageClick(id:int) : Boolean
       {
          if(!isLocal())
          {
@@ -1261,7 +1266,7 @@ package localfix
       {
          var second:Boolean = false;
          // A quest or post-battle return can mount the panel before daily data is available.
-         if((name == "tenYama" || name == "treeKing") && view && isLocal() && (!nativeValid() || nativeName != name))
+         if((name == "tenYama" || name == "treeKing" || name == "forest") && view && isLocal() && (!nativeValid() || nativeName != name))
          {
             epoch += 1;
             resetNative();
@@ -1270,7 +1275,7 @@ package localfix
             nativeRid = String(cls("modules.utils.Unify").rid);
             nativeEpoch = epoch;
          }
-         if((!nativeValid() && name != "tenYama" && name != "treeKing") || !view || !isLocal())
+         if((!nativeValid() && name != "tenYama" && name != "treeKing" && name != "forest") || !view || !isLocal())
          {
             return;
          }
@@ -1289,6 +1294,29 @@ package localfix
          }
          if(name == "forest")
          {
+            var branch:Sprite = new Sprite();
+            branch.buttonMode = true;
+            branch.mouseChildren = false;
+            branch.graphics.beginFill(0x56351C,0.95);
+            branch.graphics.lineStyle(2,0xFFDC83);
+            branch.graphics.drawRoundRect(0,0,162,34,12);
+            branch.graphics.endFill();
+            var label:TextField = new TextField();
+            label.defaultTextFormat = new TextFormat("Microsoft YaHei",16,0xFFF2BB,true,null,null,null,null,"center");
+            label.width = 162;
+            label.height = 28;
+            label.y = 4;
+            var left:int = nativeRemain(300113);
+            label.text = "丹熏山 " + (left < 0 ? "130级" : "剩余 " + left + "/2");
+            branch.addChild(label);
+            branch.x = 55;
+            branch.y = 504;
+            branch.addEventListener("click",function(event:MouseEvent):void
+            {
+               event.stopPropagation();
+               nativeStageClick(300113);
+            });
+            view.addChild(branch);
             nativeDisable(panel.getChildByName("btn_buy"),"森林独立购买次数暂不可用；可直接确认点券再次挑战。");
             nativeDisable(panel.getChildByName("btn_sweep"),"扫荡暂未接入日常挑战。");
          }
@@ -1352,7 +1380,7 @@ package localfix
       
       private static function target(id:int) : Boolean
       {
-         return id >= 300101 && id <= 300112 || id >= 100011 && id <= 100303 || id >= 400101 && id <= 401501 && id % 100 == 1 || [200101,200201,200301,700101,700102,700201,700202,700301,700302].indexOf(id) >= 0;
+         return id >= 300101 && id <= 300113 || id >= 100011 && id <= 100303 || id >= 400101 && id <= 401501 && id % 100 == 1 || [200101,200201,200301,700101,700102,700201,700202,700301,700302].indexOf(id) >= 0;
       }
       
       private static function battle() : Object

@@ -1,6 +1,7 @@
 package controllers
 {
    import com.wdcgame.utils.SimpleTextLog;
+   import localfix.LocalPetTrialUI;
    import flash.utils.getTimer;
    import models.GameData;
    import models.net.LoginSocketProxy;
@@ -43,6 +44,10 @@ package controllers
             if(requestvo.loading)
             {
                WaitLayer.Show();
+            }
+            if(requestvo.route == "scene.petHandler.endChallengeDugeon")
+            {
+               LocalPetTrialUI.decorateRequest(requestvo);
             }
             getProxy().request(requestvo.route,requestvo.param,handReceiveOnRequest);
             facade.sendNotification("CMD_PROPLIST_COLLECT",requestvo.param,requestvo.route);

@@ -45,6 +45,11 @@ package com.wdcgame.engine.model.proxy
             if(_loc6_.hasOwnProperty(_loc5_))
             {
                _loc3_ = int(_loc6_[_loc5_]);
+               if(_loc3_ == 4108321 && param1 >= 1500101 && param1 <= 1511523)
+               {
+                  _loc3_ = 4108320;
+                  _loc6_[_loc5_] = _loc3_;
+               }
                _loc2_ = SkillModelManager.getIns().getSkillConfigVOByID(_loc3_,true);
                if(_loc2_)
                {

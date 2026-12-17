@@ -83,7 +83,7 @@ internal static class GiftNicknameContract
 		int num2 = (p.ContainsKey("index") ? N(p["index"]) : 0);
 		int num3 = ((!p.ContainsKey("count") && !p.ContainsKey("num")) ? 1 : N(n));
 		// PropItem omits the quantity and UseItemCmd serializes it as zero.
-		if (num == 101037001 && S(p["count"]) == "0" && !p.ContainsKey("num")) num3 = 1;
+		if (num is 101037001 or 101000020 or 101000029 or 101038003 && S(p["count"]) == "0" && !p.ContainsKey("num")) num3 = 1;
 		if (num2 < 0 || num2 > 1)
 		{
 			return Error("角色选择无效");
@@ -118,6 +118,20 @@ internal static class GiftNicknameContract
 		if (!(jsonObject5[num.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject6) || S(jsonObject6["type"]) != "item")
 		{
 			return Error("道具资料不存在，未扣物");
+		}
+		if (num is 101000020 or 101000029 or 101038003)
+		{
+			var game = (GameState)s;
+			string currency = num == 101000029 ? "lingyu" : "trialStone";
+			int amount = num3 * (num == 101038003 ? 10000 : 1);
+			if (game.GetMoney(currency) > int.MaxValue-amount) return Error("试炼货币已达上限");
+			jsonObject6 = jsonObject6.DeepClone().AsObject();
+			jsonObject6["isUse"] = 1;
+			jsonObject6["isBatch"] = 1;
+			jsonObject6["attributeT1"] = "coin";
+			jsonObject6["attributeT2"] = "direct";
+			jsonObject6["attributeV1"] = currency;
+			jsonObject6["attributeV2"] = (amount/num3).ToString();
 		}
 		if (N(jsonObject6["isUse"], 0) != 1)
 		{
