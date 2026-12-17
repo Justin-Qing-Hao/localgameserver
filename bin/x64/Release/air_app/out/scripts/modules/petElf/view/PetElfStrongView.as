@@ -51,6 +51,8 @@ package modules.petElf.view
          Unify.displayRank(_loc1_,3,23,0,231,391);
          light = MaterialManager.getIns().getMovieClip("selectLight");
          light.stop();
+         light.mouseEnabled = false;
+         light.mouseChildren = false;
          txtCurr = this.createtTitleTextMultiline(170,270,160,140,"",0,14);
          txtNext = this.createtTitleTextMultiline(409,270,160,140,"",0,14);
          txtExp = this.createTextField(293,250,90,21,"center",14,16777215);
@@ -157,6 +159,7 @@ package modules.petElf.view
                currPropBody = param1;
                selectItemId = currPropBody.prop.ID;
                this.setParam();
+               this.newDispatchEvent("refineStone",null);
             }
          }
       }
@@ -174,6 +177,7 @@ package modules.petElf.view
       
       protected function addPetEntityId() : void
       {
+         delete _param["petEntityId"];
          if(targetBody.prop.itemVo.data2)
          {
             _param["petEntityId"] = targetBody.prop.itemVo.data2;

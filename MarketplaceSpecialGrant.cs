@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -310,7 +310,7 @@ internal static class MarketplaceSpecialGrant
 		int num = N(item["id"]);
 		JsonNode jsonNode = Table(s, "PetElf")[num.ToString(CultureInfo.InvariantCulture)];
 		JsonNode jsonNode2 = Table(s, "Pet")[N(pet["id"]).ToString(CultureInfo.InvariantCulture)];
-		int quality = N(jsonNode2?["quality"], N(pet["quality"]));
+		int quality = N(pet["quality"], N(jsonNode2?["quality"]));
 		int species = N(jsonNode2?["wearELfType"], -1);
 		JsonObject jsonObject2 = Table(s, "PetElfAtt");
 		JsonNode jsonNode3 = jsonObject2[N(jsonNode["baseId"]).ToString(CultureInfo.InvariantCulture)];
@@ -389,7 +389,7 @@ internal static class MarketplaceSpecialGrant
 				{
 					return Failure("真灵或灵宠配置缺失");
 				}
-				if (N(jsonObject6["quality"]) < N(jsonObject5["petQuality"]))
+				if (N(jsonObject["quality"], N(jsonObject6["quality"])) < N(jsonObject5["petQuality"]))
 				{
 					return Failure("灵宠星级不足，无法穿戴此真灵");
 				}

@@ -580,6 +580,20 @@ internal sealed partial class GameState
 				if (item.Value is JsonObject obj)
 				{
 					num += ReadInt(obj, "hpMax", 0) + ReadInt(obj, "atk", 0) * 20 + ReadInt(obj, "phyDef", 0) * 10;
+					if (item.Key == "petElf")
+					{
+						foreach (var key in new[]{"reHP","hit","dodge","critical","toughness","lucky","guardian"})
+							extra += ReadInt(obj, key, 0);
+						if (obj["petElfAtt"]?["special"] is JsonObject special)
+						{
+							foreach (var stat in special)
+							{
+								int weight = stat.Key switch { "atk" => 20, "phyDef" => 10, _ => 1 };
+								if (double.TryParse(stat.Value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value))
+									extra += (int)(value * weight);
+							}
+						}
+					}
 				}
 			}
 		}

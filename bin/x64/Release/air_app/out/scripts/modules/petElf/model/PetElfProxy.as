@@ -1,6 +1,7 @@
 package modules.petElf.model
 {
    import com.ywxgame.models.manager.BagModelManager;
+   import com.ywxgame.models.manager.PetHorseManager;
    import models.proxys.RequestProxy;
    import models.vo.pet.PetElfAdvanceVo;
    import models.vo.pet.PetElfRefinePropVo;
@@ -86,6 +87,10 @@ package modules.petElf.model
       {
          trace(param1);
          this.updateSaveData(param1);
+         if(param1.pet)
+         {
+            PetHorseManager.getIns().updateItem(param1);
+         }
          facade.sendNotification("UPDATE_PET_ELF",param1);
          var _loc4_:PetElfRefinePropVo = Unify.vo(param.itemId,"PetElfRefineProp");
          var _loc3_:int = int(_loc4_.refineExp.split(";").indexOf(String(param1.exp)));
@@ -111,6 +116,10 @@ package modules.petElf.model
             }
          }
          this.updateSaveData(param1);
+         if(param1.pet)
+         {
+            PetHorseManager.getIns().updateItem(param1);
+         }
          facade.sendNotification("UPDATE_PET_ELF",param1);
          this.alert(0,"进阶成功");
       }
@@ -123,6 +132,10 @@ package modules.petElf.model
       private function rebirthBack(param1:Object) : void
       {
          this.updateSaveData(param1);
+         if(param1.pet)
+         {
+            PetHorseManager.getIns().updateItem(param1);
+         }
          facade.sendNotification("UPDATE_PET_ELF",param1);
          this.alert(0,"重生成功");
       }
@@ -136,6 +149,10 @@ package modules.petElf.model
       {
          this.removePetElf(param1);
          this.updateSaveData(param1);
+         if(param1.pet)
+         {
+            PetHorseManager.getIns().updateItem(param1);
+         }
          facade.sendNotification("UPDATE_PET_ELF",param1);
          this.alert(0,"放生成功");
       }

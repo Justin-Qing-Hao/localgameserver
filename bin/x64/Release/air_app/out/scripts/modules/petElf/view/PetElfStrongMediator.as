@@ -9,6 +9,7 @@ package modules.petElf.view
       {
          super(param1,param2,param3);
          viewer.newAddEventListener("change",onChange);
+         viewer.newAddEventListener("refineStone",onStone);
       }
       
       override protected function setListNames() : void
@@ -30,6 +31,11 @@ package modules.petElf.view
          }
       }
       
+      private function onStone(event:MoonEvent) : void
+      {
+         this.buttonHandler("refineStone");
+      }
+
       protected function onChange(param1:MoonEvent) : void
       {
          facade.sendNotification("CLOSE_VIEW");
