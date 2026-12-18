@@ -586,7 +586,7 @@ internal sealed partial class GameState
 				foreach (var slot in slots)
 				{
 					if (slot.Value is not JsonObject equipment) continue;
-					value += ReadDouble(equipment, key, 0);
+					value += slot.Key=="petElf" ? ReadDouble(equipment,key,0) : GetEquipmentAttributeTotal(equipment,key);
 					if (slot.Key == "petElf" && equipment["petElfAtt"]?["special"] is JsonObject special)
 						value += ReadDouble(special, key, 0);
 				}

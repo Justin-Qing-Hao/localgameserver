@@ -301,8 +301,63 @@ internal sealed partial class GameState
 		};
 	}
 
+	private void SyncPetBonuses(JsonObject entered)
+	{
+		bool changed=false;
+		void Sync(JsonObject pet, JsonObject client)
+		{
+			if(pet==null) return;
+			if(pet["skill"]?["aoyi"] is JsonObject legacy)
+			{
+				var cfg=PetRule("Pet",pet["id"].ToString());
+				foreach(var form in new[]{cfg,PetRule("Pet",ReadInt(cfg,"switchId",0).ToString())})
+				{
+					int id=ReadInt(form,"aoyiSkill",-1);
+					if(id<=0 || ReadInt(legacy,id.ToString(),0)<1) continue;
+					string mode=ReadInt(form,"type",1)==2?"horse":"pet";
+					pet["aoyiSkill"]??=new JsonObject();
+					pet["aoyiSkill"][mode]??=new JsonObject();
+					pet["aoyiSkill"][mode][id.ToString()]??=1;
+					legacy.Remove(id.ToString());
+					changed=true;
+				}
+				if(legacy.Count==0) pet["skill"].AsObject().Remove("aoyi");
+				if(client!=null) client["skill"]=pet["skill"].DeepClone();
+			}
+			RecalculatePetFightPower(pet);
+			if(client==null) return;
+			client["aoyiSkill"]=pet["aoyiSkill"]?.DeepClone();
+			client["fightPower"]=pet["fightPower"].DeepClone();
+		}
+		foreach(string p in new[]{"p1","p2"})
+			Sync(info[p]?["equipments"]?["pet"] as JsonObject,entered[p]?["equipments"]?["pet"] as JsonObject);
+		if(info["bag"]?["pet"] is JsonObject pets)
+			foreach(var pair in pets) Sync(pair.Value as JsonObject,entered["bag"]?["pet"]?[pair.Key] as JsonObject);
+		if(changed) Save();
+	}
+
 	private JsonObject StudyPetSkill(JsonObject payload, string bucket)
 	{
+		if(bucket=="aoyi")
+		{
+			var pet=SelectedPet(payload);
+			if(pet==null) return Error(400,"请选择灵宠");
+			int skill=ReadInt(payload,"skillId",0);
+			var cfg=PetRule("Pet",pet["id"].ToString());
+			var rule=PetRule("PetAoyiSkill",pet["id"]+"_"+skill);
+			if(skill<=0 || ReadInt(cfg,"aoyiSkill",0)!=skill || rule==null) return Error(400,"奥义与当前形态不匹配");
+			string mode=ReadInt(cfg,"type",1)==2?"horse":"pet";
+			if(GetPetTrainingTotal(pet)<ReadInt(rule,"trainMax",0)) return Error(400,"额外总培养值不足");
+			int item=ReadInt(rule,"consume_subType",0), count=ReadInt(rule,"consume_count",0);
+			if(ReadInt(pet["aoyiSkill"]?[mode] as JsonObject,skill.ToString(),0)>0) return Error(400,"奥义已解锁");
+			if(item<=0 || count<=0 || GetBagItemCount(item)<count) return Error(400,"奥义解锁材料不足");
+			ConsumeBagItem(item,count);
+			pet["aoyiSkill"]??=new JsonObject();
+			pet["aoyiSkill"][mode]??=new JsonObject();
+			pet["aoyiSkill"][mode][skill.ToString()]=1;
+			SavePetState(pet);
+			return new JsonObject{["code"]=200,["skillId"]=skill,["pet"]=pet.DeepClone(),["consume"]=PetCost(item,count)};
+		}
 		JsonObject jsonObject = FindPetFromPayload(payload);
 		if (jsonObject == null)
 		{

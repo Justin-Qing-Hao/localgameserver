@@ -57,6 +57,7 @@ internal sealed partial class GameState
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
 				{
 					RepairBagElves(entered);
+					SyncPetBonuses(entered);
 					entered["everyDaySetting"] = WashDay().DeepClone();
 					FullMallContract.SyncLimits(this,entered);
 					// Activation bonuses belong to the player, independent of the worn wing.

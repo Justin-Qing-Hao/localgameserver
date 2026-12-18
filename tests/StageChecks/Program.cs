@@ -132,6 +132,30 @@ internal static class StageChecks
             game.SetMoney("ticket",0);
             Console.WriteLine("Stove OK");
         }
+        if(args.Contains("--petbonus"))
+        {
+            var read=Enter()["p1"]["equipments"]["pet"];
+            Check((int)read["aoyiSkill"]["pet"]["4111410"]>=1,"legacy skill");
+            var beast=game.info["p1"]["equipments"]["pet"].AsObject();
+            var claw=beast["equipments"]["glove"].AsObject();
+            Check(game.GetEquipmentAttributeTotal(claw,"atk")==972,"gem and injection");
+            int withGems=game.PetAttributePower(beast);
+            var gems=claw["inlay"].DeepClone();
+            claw["inlay"]=new JsonObject();
+            Check(game.PetAttributePower(beast)<withGems,"gem power");
+            claw["inlay"]=gems;
+            beast["aoyiSkill"]["pet"]=new JsonObject();
+            game.AddGiveToBag(new(){["type"]="item",["subType"]=101712014,["count"]=2});
+            int stock=game.GetBagItemCount(101712014);
+            var req=new JsonObject{["entityId"]=beast["entityId"].DeepClone(),["skillId"]=4111410};
+            Call("scene.petHandler.studyAoyi",req);
+            Call("scene.petHandler.studyAoyi",req,false);
+            Check(game.GetBagItemCount(101712014)==stock-1,"cost");
+            game=new GameState(path,cfg);
+            Check((int)Enter()["p1"]["equipments"]["pet"]["aoyiSkill"]["pet"]["4111410"]==1,"reload");
+            Console.WriteLine("Pet bonuses OK");
+            return;
+        }
         if(args.Contains("--soul"))
         {
             var loaded=Enter();

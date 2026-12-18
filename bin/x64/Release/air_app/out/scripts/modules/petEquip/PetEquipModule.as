@@ -39,10 +39,21 @@ package modules.petEquip
       public function get sealing() : Boolean { return tabbar.tabbarIndex == 4; }
       public static function hideSeal() : void { if(sealMode) closeSoul(); }
 
+      private static function stopFrames(mc:MovieClip) : void
+      {
+         mc.gotoAndStop(1);
+         for(var i:int = 0;i < mc.numChildren;i++)
+         {
+            var child:MovieClip = mc.getChildAt(i) as MovieClip;
+            if(child) stopFrames(child);
+         }
+      }
+
       private static function clip(id:String) : MovieClip
       {
          var C:Class = assets.getDefinition(id) as Class;
          var mc:MovieClip = new C();
+         stopFrames(mc);
          soulPanel.addChild(mc);
          return mc;
       }
@@ -201,7 +212,11 @@ package modules.petEquip
          var iTab:int;
          if(sealMode)
          {
-            s.addChild(host.getMovieClip("soulPanel"));
+            var seal:MovieClip = host.getMovieClip("soulPanel");
+            stopFrames(seal);
+            seal.x = 209;
+            seal.y = 109;
+            s.addChild(seal);
          }
          else
          {
@@ -215,8 +230,8 @@ package modules.petEquip
                var t:MovieClip = clip("leftBtn");
                t.x = 56;
                t.y = 130+82*iTab;
-               t.label.gotoAndStop(iTab+1);
                t.gotoAndStop(tab == iTab ? 2 : 1);
+               t.label.gotoAndStop(iTab+1);
                t.buttonMode = true;
                bindButton(t,"tab",String(iTab));
             }
@@ -244,10 +259,10 @@ package modules.petEquip
          for(i=page*6;i<Math.min(n,page*6+6);i++)
          {
             row = rows[i];
-            soulButton(sealMode ? 527 : 595,150+(i%6)*43,172,row.title,"select",row.key);
+            soulButton(sealMode ? 548 : 595,150+(i%6)*43,172,row.title,"select",row.key);
          }
-         if(page>0) soulButton(sealMode ? 522 : 590,423,78,"上一页","prev");
-         if((page+1)*6<n) soulButton(sealMode ? 607 : 676,423,78,"下一页","next");
+         if(page>0) soulButton(sealMode ? 540 : 590,423,78,"上一页","prev");
+         if((page+1)*6<n) soulButton(sealMode ? 628 : 676,423,78,"下一页","next");
          if(sealMode)
          {
             soulText(225,152,286,98,r.attached || "尚未封魂");
