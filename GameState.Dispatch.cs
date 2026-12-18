@@ -1046,6 +1046,9 @@ internal sealed partial class GameState
 	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject P_0, string P_1)
 	{
 		double num = Math.Max(0.0, ReadDouble(P_0, P_1, 0.0)) + WingAttribute(P_0, P_1);
+		if (info["halo"]?["bag"] is JsonObject halos)
+			foreach (var pair in halos)
+				if (pair.Value is JsonObject halo) num += ReadDouble(halo,P_1,0);
 		if (P_1 is "hpMax" or "mpMax" or "atk" or "phyDef")
 		{
 			var config = FeatureRow("Role", ReadInt(P_0,"charId",0));

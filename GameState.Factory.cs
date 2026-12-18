@@ -876,12 +876,7 @@ internal sealed partial class GameState
 			["part"] = "halo",
 			["count"] = 1,
 			["level"] = 1,
-			["quality"] = 3,
-			["haloFacade"] = 231010001,
-			["hpMax"] = 412,
-			["reHP"] = 2,
-			["hit"] = 83,
-			["facades"] = new JsonObject { ["231010001"] = 1 },
+			["facades"] = new JsonObject(),
 			["train"] = new JsonObject()
 		};
 	}
@@ -903,6 +898,7 @@ internal sealed partial class GameState
 		info["formation"] ??= CreateFormationState();
 		info["halo"] ??= CreateHaloState();
 		info["halo"]["bag"] ??= new JsonObject();
+		RefreshHalos();
 	}
 
 }

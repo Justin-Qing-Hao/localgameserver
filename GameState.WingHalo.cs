@@ -439,88 +439,127 @@ internal sealed partial class GameState
 		return WingClientFix.FindEquippedById(jsonObject.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>().FirstOrDefault((JsonObject item) => ReadInt(item, "id", 0) == id2 || ReadInt(item, "originalWingId", 0) == id2), this, id);
 	}
 
+	// The client sums the flat attributes of every active halo, regardless of wear.
+	private void RefreshHalos()
+	{
+		var bag = info["halo"]["bag"].AsObject();
+		if (bag.Count == 0) return;
+		var halos = ClientTable("Halo");
+		var skins = ClientTable("HaloFacade");
+		var nodes = ClientTable("HaloTrain");
+		var bonuses = new Dictionary<string,List<JsonObject>>();
+		foreach (var (key, value) in bag)
+		{
+			if (value is not JsonObject item || halos[key] is not JsonObject config) continue;
+			item["quality"] = config["quality"].DeepClone();
+			item["resourceId"] = config["resourceId"].DeepClone();
+			EnsureObjectOn(item,"facades");
+			EnsureObjectOn(item,"train");
+			string initial = config["initFacadeIdID"].ToString();
+			var facades = item["facades"].AsObject();
+			facades[initial] = 1;
+			bonuses[key] = new List<JsonObject> { config };
+			// Older saves placed upgrades on the equipped halo instead of their owner.
+			void Collect(string field, JsonObject table, Func<string,JsonObject,string> owner)
+			{
+				var entries = item[field].AsObject();
+				foreach (var (id, data) in entries.ToArray())
+				{
+					if (table[id] is not JsonObject row || data == null) continue;
+					string target = owner(id,row);
+					if (target == key) continue;
+					if (bag[target] is not JsonObject other) continue;
+					EnsureObjectOn(other,field);
+					other[field][id] ??= data.DeepClone();
+					entries.Remove(id);
+				}
+			}
+			Collect("train",nodes,(id,_) => id.Split('_')[0]);
+			Collect("facades",skins,(_,row) => row["haloId"].ToString());
+			if (facades[ReadString(item,"haloFacade","")] == null)
+				item["haloFacade"] = config["initFacadeIdID"].DeepClone();
+		}
+		foreach (var (key,rows) in bonuses)
+		{
+			var item = bag[key].AsObject();
+			foreach (var node in item["train"].AsObject())
+				if (node.Key.StartsWith(key+"_",StringComparison.Ordinal) && nodes[node.Key] is JsonObject nodeRow)
+					rows.Add(nodeRow);
+			foreach (var skin in item["facades"].AsObject())
+				if (skins[skin.Key] is JsonObject skinRow && skinRow["haloId"].ToString()==key && skin.Value != null)
+					rows.Add(skinRow);
+			foreach (string attr in PowerAttributeNames)
+				item[attr] = rows.Sum(row => ReadInt(row,attr,0));
+		}
+	}
+
+	private JsonObject HaloResult(JsonObject cost = null)
+	{
+		RefreshHalos();
+		var power = GiftHandlerContract.Power(this);
+		var consumed = cost == null ? new JsonArray() : ConsumeConfigured(cost,',');
+		Save();
+		return new JsonObject {
+			["code"]=200, ["halo"]=info["halo"].DeepClone(), ["haloId"]=info["halo"]["body"].DeepClone(),
+			["consume"]=consumed,
+			["give"]=new JsonArray(), ["power"]=power["power"].DeepClone(), ["fightPower"]=power["fightPower"].DeepClone()
+		};
+	}
+
 	private JsonObject ActivateHalo(JsonObject payload)
 	{
-		int id = ReadInt(payload, "haloId", 230010001);
-		JsonObject jsonObject = info["halo"]?["bag"]?.AsObject() ?? new JsonObject();
-		info["halo"]["bag"] = jsonObject;
-		JsonObject value = jsonObject[id.ToString(CultureInfo.InvariantCulture)]?.AsObject() ?? CreateHaloItem(id);
-		jsonObject[id.ToString(CultureInfo.InvariantCulture)] = value;
-		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["halo"] = info["halo"].DeepClone(),
-			["consume"] = new JsonArray(),
-			["give"] = new JsonArray()
-		};
+		int id = ReadInt(payload,"haloId",0);
+		if (ClientTable("Halo")[id.ToString()] is not JsonObject config || IsHaloActive(id))
+			return Error(400,"光环不存在或已经激活");
+		if (!CanConsumeConfigured(config,',',out _)) return Error(400,"光环激活材料不足");
+		info["halo"]["bag"][id.ToString()] = CreateHaloItem(id);
+		return HaloResult(config);
 	}
 
 	private JsonObject TrainHalo(JsonObject payload)
 	{
-		int num = ReadInt(payload, "haloId", ReadInt(info["halo"]?.AsObject(), "body", 230010001));
-		JsonObject jsonObject = info["halo"]?["bag"]?.AsObject();
-		if (jsonObject == null || !(jsonObject[num.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject2))
-		{
-			return Error(404, "Halo is not active");
-		}
-		string text = ReadString(payload, "trainId", string.Empty);
-		JsonObject jsonObject3 = (JsonObject)(jsonObject2["train"] = jsonObject2["train"]?.AsObject() ?? new JsonObject());
-		if (!string.IsNullOrWhiteSpace(text))
-		{
-			jsonObject3[text] = new JsonObject
-			{
-				["level"] = 1,
-				["id"] = text
-			};
-		}
-		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["halo"] = info["halo"].DeepClone(),
-			["consume"] = new JsonArray(),
-			["give"] = new JsonArray()
-		};
+		string key = ReadString(payload,"trainId","");
+		string owner = key.Split('_')[0];
+		if (ClientTable("HaloTrain")[key] is not JsonObject row ||
+			info["halo"]["bag"][owner]?["train"] is not JsonObject train)
+			return Error(400,"请先激活对应光环");
+		string prev = row["prevId"].ToString();
+		if (train[key] != null || (prev != "-1" && train[prev] == null))
+			return Error(400,"请按顺序培养光环");
+		if (!CanConsumeConfigured(row,',',out _)) return Error(400,"光环培养材料不足");
+		train[key] = new JsonObject { ["level"]=1, ["id"]=key };
+		return HaloResult(row);
 	}
 
 	private JsonObject EquipHalo(JsonObject payload)
 	{
-		int num = ReadInt(payload, "haloId", 0);
-		if (num > 0 && info["halo"]?["bag"]?[num.ToString(CultureInfo.InvariantCulture)] == null)
-		{
-			return Error(404, "Halo is not active");
-		}
-		info["halo"]["body"] = num;
-		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["haloId"] = num,
-			["halo"] = info["halo"].DeepClone()
-		};
+		int id = ReadInt(payload,"haloId",0);
+		if (id > 0 && !IsHaloActive(id)) return Error(400,"光环尚未激活");
+		info["halo"]["body"] = id;
+		return HaloResult();
 	}
 
 	private JsonObject UpdateHaloFacade(JsonObject payload, bool active)
 	{
-		int num = ReadInt(payload, "haloId", ReadInt(info["halo"]?.AsObject(), "body", 230010001));
-		JsonObject jsonObject = info["halo"]?["bag"]?.AsObject();
-		if (jsonObject == null || !(jsonObject[num.ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject2))
+		int id = ReadInt(payload,"facadeId",0);
+		if (ClientTable("HaloFacade")[id.ToString()] is not JsonObject row ||
+			info["halo"]["bag"][row["haloId"].ToString()] is not JsonObject item)
+			return Error(400,"请先激活对应光环");
+		var skins = item["facades"].AsObject();
+		if (active)
 		{
-			return Error(404, "Halo is not active");
+			if (skins[id.ToString()] != null) return Error(400,"外观已激活");
+			if (!CanConsumeConfigured(row,',',out _)) return Error(400,"外观激活材料不足");
+			skins[id.ToString()] = 1;
 		}
-		int num2 = ReadInt(payload, "facadeId", 231010001);
-		jsonObject2["haloFacade"] = num2;
-		JsonObject jsonObject3 = (JsonObject)(jsonObject2["facades"] = jsonObject2["facades"]?.AsObject() ?? new JsonObject());
-		jsonObject3[num2.ToString(CultureInfo.InvariantCulture)] = 1;
-		Save();
-		return new JsonObject
+		else
 		{
-			["code"] = 200,
-			["halo"] = info["halo"].DeepClone(),
-			["consume"] = new JsonArray(),
-			["active"] = active
-		};
+			if (skins[id.ToString()] == null) return Error(400,"外观尚未激活");
+			item["haloFacade"] = id;
+		}
+		var result = HaloResult(active ? row : null);
+		result["active"] = active;
+		return result;
 	}
 
 	private JsonObject BuyHaloReward(JsonObject payload)

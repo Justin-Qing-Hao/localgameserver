@@ -37,6 +37,47 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if(args.Contains("--halo"))
+        {
+            var loaded=Enter()["halo"]["bag"].AsObject();
+            Console.WriteLine($"Loaded {loaded.Count} halos, role power {game.info["power"]}");
+            if(loaded["230020001"]!=null) Check((int)loaded["230020001"]["atk"]>=41,"old halo repair");
+            var state=game.info["halo"].AsObject();
+            state["bag"]=new JsonObject();
+            state["body"]=-1;
+            int Score()=>(int)GiftHandlerContract.Power(game)["p1"];
+            int baselineHalo=Score();
+            void GiveHalo(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
+            JsonObject HaloCall(string action,string key,JsonNode value,bool ok=true)=>
+                Call("scene.haloHandler."+action,new(){[key]=value},ok);
+            GiveHalo(101046011,2);
+            var activation=HaloCall("activeHalo","haloId",230010001);
+            int activated=Score();
+            Check(activated>baselineHalo && (int)activation["power"]==activated,"activation");
+            HaloCall("activeHalo","haloId",230010001,false);
+            GiveHalo(101046001,50);
+            HaloCall("trainHalo","trainId","230010001_102",false);
+            int stock=game.GetBagItemCount(101046001);
+            var trained=HaloCall("trainHalo","trainId","230010001_101");
+            int nodeScore=Score();
+            Check(nodeScore>activated && (int)trained["halo"]["bag"]["230010001"]["hit"]==95 &&
+                stock-game.GetBagItemCount(101046001)==18,"training");
+            GiveHalo(101046105,2);
+            HaloCall("changeFacade","facadeId",231010002,false);
+            var skin=HaloCall("activeFacade","facadeId",231010002);
+            int finalScore=Score();
+            Check(finalScore>nodeScore && (int)skin["halo"]["bag"]["230010001"]["lucky"]==39,"skin");
+            HaloCall("activeFacade","facadeId",231010002,false);
+            HaloCall("changeFacade","facadeId",231010002);
+            HaloCall("equipHalo","haloId",230010001);
+            HaloCall("changeFacade","facadeId",231010001);
+            Check(Score()==finalScore,"skin switch");
+            game=new GameState(path,cfg);
+            var reloaded=Enter();
+            Check((int)reloaded["p1"]["fightPower"]==finalScore && (int)reloaded["halo"]["bag"]["230010001"]["hit"]==95,"halo reload");
+            Console.WriteLine($"Halo OK {baselineHalo} {activated} {nodeScore} {finalScore}");
+            return;
+        }
         if(args.Contains("--audit"))
         {
             var auditEntry=Enter();

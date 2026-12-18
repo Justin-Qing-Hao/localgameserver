@@ -57,6 +57,8 @@ internal sealed partial class GameState
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
 				{
 					RepairBagElves(entered);
+					RefreshHalos();
+					entered["halo"] = info["halo"].DeepClone();
 					SyncPetBonuses(entered);
 					entered["everyDaySetting"] = WashDay().DeepClone();
 					FullMallContract.SyncLimits(this,entered);
