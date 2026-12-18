@@ -322,11 +322,46 @@ package modules.petHorse
          }
          else if(petInfoVo)
          {
+            if(petInfoVo.isPet && petInfoVo.configVo.hetiId > 0)
+            {
+               previewFusion();
+               return;
+            }
             if(!petInfoVo.isSwitch) fightHorseTabBar.setTabbarIndexNoEvent(0);
             this.newDispatchEvent("PET_HORSE_SWITCH");
          }
       }
       
+      private function previewFusion() : void
+      {
+         var form:PetUserVO = petInfoVo.horseUserVo;
+         if(!petInfoVo.isSwitch || !form || form.isInHeti || (petInfoVo.petUserVo && petInfoVo.petUserVo.isInHeti))
+         {
+            checkPetHorse();
+            return;
+         }
+         var showFusion:Boolean = fightHorseTabBar.tabbarIndex == 1;
+         if(showFusion)
+         {
+            // Keep the battle and inventory objects on the original pet.
+            var preview:PetInfoVo = new PetInfoVo();
+            preview.petItemVo = new PetItemVo();
+            preview.petItemVo.id = petInfoVo.configVo.hetiId;
+            preview.petItemVo.sex = petItemVo.sex;
+            preview.petItemVo.facadeId = petItemVo.facadeId;
+            preview.petItemVo.showFace = petItemVo.showFace;
+            preview.setHorseUservo(form);
+            preview.setPetUservo(petInfoVo.petUserVo);
+            petDisplay.create(preview);
+         }
+         else
+         {
+            createRole();
+         }
+         iconPet.gotoAndStop(showFusion ? 1 : 2);
+         iconHeti.gotoAndStop(showFusion ? 2 : 1);
+      }
+
       private function createListBar() : void
       {
          petIndex = 0;
