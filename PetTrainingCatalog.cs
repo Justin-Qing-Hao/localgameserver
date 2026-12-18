@@ -13,16 +13,11 @@ internal sealed class PetTrainingCatalog
 
 	private readonly Dictionary<int, PetTrainingRequirement> requirements = new Dictionary<int, PetTrainingRequirement>();
 
-	private int totalTrainingLimit = 9;
-
-	internal int TotalTrainingLimit => totalTrainingLimit;
-
 	internal PetTrainingCatalog(string configRoot)
 	{
 		LoadRequirements(Path.Combine(configRoot, "PetTrain.json"));
-		LoadFruitLimits(Path.Combine(configRoot, "PetTrainMax.json"));
 		LoadFruits(Path.Combine(configRoot, "Prop.json"));
-		DiagnosticLog.Write($"[pet] loaded {fruits.Count} training fruits, {requirements.Count} training levels; total limit={totalTrainingLimit}");
+		DiagnosticLog.Write($"[pet] loaded {fruits.Count} training fruits, {requirements.Count} training levels");
 	}
 
 	internal static bool IsTrainingFruit(int id)
@@ -35,9 +30,9 @@ internal sealed class PetTrainingCatalog
 		return fruits.TryGetValue(id, out fruit);
 	}
 
-	internal bool TryGetLevelRequirement(int level, out PetTrainingRequirement requirement)
+	internal bool TryGetLevelRequirement(int level, int quality, out PetTrainingRequirement requirement)
 	{
-		return requirements.TryGetValue(level, out requirement);
+		return requirements.TryGetValue(level, out requirement) && quality >= requirement.Quality;
 	}
 
 	private void LoadRequirements(string path)
@@ -54,26 +49,12 @@ internal sealed class PetTrainingCatalog
 		}
 	}
 
-	private void LoadFruitLimits(string path)
-	{
-		foreach (var item2 in ReadRows(path))
-		{
-			int item = item2.Id;
-			int num = ReadInt(item2.Value, "trainMax", 0);
-			if (num > 0 && item == 0)
-			{
-				totalTrainingLimit = num;
-			}
-		}
-	}
-
 	private void LoadFruits(string path)
 	{
-		Dictionary<int, int> dictionary = ReadRows(Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, "PetTrainMax.json")).ToDictionary(((int Id, JsonObject Value) pair) => pair.Id, ((int Id, JsonObject Value) pair) => ReadInt(pair.Value, "trainMax", 0));
-		Dictionary<int, JsonObject> dictionary2 = ReadRows(path).ToDictionary(((int Id, JsonObject Value) pair) => pair.Id, ((int Id, JsonObject Value) pair) => pair.Value);
+		Dictionary<int, JsonObject> props = ReadRows(path).ToDictionary(((int Id, JsonObject Value) pair) => pair.Id, ((int Id, JsonObject Value) pair) => pair.Value);
 		foreach (int trainingFruitId in TrainingFruitIds)
 		{
-			if (!dictionary2.TryGetValue(trainingFruitId, out var value))
+			if (!props.TryGetValue(trainingFruitId, out var value))
 			{
 				continue;
 			}
@@ -107,8 +88,7 @@ internal sealed class PetTrainingCatalog
 			}
 			if (list.Count != 0)
 			{
-				int valueOrDefault = dictionary.GetValueOrDefault(trainingFruitId, int.MaxValue);
-				fruits[trainingFruitId] = new PetTrainingFruit(trainingFruitId, list.ToArray(), (valueOrDefault > 0) ? valueOrDefault : int.MaxValue);
+				fruits[trainingFruitId] = new PetTrainingFruit(trainingFruitId, list.ToArray());
 			}
 		}
 	}

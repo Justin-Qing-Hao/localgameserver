@@ -291,37 +291,34 @@ internal sealed partial class GameState
 		{
 			return Error(500, $"Not enough pet training fruit ({fruit.Id})");
 		}
-		int totalTraining = GetPetTrainingTotal(pet);
-		if (totalTraining >= petTrainingCatalog.TotalTrainingLimit)
+		// PetTrain defines each upgrade by current level and star rating, as in PHTrainView.
+		int quality = ReadInt(pet, "quality", 0);
+		int Level(string key) => Math.Max(0, ReadInt(pet[key] as JsonObject, "level", 0));
+		var eligible = fruit.Rolls.Where(roll =>
+			petTrainingCatalog.TryGetLevelRequirement(Level(roll.ProgressAttribute), quality, out _)).ToArray();
+		if (eligible.Length == 0)
 		{
-			return Error(500, "Pet total training has reached its limit");
+			return Error(400, "当前星级已达培养上限");
 		}
-		PetTrainingRoll[] array = fruit.Rolls.Where((PetTrainingRoll roll) => CanStartPetTraining(pet, roll.ProgressAttribute, fruit.LevelLimit, totalTraining)).ToArray();
-		if (array.Length == 0)
+
+		var roll = SelectPetTrainingRoll(eligible);
+		string key = roll.ProgressAttribute;
+		EnsureObjectOn(pet, key);
+		var progress = pet[key].AsObject();
+		int start = Level(key);
+		int level = start;
+		int exp = Math.Max(0, ReadInt(progress, "exp", 0)) + roll.Experience;
+		while (petTrainingCatalog.TryGetLevelRequirement(level, quality, out var requirement) && exp >= requirement.Experience)
 		{
-			return Error(500, "Pet training has reached its configured limit");
+			exp -= requirement.Experience;
+			level++;
 		}
-		PetTrainingRoll petTrainingRoll = SelectPetTrainingRoll(array);
-		JsonObject jsonObject = pet[petTrainingRoll.ProgressAttribute]?.AsObject() ?? new JsonObject();
-		pet[petTrainingRoll.ProgressAttribute] = jsonObject;
-		int num = Math.Max(0, ReadInt(jsonObject, "level", 0));
-		int num2 = Math.Max(0, ReadInt(jsonObject, "exp", 0)) + petTrainingRoll.Experience;
-		int num3 = 0;
-		int num4 = Math.Max(0, ReadInt(pet, "quality", 0));
-		PetTrainingRequirement requirement;
-		while (num < fruit.LevelLimit && totalTraining + num3 < petTrainingCatalog.TotalTrainingLimit && petTrainingCatalog.TryGetLevelRequirement(num, out requirement) && num4 >= requirement.Quality && num2 >= requirement.Experience)
+		progress["level"] = level;
+		progress["exp"] = exp;
+		if (level > start)
 		{
-			num2 -= requirement.Experience;
-			num++;
-			num3++;
-		}
-		jsonObject["level"] = num;
-		jsonObject["exp"] = num2;
-		if (num3 > 0)
-		{
-			string progressAttribute = petTrainingRoll.ProgressAttribute;
-			string text = progressAttribute.Substring(0, progressAttribute.Length - 8);
-			pet[text] = Math.Max(0, ReadInt(pet, text, 0)) + num3;
+			string attribute = key[..^"Progress".Length];
+			pet[attribute] = Math.Max(0, ReadInt(pet, attribute, 0)) + (level - start);
 		}
 		ConsumeBagItem(fruit.Id, 1);
 		SavePetState(pet);
@@ -329,36 +326,9 @@ internal sealed partial class GameState
 		{
 			["code"] = 200,
 			["pet"] = pet.DeepClone(),
-			["consume"] = new JsonArray
-			{
-				new JsonObject
-				{
-					["type"] = "item",
-					["subType"] = fruit.Id,
-					["count"] = 1
-				}
-			},
-			["give"] = new JsonArray { BasicAttributeGive(petTrainingRoll.ProgressAttribute, petTrainingRoll.Experience) }
+			["consume"] = PetCost(fruit.Id),
+			["give"] = new JsonArray { BasicAttributeGive(key, roll.Experience) }
 		};
-	}
-
-	private bool CanStartPetTraining(JsonObject pet, string progressAttribute, int fruitLevelLimit, int totalTraining)
-	{
-		if (totalTraining >= petTrainingCatalog.TotalTrainingLimit)
-		{
-			return false;
-		}
-		JsonObject obj = pet[progressAttribute]?.AsObject();
-		int num = Math.Max(0, ReadInt(obj, "level", 0));
-		if (num >= fruitLevelLimit)
-		{
-			return false;
-		}
-		if (petTrainingCatalog.TryGetLevelRequirement(num, out var requirement))
-		{
-			return Math.Max(0, ReadInt(pet, "quality", 0)) >= requirement.Quality;
-		}
-		return false;
 	}
 
 	private static int GetPetTrainingTotal(JsonObject pet)

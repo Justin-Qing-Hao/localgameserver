@@ -740,10 +740,42 @@ internal static class StageChecks
             int fourBase=(int)Pet()["fightPower"];
             Wear("putOnEquip");
             Check((int)Pet()["fightPower"]==fourBase+852,"four star butterfly power");
+            string[] talents={"physical","bone","capacity"};
+            foreach(string attr in talents)
+                Pet()[attr+"Progress"]=new JsonObject{["level"]=3,["exp"]=0};
+            void ExpectTrainingCap(int item)
+            {
+                int stock=game.GetBagItemCount(item);
+                Call(use,new(){["id"]=item,["entityId"]=petKey,["targetType"]="pet"},false);
+                Check(stock>0 && game.GetBagItemCount(item)==stock,"training cap debit");
+            }
+            Seed(101711002,4);
+            ExpectTrainingCap(101711002);
             Pair();
+            Feed(101711002);
+            int fiveExp=(int)Pet()["physicalProgress"]["exp"];
+            Check((int)Pet()["quality"]==5 && fiveExp is 10 or 20,"five star training unlocked");
             Pair();
             Pair(false);
-            Check((int)Pet()["quality"]==6,"six star");
+            Check((int)Pet()["quality"]==6 && (int)Pet()["physicalProgress"]["exp"]==fiveExp,"six star keeps training");
+            foreach(var (attr,item) in talents.Zip(new[]{101711002,101711003,101711004}))
+            {
+                Seed(item,3);
+                int initial=(int)Pet()[attr];
+                Pet()[attr+"Progress"]["exp"]=290;
+                Feed(item);
+                Check((int)Pet()[attr+"Progress"]["level"]==4 && (int)Pet()[attr]==initial+1,"train +4");
+                Pet()[attr+"Progress"]["exp"]=440;
+                Seed(101711001,2);
+                Feed(attr=="capacity"?101711001:item);
+                Check((int)Pet()[attr+"Progress"]["level"]==5 && (int)Pet()[attr]==initial+2,"train +5");
+                ExpectTrainingCap(item);
+            }
+            ExpectTrainingCap(101711001);
+            game=new GameState(path,cfg);
+            Enter();
+            Check(talents.All(attr=>(int)Pet()[attr+"Progress"]["level"]==5),"training reload");
+            Console.WriteLine("Pet star training OK");
             Seed(101722001,2);
             Call(handler+"refinePetElf",new(){["petEntityId"]=petKey,["petElfEntityId"]="butterfly",["itemId"]=101722001});
             int beforeStone=(int)Pet()["fightPower"];
