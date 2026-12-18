@@ -133,6 +133,8 @@ internal sealed partial class GameState
 		}
 		int num2 = ReadInt(jsonObject, "id", 0);
 		petRelations.TryGetValue(num2, out PetRelation value2);
+		if (IsFusionForm(value))
+			return Error(400,"请在副本中蓄满无双后按Z合体");
 		if (ReadInt(jsonObject,"switchAble",0)==0 && value2?.Type==1)
 			return Error(400,"请先使用驯灵鞭激活坐骑形态");
 		if (num2 != num && ((object)value2 == null || (value2.SwitchId != num && value2.HetiId != num)) && value.SwitchId != num2 && value.HetiId != num2)
@@ -164,7 +166,7 @@ internal sealed partial class GameState
 		jsonObject["switchAble"] = 1;
 		if (num3)
 		{
-			jsonObject["fightStatus"] = 1;
+			jsonObject["fightStatus"] = 0;
 		}
 		RecalculatePetFightPower(jsonObject);
 		if (num3)
@@ -213,7 +215,7 @@ internal sealed partial class GameState
 				jsonObject3[ReadString(jsonObject6, "entityId", string.Empty)] = jsonObject6.DeepClone();
 			}
 			jsonObject3.Remove(text);
-			jsonObject["fightStatus"] = 1;
+			jsonObject["fightStatus"] = 0;
 			jsonObject5["pet"] = jsonObject;
 		}
 		else

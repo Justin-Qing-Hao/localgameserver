@@ -437,7 +437,7 @@ package prefabs.controls
                   if(_loc51_.endurance >= _loc51_.enduranceMax && _loc51_.isDie == false && _loc51_.horseUserVo != null && _loc51_.horseUserVo.switchAble)
                   {
                      _loc20_ = true;
-                     _loc58_ = _loc51_.isHeti();
+                     _loc58_ = _loc51_.isHeti() || _loc51_.horseUserVo.isHeti();
                   }
                   else
                   {
@@ -451,13 +451,14 @@ package prefabs.controls
             }
             if(_loc58_ && _loc20_)
             {
-               if(!_loc50_.GetXpFull() || _loc50_.userVo.isUsingWuShuan)
+               if(_loc50_.userVo.xpMax <= 0 || !_loc50_.GetXpFull() || _loc50_.userVo.isUsingWuShuan)
                {
                   _loc20_ = false;
                }
                else
                {
-                  _loc50_.userVo.updateXP(-_loc50_.userVo.xpMax * 2);
+                  _loc50_.userVo.updateXP(-_loc50_.userVo.xp);
+                  _loc50_.userVo.xp = 0;
                }
             }
             if(_loc20_)

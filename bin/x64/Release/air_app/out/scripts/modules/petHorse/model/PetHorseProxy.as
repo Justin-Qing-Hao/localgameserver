@@ -224,6 +224,11 @@ package modules.petHorse.model
          var current:PetInfoVo = PetHorseManager.getIns().getPetInfoVoByEntityId(selection.entityId);
          if(!current) return;
          var target:int = int(current.configVo.switchId);
+         if(target <= 0 && int(current.configVo.hetiId) > 0 && int(current.configVo.type) == 1)
+         {
+            this.alert(0,"请在副本中蓄满无双后按Z合体");
+            return;
+         }
          if(target <= 0) target = int(current.configVo.hetiId);
          if(target <= 0) return;
          if(current.isSwitch)

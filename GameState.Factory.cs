@@ -397,11 +397,9 @@ internal sealed partial class GameState
 		Ensure(pet, "isInHeti", false);
 		if (active)
 		{
-			pet["fightStatus"] = 1;
-			if (ReadBool(pet, "_isHeTi", fallback: false))
-			{
-				pet["isInHeti"] = true;
-			}
+			pet["fightStatus"] = 0;
+			pet["_isHeTi"] = false;
+			pet["isInHeti"] = false;
 		}
 		else
 		{
