@@ -520,7 +520,7 @@ internal sealed partial class GameState
 		{
 			"ticket" => ReadInt(user, "ticket", 0), 
 			"yuanbao" => ReadInt(user, "yuanbao", 0), 
-			"spirit" => ReadInt(info["p1"]?.AsObject(), "spirit", ReadInt(user, "jingshu", 0)), 
+			"spirit" => SpiritForCosts,
 			"baoquan" => ReadInt(user, "baoquan", ReadInt(info, "baoquan", 0)), 
 			"haloMoney" => ReadInt(info["halo"]?.AsObject(), "haloMoney", 0), 
 			_ => 0, 
@@ -551,13 +551,7 @@ internal sealed partial class GameState
 			}
 			break;
 		case "spirit":
-			user["jingshu"] = P_1;
-			info["jingshu"] = P_1;
-			info["spirit"] = P_1;
-			if (jsonObject != null)
-			{
-				jsonObject["spirit"] = P_1;
-			}
+			StoreSpirit(SpiritBalance - SpiritForCosts + P_1);
 			break;
 		case "baoquan":
 			user["baoquan"] = P_1;
@@ -915,7 +909,7 @@ internal sealed partial class GameState
 		Ensure(jsonObject8, "haloFacadeId", 231010001);
 		jsonObject8["pointTicket"] = ReadInt(P_0, "ticket", 0);
 		jsonObject8["yuanbao"] = ReadInt(P_0, "yuanbao", 0);
-		jsonObject8["spirit"] = ReadInt(P_0, "jingshu", 0);
+		jsonObject8["spirit"] = P_0["jingshu"]?.DeepClone() ?? JsonValue.Create(0);
 		EnsureObjectOn(jsonObject8, "equipments");
 		EnsureObjectOn(jsonObject8, "skill");
 		EnsureObjectOn(jsonObject8, "keyboard");

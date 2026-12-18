@@ -8,21 +8,26 @@ internal sealed partial class GameState
 {
     private JsonObject SellStack(JsonObject request)
     {
-        if(!int.TryParse(request["id"]?.ToString(),out int id) ||
-           !int.TryParse(request["count"]?.ToString(),out int count) || count<=0 ||
-           GetBagItemCount(id)<count) return Error(400,"出售数量无效或物品不足");
-        var prop=FeatureRow("Prop",id);
-        if(prop==null || ReadInt(prop,"isSell",0)!=1 || ReadInt(prop,"price",-1)<0)
-            return Error(400,"该道具不可出售");
-        int amount=checked(count*ReadInt(prop,"price",0));
-        int balance=checked(GetMoney("spirit")+amount);
-        ConsumeBagItem(id,count);
-        SetMoney("spirit",balance);
+        if (!int.TryParse(request["id"]?.ToString(), out int id) ||
+       !int.TryParse(request["count"]?.ToString(), out int count) || count <= 0 ||
+       GetBagItemCount(id) < count) return Error(400, "出售数量无效或物品不足");
+        var prop = FeatureRow("Prop", id);
+        if (prop == null || ReadInt(prop, "isSell", 0) != 1 || !decimal.TryParse(prop["price"]?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var price) || price < 0 || price > int.MaxValue || price != decimal.Truncate(price))
+            return Error(400, "该道具不可出售");
+        long amount = count * (long)price;
+        if (amount > MaxExactSpirit - SpiritBalance) return Error(400,"灵魂余额将超过上限，未出售");
+        long balance = SpiritBalance + amount;
+        ConsumeBagItem(id, count);
+        StoreSpirit(balance);
         Save();
-        return new JsonObject {
-            ["code"]=200,["type"]="item",["id"]=id.ToString(),["count"]=count,
-            ["consume"]=new JsonArray(new JsonObject{["type"]="item",["subType"]=id,["count"]=count}),
-            ["give"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="spirit",["count"]=amount})
+        return new JsonObject
+        {
+            ["code"] = 200,
+            ["type"] = "item",
+            ["id"] = id.ToString(),
+            ["count"] = count,
+            ["consume"] = new JsonArray(new JsonObject { ["type"] = "item", ["subType"] = id, ["count"] = count }),
+            ["give"] = new JsonArray(new JsonObject { ["type"] = "coin", ["subType"] = "spirit", ["count"] = amount })
         };
     }
 

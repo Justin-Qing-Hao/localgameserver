@@ -24,7 +24,8 @@ internal static class AccountWallet
 		JsonObject jsonObject = new JsonObject();
 		foreach (string item in Currencies)
 		{
-			jsonObject[item] = s.GetMoney(item);
+			if (item=="spirit") jsonObject[item]=s.SpiritBalance;
+			else jsonObject[item] = s.GetMoney(item);
 		}
 		foreach (string item2 in Counters)
 		{
@@ -47,7 +48,8 @@ internal static class AccountWallet
 		{
 			if (wallet[item] != null)
 			{
-				s.SetMoney(item, GameState.ReadInt(wallet, item, 0));
+				if (item=="spirit") s.StoreSpirit(long.Parse(wallet[item].ToString()));
+				else s.SetMoney(item, GameState.ReadInt(wallet, item, 0));
 			}
 		}
 		foreach (string item2 in Counters)
