@@ -15,14 +15,14 @@ function locate(file,name){
    dir=parent
  }
 }
-function autoEditor(base=__dirname){
- const parent=path.dirname(base)
- const root=[base,parent,path.dirname(parent)].find(dir=>
-   ['air_app','config'].every(name=>fs.existsSync(path.join(dir,name))))
- const release=root||path.resolve(base,'../../bin/x64/Release')
- check(root||fs.existsSync(path.join(release,files[3])),'请将编辑器放在含 air_app 和 config 的游戏目录下')
- return createEditor(path.join(release,files[3]),path.join(release,propTables[0]))
+function autoEditor(base=process.env.MALL_GAME_ROOT || __dirname){
+ const dir=path.resolve(base)
+ const root=[dir,path.dirname(dir),path.resolve(dir,'../..')].find(candidate=>
+   ['air_app','config'].every(name=>fs.existsSync(path.join(candidate,name))))
+ check(root,'请把商城编辑器放在 air_app、Server、config 所在的游戏根目录')
+ return createEditor(path.join(root,files[3]),path.join(root,propTables[0]))
 }
+
 function createEditor(proxy,prop){
  function selected(file,name){
    check(typeof file==='string' && path.isAbsolute(file) && path.basename(file).toLowerCase()===name.toLowerCase(), '请选择 '+name)
