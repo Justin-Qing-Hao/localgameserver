@@ -73,7 +73,7 @@ package localfix
       
       private static var nativeBusy:Boolean = false;
       
-      private static const FOREST_CLASSIC:String = "assets/module/forest_20260707_1.swf";
+      private static const FOREST_ASSET:String = "assets/module/forest_20261123_1.swf";
       
       private static var nativeBlockers:Array = [];
       
@@ -824,7 +824,7 @@ package localfix
             alert("森林资源配置缺失，请重新进入主城。");
             return false;
          }
-         asset.url = String(cls("com.wdcgame.net.AssetsURL").PATH) + "assets/module/forest_20260707_1.swf";
+         asset.url = String(cls("com.wdcgame.net.AssetsURL").PATH) + FOREST_ASSET;
          return true;
       }
       
@@ -1294,31 +1294,7 @@ package localfix
          }
          if(name == "forest")
          {
-            var branch:Sprite = new Sprite();
-            branch.buttonMode = true;
-            branch.mouseChildren = false;
-            branch.graphics.beginFill(0x56351C,0.95);
-            branch.graphics.lineStyle(2,0xFFDC83);
-            branch.graphics.drawRoundRect(0,0,162,34,12);
-            branch.graphics.endFill();
-            var label:TextField = new TextField();
-            label.defaultTextFormat = new TextFormat("Microsoft YaHei",16,0xFFF2BB,true,null,null,null,null,"center");
-            label.width = 162;
-            label.height = 28;
-            label.y = 4;
-            var left:int = nativeRemain(300113);
-            label.text = "丹熏山 " + (left < 0 ? "130级" : "剩余 " + left + "/2");
-            branch.addChild(label);
-            branch.x = 55;
-            branch.y = 504;
-            branch.addEventListener("click",function(event:MouseEvent):void
-            {
-               event.stopPropagation();
-               nativeStageClick(300113);
-            });
-            view.addChild(branch);
-            nativeDisable(panel.getChildByName("btn_buy"),"森林独立购买次数暂不可用；可直接确认点券再次挑战。");
-            nativeDisable(panel.getChildByName("btn_sweep"),"扫荡暂未接入日常挑战。");
+            panel["btn_buy"].visible = false;
          }
          if(name == "nineTower")
          {

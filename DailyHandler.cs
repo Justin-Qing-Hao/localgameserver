@@ -590,7 +590,7 @@ internal static class DailyHandlerContract
 		spend = null;
 		var stage = Stage(s,mid);
 		string key = S(stage?["group"]);
-		if (key != "3" && key != "5" && key != "7") return "日常挑战关卡无效";
+		if (key is not ("3" or "5" or "7" or "25" or "27")) return "日常挑战关卡无效";
 		if (key == "7")
 		{
 			int task = N(sweep["taskId"]);

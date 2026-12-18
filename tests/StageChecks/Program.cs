@@ -155,6 +155,18 @@ internal static class StageChecks
                 if(attempt<2) Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
                     ["localDailySession"]=branch["localDailySession"].DeepClone(),["localDailyNext"]=0});
             }
+            game.info["sweepEnergy"]=40;
+            game.SetMoney("ticket",1000);
+            for(int run=1;run<=3;run++){
+                var swept=Call("sweep",new(){["mid"]=300101});
+                Check((int)swept["dungeon"]["dailyCount"]==run+1 && swept["give"].AsArray().Count>0,"forest sweep");
+            }
+            Call("sweep",new(){["mid"]=300101},false);
+            var repeatForest=Call("sweep",new(){["mid"]=300101,["type"]=1});
+            Check((int)repeatForest["ticket"]==900 && (int)repeatForest["sweepEnergy"]==0,"forest paid");
+            game.FeatureTable("Sweep")["300113"]["powerMin"]=0;
+            var repeatBranch=Call("sweep",new(){["mid"]=300113,["type"]=1});
+            Check((int)repeatBranch["ticket"]==680 && (int)repeatBranch["dungeon"]["id"]==300113,"branch paid");
             Console.WriteLine("forest OK");
             var snap=Call(trial+"getLocalPetTrial");
             Check((int)snap["localPetTrial"]["layerMax"]==21,"layers");

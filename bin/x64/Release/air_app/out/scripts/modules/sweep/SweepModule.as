@@ -266,7 +266,7 @@ package modules.sweep
          }
          else if(sweepVo.type == 4)
          {
-            _loc4_ = CreateTeamProxy.nightmareCount;
+            _loc4_ = sweepVo.id == 300113 ? Math.max(0,2 - _loc9_.dailyCount) : CreateTeamProxy.nightmareCount;
             _loc6_ = "今日剩余次数：" + _loc4_;
          }
          this.ownPassCom = _loc12_;
@@ -301,7 +301,7 @@ package modules.sweep
                _loc15_ = 1146;
                this.btnStart.currentPage = 0;
             }
-            if(sweepVo.type == 4)
+            if(sweepVo.type == 4 && sweepVo.id != 300113)
             {
                _loc14_ = Unify.vo(1400200,"DungeonTreasureShare");
                if(_loc4_ == 0)

@@ -24,7 +24,6 @@ package modules.forest
       
       private var vo:ActivityVo;
       
-      private var tipView:TipView;
       
       private var mcNumberBar:McNumberBar;
       
@@ -32,6 +31,9 @@ package modules.forest
       
       private var btnContent:MovieClip;
       
+      private var normal:MovieClip;
+      private var branch:MovieClip;
+
       private var moves:Array = [-40,-330,-610];
       
       private var remain:int;
@@ -50,11 +52,20 @@ package modules.forest
          mainPanel = addMovieClip("mainPanel");
          this.addChildAt(mainPanel,0);
          super.render();
+         normal = addMovieClip("view1",0,0,mainPanel.viewContent);
+         branch = addMovieClip("view2",0,0,mainPanel.viewContent);
+         mainPanel.btn1.addEventListener("click",selectTab);
+         mainPanel.btn2.addEventListener("click",selectTab);
+         branch.btn_add.visible = branch.btn_remove.visible = false;
+         branch.maskMc.mouseEnabled = false;
+         branch.content.btnContent.btn1.addEventListener("click",onBranch);
+         branch.content.btnContent.btn1.addEventListener("mouseOver",onBranch);
+         branch.content.btnContent.btnSweep1.addEventListener("click",onBranch);
          onePageNum = 3;
-         btnContent = this.getMc("content").btnContent;
-         Unify.setMouseEnabled(this.getMc("maskMc"),false);
-         this.getMc("content").addChild(BasicUI.getRect(940,110,0,0,0,0));
-         this.getMc("content").addChild(BasicUI.getRect(940,100,0,0,380,0));
+         btnContent = normal.content.btnContent;
+         Unify.setMouseEnabled(normal.maskMc,false);
+         normal.content.addChild(BasicUI.getRect(940,110,0,0,0,0));
+         normal.content.addChild(BasicUI.getRect(940,100,0,0,380,0));
          if(Unify.isPassLevel(300105))
          {
             num = 2;
@@ -65,14 +76,41 @@ package modules.forest
          }
          btnContent.y = moves[onePageNum - num];
          this.initBtn();
-         txtTips = createTextField(448,508,188,25,"left",18,16776960);
+         txtTips = createTextField(398,508,188,25,"left",18,16776960);
          setData();
+         selectTab(null);
          help = new BasicHelp(mainPanel);
          help.setHelpTipId(1224);
-         tipView = new TipView(this.moduleName);
+
          LocalDailyUI.decorateNative(this,"forest");
       }
       
+      private function selectTab(e:MouseEvent) : void
+      {
+         branch.visible = e != null && e.currentTarget == mainPanel.btn2;
+         normal.visible = !branch.visible;
+         mainPanel.btn1.gotoAndStop(normal.visible ? 2 : 1);
+         mainPanel.btn2.gotoAndStop(branch.visible ? 2 : 1);
+         mainPanel.btn_sweep.visible = normal.visible;
+         updateCount();
+      }
+
+      private function onBranch(e:MouseEvent) : void
+      {
+         if(e.type == "mouseOver")
+         {
+            showStageTip(300113,e.currentTarget);
+            return;
+         }
+         e.stopPropagation();
+         if(e.currentTarget == branch.content.btnContent.btnSweep1)
+         {
+            this.newDispatchEvent("event-click",{"id":300113,"sweep":true},true);
+            return;
+         }
+         LocalDailyUI.nativeStageClick(300113);
+      }
+
       private function setData() : void
       {
          vo = ItemVoManager.getIns().getConfigVoById(123,"Activity") as ActivityVo;
@@ -84,6 +122,10 @@ package modules.forest
       {
          var _loc1_:LevelConfigVO = ItemVoManager.getIns().getLevelConfigVo(int(vo.dungeonId));
          remain = ItemVoManager.getIns().getDungeonHelperNumRemain(25);
+         if(branch.visible)
+         {
+            remain = Math.max(0,2 - ItemVoManager.getIns().getLevelRecordById(300113).dailyCount);
+         }
          money = Number(_loc1_.consume_count);
          txtTips.text = "今日剩余挑战次数：" + remain;
       }
@@ -107,8 +149,8 @@ package modules.forest
          var _loc1_:TextField = TextManager.createInputTextField(80,1,44,23,"none",16,6233605);
          mcNumberBar = new McNumberBar();
          mcNumberBar.setTotalPageUpdate(onePageNum,1);
-         mcNumberBar.addMcItem(createMcButton("btn_remove",mainPanel),"remove");
-         mcNumberBar.addMcItem(createMcButton("btn_add",mainPanel),"add");
+         mcNumberBar.addMcItem(createMcButton("btn_remove",normal),"remove");
+         mcNumberBar.addMcItem(createMcButton("btn_add",normal),"add");
          mcNumberBar.addTextItem(_loc1_);
          mcNumberBar.newAddEventListener("change",onChange);
          mcNumberBar.setCurrentPageAndUpdatePage(onePageNum - num + 1);
@@ -141,17 +183,18 @@ package modules.forest
             }
             TipsManager.getIns().removeTips();
          }
-         else if(_loc5_)
-         {
-            tipView.setData(_loc2_);
-            TipsManager.getIns().showSimpleCustom(tipView,_loc4_);
-         }
          else
          {
-            TipsManager.getIns().showSimple(tipView.getOpen(_loc6_),_loc4_);
+            showStageTip(_loc2_,_loc4_);
          }
       }
       
+      private function showStageTip(id:int, target:Object) : void
+      {
+         var helper:Object = Unify.vo(id,"DungeonHelper");
+         TipsManager.getIns().showSimple(String(helper.describe).split("n").join("\n"),target);
+      }
+
       public function get dungeonId() : int
       {
          return int(vo.dungeonId);
@@ -171,84 +214,5 @@ package modules.forest
             _loc2_++;
          }
       }
-   }
-}
-
-import com.wdcgame.engine.model.LevelConfigVO;
-import com.ywxgame.utils.ColorConst;
-import flash.text.TextField;
-import models.vo.module.DungeonHelperVo;
-import modules.basic.BasicView;
-import modules.utils.Unify;
-import org.moon.TipsManager;
-
-class TipView extends BasicView
-{
-   
-   private var txt0:TextField;
-   
-   private var txt1:TextField;
-   
-   private var txt2:TextField;
-   
-   private var txt3:TextField;
-   
-   private var txt4:TextField;
-   
-   private var txts:Array = [];
-   
-   public function TipView(param1:String)
-   {
-      this.moduleName = param1;
-      super();
-   }
-   
-   override protected function initialization() : void
-   {
-      mainPanel = this.addMovieClip("tipView");
-      txt0 = this.createTextField(21,21,135,22,"left",15,16758532);
-      txt1 = this.createTextField(21,46,135,22,"left",15,43263);
-      txt2 = this.createTextField(21,71,135,22,"left",15,16740608);
-      txt3 = this.createTextField(21,96,135,22,"left",15,5819239);
-      txt4 = this.createtTitleTextMultiline(21,116,166,90,"",0,15,16777215);
-      txts = [txt0,txt1,txt2,txt3,txt4];
-   }
-   
-   public function setData(param1:int) : void
-   {
-      var _loc2_:int = 0;
-      var _loc4_:DungeonHelperVo = Unify.vo(param1,"DungeonHelper");
-      var _loc3_:Array = _loc4_.describe.split("n");
-      _loc3_[4] += "\n" + _loc3_[5];
-      _loc3_[4] += "\n" + _loc3_[6];
-      if(_loc3_[7])
-      {
-         var _loc5_:int = 4;
-         var _loc6_:String = _loc3_[_loc5_] + ("\n" + _loc3_[7]);
-         _loc3_[_loc5_] = _loc6_;
-      }
-      _loc2_ = 0;
-      while(_loc2_ < _loc3_.length)
-      {
-         if(txts[_loc2_])
-         {
-            txts[_loc2_].text = _loc3_[_loc2_];
-         }
-         _loc2_++;
-      }
-   }
-   
-   public function getOpen(param1:LevelConfigVO) : String
-   {
-      var _loc2_:Array = [];
-      _loc2_.push("开启条件：");
-      _loc2_.push("1、角色达到" + Unify.getLevelFormat(param1.needLevel));
-      var _loc3_:Array = ColorConst.strings(_loc2_.length);
-      return TipsManager.selectColors(_loc2_,_loc3_,true);
-   }
-   
-   override public function dispose() : void
-   {
-      super.dispose();
    }
 }

@@ -25,6 +25,11 @@ package modules.forest
       protected function onClick(param1:MoonEvent) : void
       {
          var _loc2_:int = int(param1.data.id);
+         if(param1.data.sweep)
+         {
+            openSweep({"id":300113,"type":4});
+            return;
+         }
          if(LocalDailyUI.nativeStageClick(_loc2_))
          {
             return;

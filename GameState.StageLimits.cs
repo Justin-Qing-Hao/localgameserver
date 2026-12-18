@@ -153,7 +153,7 @@ internal sealed partial class GameState
         return HandleCore(route,payload);
     }
 
-    private static bool TowerFloor(int id) => id is 700101 or 700201 or 700301 || id is >=400101 and <=401501 && id%100==1 || id is >=100101 and <=100109 || id is >=100011 and <=100091 && id%10==1;
+    private static bool TowerFloor(int id) => id is >=300101 and <=300113 || id is 700101 or 700201 or 700301 || id is >=400101 and <=401501 && id%100==1 || id is >=100101 and <=100109 || id is >=100011 and <=100091 && id%10==1;
 
     private JsonObject SweepStage(int mid, bool confirmed)
     {
@@ -161,7 +161,8 @@ internal sealed partial class GameState
         var row=FeatureRow("Sweep",mid);
         var record=StageRecord(mid);
         bool tower=TowerFloor(mid);
-        if (row==null || ReadInt(row,"type",-1)!=(tower?2:Elite(mid)?0:4)) return Error(400,"该关卡未开放速通");
+        int sweepType = mid is >=300101 and <=300112 ? 1 : mid==300113 ? 4 : tower ? 2 : Elite(mid) ? 0 : 4;
+        if (row==null || ReadInt(row,"type",-1)!=sweepType) return Error(400,"该关卡未开放速通");
         int gate=ReadInt(row,"openSweepDungeonId",-1);
         if ((!tower && (record==null || !IsDungeonPassed(mid))) || gate>0 && !IsDungeonPassed(gate)
             || ReadInt(record,"star",0)<ReadInt(row,"star",3)) return Error(400,"请先满足通关和星级条件");
@@ -242,7 +243,7 @@ internal sealed partial class GameState
         if (tower)
         {
             spendTower();
-            record=StageRecord(mid>=700101 ? 700101 : mid>=400101 ? 400101 : 100011);
+            record=StageRecord(mid>=700101 ? 700101 : mid>=400101 ? 400101 : mid==300113 ? 300113 : mid>=300101 ? 300101 : 100011);
         }
         else if (!extraRun) SpendStageRun(mid);
         Save();
