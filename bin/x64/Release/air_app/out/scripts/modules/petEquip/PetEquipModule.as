@@ -2,6 +2,12 @@ package modules.petEquip
 {
    import flash.display.MovieClip;
    import flash.display.Sprite;
+   import flash.display.Loader;
+   import flash.net.URLRequest;
+   import flash.events.Event;
+   import flash.system.ApplicationDomain;
+   import flash.system.LoaderContext;
+   import com.wdcgame.net.AssetsURL;
    import flash.text.TextField;
    import flash.text.TextFormat;
    import flash.events.MouseEvent;
@@ -25,12 +31,46 @@ package modules.petEquip
       private static var selection:String;
       private static var page:int;
 
+      private static var library:Loader;
+      private static var assets:ApplicationDomain;
+      private static var tab:int;
+      private static var last:Object;
+      private static var host:Object;
+      public function get sealing() : Boolean { return tabbar.tabbarIndex == 4; }
+      public static function hideSeal() : void { if(sealMode) closeSoul(); }
+
+      private static function clip(id:String) : MovieClip
+      {
+         var C:Class = assets.getDefinition(id) as Class;
+         var mc:MovieClip = new C();
+         soulPanel.addChild(mc);
+         return mc;
+      }
+
       public static function openSoul(target:Object) : void
       {
          if(pending || !target || !target.stage) return;
          closeSoul();
          soulTarget = target;
-         sealMode = target is ItemVo;
+         sealMode = false;
+         tab = 0;
+         if(!assets)
+         {
+            if(library) return;
+            library = new Loader();
+            library.contentLoaderInfo.addEventListener("complete",function(e:Event):void
+            {
+               assets = library.contentLoaderInfo.applicationDomain;
+               if(target.stage) openSoul(target);
+            });
+            library.contentLoaderInfo.addEventListener("ioError",function(e:Event):void
+            {
+               library = null;
+               target.alert(0,"炼魂台资源加载失败");
+            });
+            library.load(new URLRequest(AssetsURL.PATH+"assets/module/petSoul_20260817_1.swf"),new LoaderContext(false,new ApplicationDomain(null)));
+            return;
+         }
          selection = "";
          page = 0;
          soulPanel = new Sprite();
@@ -47,7 +87,8 @@ package modules.petEquip
          selection = "";
          page = 0;
          soulPanel = new Sprite();
-         view.stage.addChild(soulPanel);
+         host = view;
+         view.addChild(soulPanel);
          soulCommand("list","");
       }
 
@@ -56,6 +97,8 @@ package modules.petEquip
          if(soulPanel && soulPanel.parent) soulPanel.parent.removeChild(soulPanel);
          soulPanel = null;
          soulTarget = null;
+         host = null;
+         last = null;
       }
 
       private static function soulText(x:int,y:int,w:int,h:int,label:String,color:uint = 0x552711) : TextField
@@ -77,16 +120,14 @@ package modules.petEquip
 
       private static function soulButton(x:int,y:int,w:int,label:String,action:String,key:String = "") : void
       {
-         var b:Sprite = new Sprite();
-         b.x = x;
-         b.y = y;
-         b.buttonMode = true;
-         b.graphics.lineStyle(1,0xA25D22);
-         b.graphics.beginFill(action == "select" && selection == key ? 0xFFAA35 : 0xFFDB87);
-         b.graphics.drawRoundRect(0,0,w,34,12);
-         b.graphics.endFill();
-         soulPanel.addChild(b);
-         soulText(x,y+5,w,27,label);
+         var b:TextField = soulText(x,y,w,28,label,action == "select" && selection == key ? 0xC64000 : 0x593209);
+         b.mouseEnabled = true;
+         b.htmlText = "<u>"+label+"</u>";
+         bindButton(b,action,key);
+      }
+
+      private static function bindButton(b:Object,action:String,key:String="") : void
+      {
          b.addEventListener("click",function(e:MouseEvent):void
          {
             if(pending) return;
@@ -96,11 +137,18 @@ package modules.petEquip
                return;
             }
             if(action == "select") selection = key;
+            if(action == "tab")
+            {
+               tab = int(key);
+               drawSouls(last);
+               return;
+            }
             if(action == "prev") page--;
             if(action == "next") page++;
             if(action == "inherit")
             {
-               soulButton(387,402,340,"确认消耗并继承等级","confirm",key);
+               e.currentTarget.visible = false;
+               soulButton(176,490,364,"确认消耗并继承等级","confirm",key);
                return;
             }
             if(action == "confirm") action = "inherit";
@@ -111,6 +159,7 @@ package modules.petEquip
       private static function soulCommand(action:String,key:String) : void
       {
          var q:Object = {"action":action,"target":sealMode ? soulTarget.entityId : "","soul":selection,"source":key};
+         var owner:Sprite = soulPanel;
          pending = true;
          var request:RequestVO = new RequestVO("scene.petHandler.soul",q,null,function(r:Object):void
          {
@@ -129,6 +178,7 @@ package modules.petEquip
                restored.buildFromObject(r.returned);
                bag.addItem(restored);
             }
+            if(owner != soulPanel) return;
             if(r.equip && sealMode)
             {
                soulTarget.buildFromObject(r.equip);
@@ -145,16 +195,38 @@ package modules.petEquip
          var s:Sprite = soulPanel;
          if(!s || !s.stage) return;
          while(s.numChildren) s.removeChildAt(0);
-         s.graphics.clear();
-         s.graphics.beginFill(0x241407,0.55);
-         s.graphics.drawRect(0,0,940,590);
-         s.graphics.endFill();
-         s.graphics.lineStyle(3,0xBB733D);
-         s.graphics.beginFill(0xFFEBCE);
-         s.graphics.drawRoundRect(155,76,630,438,24);
-         s.graphics.endFill();
-         soulText(195,94,550,32,sealMode ? "封魂 · " + r.name : "炼魂台");
-         soulButton(721,88,44,"×","close");
+         last = r;
+         var frame:MovieClip;
+         var pane:MovieClip;
+         var iTab:int;
+         if(sealMode)
+         {
+            s.addChild(host.getMovieClip("soulPanel"));
+         }
+         else
+         {
+            frame = clip("mainPanel");
+            bindButton(frame.btn_close,"close");
+            frame.btn_help.visible = false;
+            var list:MovieClip = clip("bagPanel");
+            list.btn1.visible = list.btn2.visible = false;
+            for(iTab=0;iTab<3;iTab++)
+            {
+               var t:MovieClip = clip("leftBtn");
+               t.x = 56;
+               t.y = 130+82*iTab;
+               t.label.gotoAndStop(iTab+1);
+               t.gotoAndStop(tab == iTab ? 2 : 1);
+               t.buttonMode = true;
+               bindButton(t,"tab",String(iTab));
+            }
+            pane = clip(["strongPanel","washPanel","extendPanel"][tab]);
+            for each(var name:String in ["btn_cancel","btn_submit_1","btnMoneyWash","btn_gx1","btn_gx2"])
+            {
+               if(pane[name]) pane[name].visible = false;
+            }
+            soulText(590,83,210,30,"魂魄背包");
+         }
          var rows:Array = r.rows;
          var n:int = rows.length;
          var row:Object;
@@ -172,35 +244,49 @@ package modules.petEquip
          for(i=page*6;i<Math.min(n,page*6+6);i++)
          {
             row = rows[i];
-            soulButton(179,145+(i%6)*43,172,row.title,"select",row.key);
+            soulButton(sealMode ? 527 : 595,150+(i%6)*43,172,row.title,"select",row.key);
          }
-         if(page>0) soulButton(179,408,78,"上一页","prev");
-         if((page+1)*6<n) soulButton(273,408,78,"下一页","next");
+         if(page>0) soulButton(sealMode ? 522 : 590,423,78,"上一页","prev");
+         if((page+1)*6<n) soulButton(sealMode ? 607 : 676,423,78,"下一页","next");
          if(sealMode)
          {
-            soulText(365,145,390,95,r.attached || "尚未封魂");
-            soulText(365,246,390,100,current ? current.detail : "背包暂无同部位魂魄\n可通过丹熏山掉落或合成获得");
-            if(current) soulButton(390,371,146,r.attached ? "替换魂魄" : "封魂","seal");
-            if(r.attached) soulButton(561,371,146,"卸下魂魄","remove");
+            soulText(225,152,286,98,r.attached || "尚未封魂");
+            soulText(225,279,286,100,current ? current.detail : "暂无同部位魂魄");
+            if(current) soulButton(234,401,118,r.attached ? "替换魂魄" : "封魂","seal");
+            if(r.attached) soulButton(365,401,118,"卸下魂魄","remove");
+            soulText(239,480,460,44,r.message || "仅可封入同部位魂魄");
          }
-         else if(current)
+         else
          {
-            soulText(365,147,392,96,current.detail);
-            soulText(365,244,392,92,current.pending || current.cost,0x98410C);
-            if(current.pending)
+            pane.btn_submit.visible = Boolean(current);
+            if(tab == 1) pane.btn_bl.visible = pane.btn_th.visible = Boolean(current && current.pending);
+            if(!current)
             {
-               soulButton(393,352,146,"保留原属性","keep");
-               soulButton(561,352,146,"替换属性","accept");
+               soulText(165,214,380,96,"暂无魂魄，可通过丹熏山或合成获得");
+               return;
             }
-            else
+            soulText(161,140,390,90,current.detail);
+            soulText(163,321,386,98,current.pending || current.cost);
+            if(tab == 0)
             {
-               if(current.canUp) soulButton(393,352,146,"炼魂","up");
-               soulButton(561,352,146,"洗魂","wash");
-               if(current.source) soulButton(387,402,340,"继魂 · 消耗 " + current.sourceTitle,"inherit",current.source);
+               pane.btn_submit.visible = current.canUp;
+               bindButton(pane.btn_submit,"up");
             }
+            if(tab == 1)
+            {
+               pane.btn_submit.visible = !current.pending;
+               bindButton(pane.btn_submit,"wash");
+               bindButton(pane.btn_bl,"keep");
+               bindButton(pane.btn_th,"accept");
+            }
+            if(tab == 2)
+            {
+               pane.btn_submit.visible = Boolean(current.source);
+               soulText(170,422,375,50,current.source ? "继承将消耗 "+current.sourceTitle : "暂无同系列更高等级魂魄");
+               if(current.source) bindButton(pane.btn_submit,"inherit",current.source);
+            }
+            if(r.message) soulText(592,466,200,48,r.message);
          }
-         else soulText(205,242,530,106,"背包暂无魂魄，可通过丹熏山掉落或合成获得。\n已封魂的装备可在封魂页卸下魂魄。");
-         soulText(180,462,580,40,r.message || (sealMode ? "仅可封入同部位魂魄，替换后原魂魄返回背包" : "选中背包中的魂魄进行培养"),0x974616);
       }
 
       private var tabbar:McTabBar;

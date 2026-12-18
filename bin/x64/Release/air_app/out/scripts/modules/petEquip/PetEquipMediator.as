@@ -34,12 +34,13 @@ package modules.petEquip
       
       private function onChange(param1:MoonEvent) : void
       {
+         PetEquipModule.hideSeal();
+         facade.sendNotification("CLOSE_PET_REFINE_VIEW");
          if(param1.data == 4)
          {
             PetEquipModule.showSeal(viewer,itemVo);
             return;
          }
-         facade.sendNotification("CLOSE_PET_REFINE_VIEW");
          switch(param1.data)
          {
             case 0:
@@ -59,6 +60,8 @@ package modules.petEquip
       
       private function onUpdate(param1:MoonEvent) : void
       {
+         itemVo = param1.data as ItemVo;
+         if(viewer.sealing) PetEquipModule.showSeal(viewer,itemVo);
          facade.sendNotification("UPDATE_ITEM_DATA",param1.data);
       }
       
@@ -96,6 +99,7 @@ package modules.petEquip
       
       override public function onRemove() : void
       {
+         PetEquipModule.hideSeal();
          facade.sendNotification("FROM_PET_REFINE_UPDATE",viewer.itemVos);
          facade.removeProxy("PetEquipProxy");
          facade.removeMediator("STRONG_MEDIATOR");

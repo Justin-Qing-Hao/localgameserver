@@ -412,6 +412,12 @@ package localfix
          launch = null;
          p.ServerRand = p.MyRand;
          cls("models.managers.BattleModelManager").getIns().buildDrops(null);
+         // Formation previews must leave the object registry before the battle map is created.
+         var previews:Object = cls("com.wdcgame.engine.display.GameObject").FindGameObjectsByName("ManDisplay");
+         for each(var preview:Object in previews)
+         {
+            preview.Destroy();
+         }
          notify("cmdCreateBattle",p);
          return true;
       }
