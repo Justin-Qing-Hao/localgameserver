@@ -757,6 +757,23 @@ internal static class StageChecks
             Enter();
             void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
+            foreach(int potionId in new[]{101009001,101009002,101009003,101009004,101009005,
+                101009006,101009009,101009010,101009013,101009014})
+            {
+                Seed(potionId,2);
+                var drink=new JsonObject{["index"]=0,["id"]=potionId.ToString(),["count"]=2};
+                Call(use,drink,false);
+                drink["count"]=1;
+                var resultDrink=Call(use,drink);
+                Check((int)resultDrink["consume"][0]["subType"]==potionId &&
+                    (int)resultDrink["consume"][0]["count"]==1 && game.GetBagItemCount(potionId)==1,"potion debit");
+                Call(use,drink);
+                Call(use,drink,false);
+            }
+            game=new GameState(path,cfg);
+            Enter();
+            Check(game.GetBagItemCount(101009014)==0,"potion reload");
+            Console.WriteLine("Battle potions OK");
             Seed(101016001,1);
             var petBag=game.info["bag"].AsObject();
             var fullPets=petBag["pet"].AsObject();

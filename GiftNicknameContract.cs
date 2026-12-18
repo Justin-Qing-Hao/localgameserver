@@ -133,6 +133,20 @@ internal static class GiftNicknameContract
 			jsonObject6["attributeV1"] = currency;
 			jsonObject6["attributeV2"] = (amount/num3).ToString();
 		}
+		// ManEntity applies the timed buff on success. isUse only controls bag use.
+		if (N(jsonObject6["propType"]) == 1009 && N(jsonObject6["isBattle"]) == 1 &&
+			S(jsonObject6["attributeT1"]) == "buffId" && N(jsonObject6["attributeV1"]) > 0)
+		{
+			var game = (GameState)s;
+			if (num3 != 1 || game.GetBagItemCount(num) < 1) return Error("每次需使用一瓶回元露");
+			game.ConsumeBagItem(num,1);
+			game.Save();
+			return new JsonObject {
+				["code"]=200,
+				["consume"]=new JsonArray(new JsonObject { ["type"]="item", ["subType"]=num, ["count"]=1 }),
+				["give"]=new JsonArray()
+			};
+		}
 		if (N(jsonObject6["isUse"], 0) != 1)
 		{
 			return Error("此道具不能直接使用");
