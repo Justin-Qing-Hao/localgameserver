@@ -89,6 +89,21 @@ internal sealed partial class GameState
     {
         if(GetBagItemCount(id)<count) return Error(400,"物品不足");
         string kind=prop["attributeT1"].ToString(), mode=prop["attributeT2"].ToString();
+        if(kind=="buffSceneId" && mode=="direct")
+        {
+            int buff=ReadInt(prop,"attributeV1",0);
+            if(count!=1 || ReadInt(prop,"attributeV2",0)!=1 || buff<=0 ||
+               !BlessingRewards.ApplyItem(this,buff))
+                return Error(400,"祝福配置无效，未扣除道具");
+            ConsumeBagItem(id,1);
+            Save();
+            return new JsonObject {
+                ["code"]=200,["id"]=id,["index"]=index,["count"]=1,
+                ["consume"]=new JsonArray(new JsonObject{["type"]="item",["subType"]=id,["count"]=1}),
+                ["give"]=new JsonArray(new JsonObject{["type"]="buff",["subType"]=buff,
+                    ["count"]=1,["data"]=info["buffs"].DeepClone()})
+            };
+        }
         if(kind=="petEgg" && mode=="direct") return HatchEgg(prop,id,count,index);
         if (mode=="file" && kind=="coin" && ReadString(prop,"attributeV1","")=="exp" &&
             ReadString(prop,"attributeV2","")=="EXP" && ReadString(prop,"attributeV3","")=="item_"+id)

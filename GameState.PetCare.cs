@@ -43,6 +43,7 @@ internal sealed partial class GameState
         int cap = Math.Min(MaxRoleLevel, ReadInt(owner,"level",1));
         int level = ReadInt(pet,"level",1);
         if (reward <= 0 || level < 1 || level > cap) return;
+        reward = (int)Math.Min(int.MaxValue, Math.Ceiling(reward * (1 + BlessingRewards.ItemBonus(this,103,pet:true))));
         long remaining = Math.Max(0,ReadInt(pet,"petEXP",0)) + (long)reward;
         int credited = reward;
         while (true)

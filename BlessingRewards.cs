@@ -86,9 +86,29 @@ internal static class BlessingRewards
 		return jsonObject;
 	}
 
-	private static bool Known(JsonObject rules, JsonNode buff)
+	internal static bool ApplyItem(GameState s, int id)
 	{
-		return rules["blessingEffects"]?[S(buff?["buffId"])] != null;
+		if (s.FeatureTable("BuffScene")[id.ToString()] is not JsonObject row ||
+			N(row["id"]) != id || N(row["type"]) <= 0 || N(row["effectType"]) <= 0 ||
+			N(row["continueTime"]) is <= 0 or > 1440 || N(row["sameIdProcessing"]) != 1)
+			return false;
+
+		Sync(s);
+		var entries = Writable(s)["entries"].AsObject();
+		string slot = "item:" + N(row["type"]);
+		long start = Math.Max(Now(), L(entries[slot]?["endTime"]));
+		entries[slot] = new JsonObject {
+			["buffId"] = id, ["cnt"] = 1, ["type"] = N(row["type"]),
+			["effectType"] = N(row["effectType"]),
+			["endTime"] = checked(start + 60000L * N(row["continueTime"]))
+		};
+		Sync(s);
+		return true;
+	}
+
+	private static bool Known(JsonObject rules, JsonNode buff, HashSet<int> itemIds)
+	{
+		return itemIds.Contains(N(buff?["buffId"])) || rules["blessingEffects"]?[S(buff?["buffId"])] != null;
 	}
 
 	internal static bool Sync(GameState s)
@@ -100,8 +120,11 @@ internal static class BlessingRewards
 		}
 		JsonObject jsonObject2 = (JsonObject)jsonObject["entries"];
 		List<string> list = new List<string>();
+		var itemIds = new HashSet<int>();
 		foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
 		{
+			if (item.Key.StartsWith("item:", StringComparison.Ordinal))
+				itemIds.Add(N(item.Value?["buffId"]));
 			if (L(item.Value?["endTime"]) <= Now())
 			{
 				list.Add(item.Key);
@@ -118,7 +141,7 @@ internal static class BlessingRewards
 		{
 			foreach (JsonNode item3 in jsonArray2)
 			{
-				if (!Known(rules, item3))
+				if (!Known(rules, item3, itemIds))
 				{
 					jsonArray.Add(item3?.DeepClone());
 				}
@@ -128,7 +151,7 @@ internal static class BlessingRewards
 		{
 			foreach (KeyValuePair<string, JsonNode> item4 in jsonObject3)
 			{
-				if (!Known(rules, item4.Value))
+				if (!Known(rules, item4.Value, itemIds))
 				{
 					jsonArray.Add(item4.Value?.DeepClone());
 				}
@@ -202,14 +225,30 @@ internal static class BlessingRewards
 		}
 	}
 
+	internal static double ItemBonus(GameState s, int kind, bool pet = false)
+	{
+		if (State(s)?["entries"] is not JsonObject entries) return 0;
+		double bonus = 0;
+		foreach (var pair in entries)
+		{
+			if (!pair.Key.StartsWith("item:", StringComparison.Ordinal) ||
+				N(pair.Value["effectType"]) != kind || L(pair.Value["endTime"]) <= Now()) continue;
+			var row = s.FeatureTable("BuffScene")[S(pair.Value["buffId"])];
+			if (row != null && (N(row["effectTarget"]) == 2) == pet)
+				bonus += Math.Clamp(D(row["buffEffect"]), 0, 1);
+		}
+		return bonus;
+	}
+
 	internal static double Bonus(GameState s, int kind)
 	{
+		double items = ItemBonus(s, kind);
 		JsonNode jsonNode = State(s)?["entries"]?[kind.ToString()];
 		if (jsonNode == null || L(jsonNode["endTime"]) <= Now())
 		{
-			return 0.0;
+			return items;
 		}
-		return Math.Clamp(D((Rules(s)["blessingEffects"]?[S(jsonNode["buffId"])])?["buffEffect"]), 0.0, 1.0);
+		return items + Math.Clamp(D((Rules(s)["blessingEffects"]?[S(jsonNode["buffId"])])?["buffEffect"]), 0.0, 1.0);
 	}
 
 	private static int Count(int count, double bonus)

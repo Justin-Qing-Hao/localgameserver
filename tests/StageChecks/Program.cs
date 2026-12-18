@@ -757,6 +757,34 @@ internal static class StageChecks
             Enter();
             void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
+            var props = game.FeatureTable("Prop").Select(x=>x.Value)
+                .Where(x=>x["attributeT1"]?.ToString()=="buffSceneId").ToArray();
+            Check(props.Length>=34,"missing buff props");
+            foreach(var prop in props)
+            {
+                int itemId=int.Parse(prop["id"].ToString());
+                int buffId=int.Parse(prop["attributeV1"].ToString());
+                Seed(itemId,1);
+                var resultBuff=Call(use,new(){["id"]=itemId,["count"]=1})["give"][0];
+                Check(resultBuff["type"].ToString()=="buff" && (int)resultBuff["subType"]==buffId &&
+                    resultBuff["data"].AsArray().Count(x=>(int)x["buffId"]==buffId)==1 &&
+                    game.GetBagItemCount(itemId)==0,"buff grant "+itemId);
+            }
+            game=new GameState(path,cfg);
+            var savedBuffs=Enter()["buffs"].AsArray();
+            Check(savedBuffs.Count==props.Length && BlessingRewards.Bonus(game,101)==1 &&
+                BlessingRewards.Bonus(game,102)==1 && BlessingRewards.Bonus(game,103)==1 &&
+                BlessingRewards.ItemBonus(game,103,true)==1,"buff reload and targets");
+            long oldEnd=(long)savedBuffs.Single(x=>(int)x["buffId"]==30001)["endTime"];
+            Seed(101031001,1);
+            var more=Call(use,new(){["id"]=101031001,["count"]=1})["give"][0]["data"].AsArray();
+            Check((long)more.Single(x=>(int)x["buffId"]==30001)["endTime"]==oldEnd+1800000,"buff duration");
+            foreach(var pair in game.info["__localFlsBlessingsV1"]["entries"].AsObject())
+                pair.Value["endTime"]=1L;
+            game.Save();
+            game=new GameState(path,cfg);
+            Check(Enter()["buffs"].AsArray().Count==0 && BlessingRewards.Bonus(game,103)==0,"expired buffs");
+            Console.WriteLine("Scene buffs OK "+props.Length);
             foreach(int potionId in new[]{101009001,101009002,101009003,101009004,101009005,
                 101009006,101009009,101009010,101009013,101009014})
             {
