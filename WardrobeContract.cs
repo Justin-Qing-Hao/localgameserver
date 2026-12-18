@@ -1,5 +1,5 @@
-﻿using System;
-using System.IO;
+using System;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
 
@@ -29,7 +29,7 @@ internal static class WardrobeContract
 
 	private static bool Owned(JsonObject info, int id)
 	{
-		return info["wardRobe"] is JsonObject jsonObject && (S(jsonObject[id.ToString()]) == "true" || S(jsonObject[id.ToString()]) == "1");
+		return info["wardRobe"] is JsonObject jsonObject && (string.Equals(S(jsonObject[id.ToString()]), "true", StringComparison.OrdinalIgnoreCase) || S(jsonObject[id.ToString()]) == "1");
 	}
 
 	private static bool Part(string part)
@@ -60,13 +60,48 @@ internal static class WardrobeContract
 		};
 	}
 
-	private static JsonObject Table(object state)
+	private static bool HasPermanentFashion(GameState game, JsonObject player, int id)
 	{
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName((string)Field(state, "path")), "..", "..", "config", "game-config", "WardRobe.json"));
-		return JsonNode.Parse(File.ReadAllText(fullPath)).AsObject();
+		var fashions = game.FeatureTable("Fashion");
+		int original = N(fashions[id.ToString()]?["originalFashionId"]);
+		if (original <= 0) return false;
+		bool Matches(JsonNode item) => item is JsonObject &&
+			S(item["expiredTime"]) == "-1" &&
+			N(fashions[S(item["id"])]?["originalFashionId"]) == original;
+		if (game.info["bag"]?["fashion"] is JsonObject bag && bag.Any(pair => Matches(pair.Value)))
+			return true;
+		return new[] { "fashionHelmet", "fashionArmor", "fashionWeapon" }
+			.Any(slot => Matches(player["equipments"]?[slot]));
 	}
 
-	internal static JsonObject Handle(object state, string route, JsonObject request)
+	private static JsonObject Activate(GameState game, JsonObject player, JsonObject row, int id)
+	{
+		var info = game.info;
+		if (Owned(info, id)) return Error("该外观已激活");
+		if (info["wardRobe"] is not (null or JsonObject)) return Error("衣柜数据异常");
+		var consume = new JsonArray();
+		int count = N(row["consume_count"], 0);
+		if (S(row["type"]) == "fashion" && count == -1)
+		{
+			if (!HasPermanentFashion(game, player, id))
+				return Error("需要拥有对应的永久时装");
+		}
+		else
+		{
+			int material = N(row["consume_subType"]);
+			if (S(row["consume_type"]) != "item" || material <= 0 || count <= 0)
+				return Error("衣柜激活材料配置无效");
+			if (game.GetBagItemCount(material) < count) return Error("衣柜激活材料不足");
+			game.ConsumeBagItem(material, count);
+			consume.Add(new JsonObject { ["type"]="item", ["subType"]=material, ["count"]=count });
+		}
+		info["wardRobe"] ??= new JsonObject();
+		info["wardRobe"][id.ToString()] = true;
+		game.Save();
+		return new JsonObject { ["code"]=200, ["wardRobe"]=info["wardRobe"].DeepClone(), ["consume"]=consume };
+	}
+
+	internal static JsonObject Handle(GameState state, string route, JsonObject request)
 	{
 		bool flag = route == "scene.equipHandler.activeWardRobe";
 		bool flag2 = route == "scene.characterHandler.putOnEquip";
@@ -102,11 +137,11 @@ internal static class WardrobeContract
 		{
 			return Error("衣柜项目不一致");
 		}
-		if (!(Table(state)[num3.ToString()] is JsonObject jsonObject6) || S(jsonObject6["wardRobePart"]) != text)
+		if (!(state.FeatureTable("WardRobe")[num3.ToString()] is JsonObject jsonObject6) || S(jsonObject6["wardRobePart"]) != text)
 		{
 			return Error("衣柜项目或部位不匹配");
 		}
-		if (!Owned(jsonObject3, num3))
+		if (!flag && !Owned(jsonObject3, num3))
 		{
 			return Error("此衣柜项目尚未激活");
 		}
@@ -122,14 +157,7 @@ internal static class WardrobeContract
 		{
 			return Error("此衣柜项目需要双角色存档");
 		}
-		if (flag)
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["wardRobe"] = jsonObject3["wardRobe"].DeepClone()
-			};
-		}
+		if (flag) return Activate(state, jsonObject4, jsonObject6, num3);
 		if (flag3 && num2 != num3)
 		{
 			return Error("此部位当前未穿戴该衣柜项目");

@@ -757,6 +757,38 @@ internal static class StageChecks
             Enter();
             void Seed(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             const string use="scene.itemHandler.useItem",sell="scene.itemHandler.sellObject";
+            {
+                const string activate="scene.equipHandler.activeWardRobe";
+                var outfit=new JsonObject { ["type"]="wardrobe", ["index"]=0, ["part"]="wardRobeWeapon",
+                    ["id"]=110301023, ["entityId"]=110301023 };
+                const int token=101026005;
+                Seed(token,7);
+                Call(activate,outfit,false);
+                Call("scene.characterHandler.putOnEquip",outfit,false);
+                Check(game.GetBagItemCount(token)==7,"failed activation charged");
+                Seed(token,9);
+                var unlocked=Call(activate,outfit);
+                Check((int)unlocked["consume"][0]["count"]==8 && (bool)unlocked["wardRobe"]["110301023"],"activation response");
+                Call(activate,outfit,false);
+                Check(game.GetBagItemCount(token)==8,"duplicate wardrobe debit");
+                Call("scene.characterHandler.putOnEquip",outfit);
+                game=new GameState(path,cfg);
+                var restored=Enter();
+                Check((bool)restored["wardRobe"]["110301023"] && (int)restored["p1"]["equipments"]["wardRobeWeapon"]==110301023,"wardrobe persistence");
+                Call("scene.characterHandler.takeOffEquip",outfit);
+                outfit["part"]="wardRobeHelmet";
+                outfit["id"]=120103001;
+                outfit["entityId"]=120103001;
+                Call(activate,outfit,false);
+                var clothes=game.info["bag"]["fashion"].AsObject();
+                clothes["wrtest"]=new JsonObject{["id"]=120103002,["expiredTime"]=1234567890000L};
+                Call(activate,outfit,false);
+                clothes["wrtest"]["expiredTime"]=-1;
+                var free=Call(activate,outfit);
+                Check(free["consume"].AsArray().Count==0 && free["wardRobe"].AsObject().Count==2 && clothes.ContainsKey("wrtest"),"permanent fashion");
+                clothes.Remove("wrtest");
+                Console.WriteLine("Wardrobe OK");
+            }
             var props = game.FeatureTable("Prop").Select(x=>x.Value)
                 .Where(x=>x["attributeT1"]?.ToString()=="buffSceneId").ToArray();
             Check(props.Length>=34,"missing buff props");
