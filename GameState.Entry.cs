@@ -9,10 +9,9 @@ internal sealed partial class GameState
 {
 	internal JsonObject Handle(string route, JsonObject payload)
 	{
-		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily"
+		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily" or "scene.demonTowerHandler.startLocalRun"
              or "scene.petHandler.getLocalPetTrial" or "scene.petHandler.finishLocalPetTrial" or "scene.petHandler.abandonLocalPetTrial") &&
 			(route.StartsWith("scene.local", StringComparison.Ordinal) ||
-			 route.StartsWith("scene.demonTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.rebirthTowerHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.gmHandler.", StringComparison.Ordinal) ||
 			 route.StartsWith("scene.userMazeHandler.", StringComparison.Ordinal) ||
@@ -51,7 +50,9 @@ internal sealed partial class GameState
 			try
 			{
 				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
-				jsonObject3 = route=="scene.petHandler.soul" ? PetSoul(payload) :
+				jsonObject3 = route.StartsWith("scene.demonTowerHandler.",StringComparison.Ordinal)
+					? DemonTowerHandlerContract.Handle(this,route,payload) :
+					route=="scene.petHandler.soul" ? PetSoul(payload) :
 					route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
 					? StageRequest(route,payload) : HandleCore(route,payload);
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)

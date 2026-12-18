@@ -37,6 +37,77 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if(args.Contains("--tower"))
+        {
+            Enter();
+            game.info.Remove("__localDemonTowerV1");
+            const string dt="scene.demonTowerHandler.";
+            var panel=Call(dt+"switchToLayer",new(){["localRecord"]=StoryPrototype.ActiveRecord(game)["_id"].DeepClone(),["layer"]=1});
+            var meta=panel["localDemonTower"];
+            var request=new JsonObject{["type"]=0,["addCnt"]=0,["localRole"]=1,["localGroup"]=1,
+                ["localRequest"]=Guid.NewGuid().ToString("N")};
+            foreach(string name in new[]{"owner","token","config","day"})
+                request["local"+char.ToUpperInvariant(name[0])+name[1..]]=meta[name].DeepClone();
+            var run=Call(dt+"startLocalRun",request)["localDemonTower"]["run"];
+            request["localRun"]=run["id"].DeepClone();
+            for(int room=1;room<=5;room++)
+            {
+                var tower=run["ids"][room-1];
+                var mid=game.ClientTable("DungeonTower")[tower.ToString()]["dungeonID"];
+                var map=game.ClientTable("Dungeon")[mid.ToString()];
+                var births=new JsonObject();
+                foreach(var row in JsonNode.Parse(map["preloadMonsterRes"]?.ToString()??"[]").AsArray())
+                {
+                    var ids=new JsonArray();
+                    for(int i=0;i<(int)row["mRandom"];i++)
+                        for(int j=0;j<(int)row["mNums"][i];j++) ids.Add(row["mIds"][i].DeepClone());
+                    births[row["birthId"].ToString()]=ids;
+                }
+                request["localBirths"]=births;
+                request["mid"]=mid.DeepClone();
+                request["localTower"]=tower.DeepClone();
+                request["localRoom"]=room;
+                request["localBegin"]=Guid.NewGuid().ToString("N");
+                request["localAttempt"]=Call(dt+"beginChallenge",request)["localTowerAttempt"]["id"].DeepClone();
+                request["win"]=1;
+                request["localAlive"]=true;
+                request["localTime"]=0;
+                request["localAllDead"]=true;
+                request["localOpponentsDead"]=true;
+                request["localOpponentCount"]=1;
+                var end=Call(dt+"endChallenge",request);
+                foreach(var drop in end["give"].AsArray())
+                {
+                    request["index"]=drop["dropIndex"].DeepClone();
+                    Call(dt+"getReward",request);
+                }
+                Console.WriteLine($"Room {room} {mid} {end["give"]?.ToJsonString()}");
+                if(room==5)Check((int)end["localDemonTower"]["unlockedGroup"]==2,"tower unlock");
+            }
+            var gift=ExtraEquipmentGrants.Grant(game,"rune",210010001);
+            string towerRuneId=gift["entityId"].ToString();
+            game.AddGiveToBag(new(){["type"]="item",["subType"]=101026006,["count"]=5});
+            const string mw="scene.magicWeaponHandler.";
+            var preview=Call(mw+"tryResetRuneAttr",new(){["entityId"]=towerRuneId,["type"]=0})["newAttr"];
+            Check(JsonNode.DeepEquals(preview,Call(mw+"confirmResetRuneAttr")["rune"]),"wash");
+            var weapon=game.info["p1"]["equipments"]["amulet"];
+            var socket=new JsonObject{["entityId"]=weapon["entityId"].DeepClone(),["i"]=0,["runeEntityId"]=towerRuneId};
+            int RunePower() => (int)GiftHandlerContract.Power(game)["p1"];
+            int unmounted=RunePower();
+            Call(mw+"inlayRune",socket);
+            Check(RunePower()>unmounted,"rune power");
+            Call(mw+"uninlayRune",socket);
+            Check(game.info["bag"]["rune"][towerRuneId]!=null,"return rune");
+            Check(RunePower()==unmounted,"rune power removed");
+            var low=ExtraEquipmentGrants.Grant(game,"rune",210010016)["entityId"].ToString();
+            var high=ExtraEquipmentGrants.Grant(game,"rune",210010017)["entityId"].ToString();
+            game.SetMoney("ticket",3000);
+            var inherited=Call(mw+"inheritRune",new(){["entityId"]=low,["targetId"]=high})["rune"];
+            Check(game.GetMoney("ticket")==1000 && game.info["bag"]["rune"][low]==null &&
+                (int)inherited["hit"]+(int)inherited["dodge"] is >=3001 and <=3735,"inherit");
+            Console.WriteLine("Tower and rune OK");
+            return;
+        }
         if(args.Contains("--halo"))
         {
             var loaded=Enter()["halo"]["bag"].AsObject();

@@ -249,76 +249,73 @@ internal sealed partial class GameState
 
 	private JsonObject ResetRuneAttribute(JsonObject payload, bool confirm)
 	{
-		string text = ReadString(payload, "entityId", pendingRuneEntityId);
-		JsonObject jsonObject = FindRune(text);
-		if (jsonObject == null)
-		{
-			return Error(404, "Rune was not found");
-		}
-		JsonObject jsonObject2;
-		if (confirm && pendingRune != null && pendingRuneEntityId == text)
-		{
-			jsonObject2 = pendingRune.DeepClone().AsObject();
-		}
-		else
-		{
-			jsonObject2 = jsonObject.DeepClone().AsObject();
-			jsonObject2["value"] = Random.Shared.Next(1, 101);
-			jsonObject2["attr"] = Random.Shared.Next(1, 101);
-		}
+		string key = ReadString(payload,"entityId",pendingRuneEntityId);
+		var rune = FindRune(key);
+		if (rune == null) return Error(400,"请先卸下灵符");
+		int id = ReadInt(rune,"id",0);
 		if (confirm)
 		{
-			jsonObject.Clear();
-			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
-			{
-				jsonObject[item.Key] = item.Value?.DeepClone();
-			}
-			pendingRuneEntityId = string.Empty;
+			if (pendingRune == null || pendingRuneEntityId != key || ReadInt(pendingRune,"id",0)!=id)
+				return Error(400,"请先洗练灵符");
+			info["bag"]["rune"][key] = pendingRune;
 			pendingRune = null;
+			pendingRuneEntityId = "";
 			Save();
+			return new JsonObject { ["code"]=200, ["rune"]=FindRune(key).DeepClone() };
 		}
-		else
-		{
-			pendingRuneEntityId = text;
-			pendingRune = jsonObject2.DeepClone().AsObject();
-		}
-		return new JsonObject
-		{
-			["code"] = 200,
-			["entityId"] = text,
-			["newAttr"] = jsonObject2,
-			["rune"] = (confirm ? jsonObject.DeepClone() : jsonObject2),
-			["consume"] = new JsonArray()
+		var rule = ClientTable("Rune")[id.ToString()].AsObject();
+		int mode = ReadInt(payload,"type",0);
+		var alt = rule["itemWash"].ToString().Split(',');
+		var cost = mode switch {
+			0 => rule,
+			1 => new JsonObject { ["consume_type"]=alt[0],["consume_subType"]=alt[1],["consume_count"]=alt[2] },
+			2 => RuneTicketCost(ReadInt(rule,"ticket",0)),
+			_ => null
 		};
+		if (cost == null || !CanConsumeConfigured(cost,',',out _)) return Error(400,"灵符洗练材料或点券不足");
+		pendingRune = rune.DeepClone().AsObject();
+		pendingRuneEntityId = key;
+		foreach (var pair in DemonTowerHandlerContract.RuneValues(this,id))
+			pendingRune[pair.Key] = pair.Value.DeepClone();
+		var consume = ConsumeConfigured(cost,',');
+		Save();
+		return new JsonObject { ["code"]=200, ["newAttr"]=pendingRune.DeepClone(), ["consume"]=consume };
 	}
+
+	private static JsonObject RuneTicketCost(int n) => new JsonObject {
+		["consume_type"]="coin", ["consume_subType"]="ticket", ["consume_count"]=n
+	};
 
 	private JsonObject InheritRune(JsonObject payload)
 	{
-		string text = ReadString(payload, "entityId", string.Empty);
-		string entityId = ReadString(payload, "targetId", string.Empty);
-		JsonObject jsonObject = FindRune(text);
-		JsonObject jsonObject2 = FindRune(entityId);
-		if (jsonObject == null || jsonObject2 == null)
-		{
-			return Error(404, "Rune was not found");
-		}
-		string[] array = new string[4] { "value", "attr", "level", "quality" };
-		foreach (string propertyName in array)
-		{
-			if (jsonObject[propertyName] != null)
-			{
-				jsonObject2[propertyName] = jsonObject[propertyName].DeepClone();
-			}
-		}
-		info["bag"]?["rune"]?.AsObject().Remove(text);
+		string key = ReadString(payload,"entityId","");
+		var source = FindRune(key);
+		var target = FindRune(ReadString(payload,"targetId",""));
+		if (source == null || target == null || source == target) return Error(400,"请选择两枚背包灵符");
+		var table = ClientTable("Rune");
+		var from = table[source["id"].ToString()].AsObject();
+		var to = table[target["id"].ToString()].AsObject();
+		int price = ReadInt(to,"inheritTiket",-1);
+		if (price<=0 || ReadInt(from,"part",-1)!=ReadInt(to,"part",-1) ||
+			ReadInt(from,"inheritlevel",-1)+1!=ReadInt(to,"inheritlevel",-1))
+			return Error(400,"请选择同部位的上一阶灵符");
+		if (GetMoney("ticket")<price) return Error(400,"继承点券不足");
+		var attrs = from["attributes"].ToString().Split(';');
+		int first = ReadInt(source,attrs[0],0), second = ReadInt(source,attrs[1],0);
+		int max = int.Parse(from[attrs[0]].ToString().Split(';')[1]);
+		var range = to[attrs[0]].ToString().Split(';').Select(int.Parse).ToArray();
+		if (first<=0 || second<=0 || first+second>max) return Error(400,"灵符属性异常");
+		double total = Math.Max(range[0],(first+second)/(double)max*range[1]);
+		int larger = first>second ? 0 : 1;
+		int value = (int)Math.Floor(Math.Max(first,second)/(double)(first+second)*total+0.5);
+		target[attrs[larger]]=value;
+		target[attrs[1-larger]]=(int)Math.Floor(total-value+0.5);
+		info["bag"]["rune"].AsObject().Remove(key);
+		pendingRune=null;
+		pendingRuneEntityId="";
+		var consume = ConsumeConfigured(RuneTicketCost(price),',');
 		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["delId"] = text,
-			["rune"] = jsonObject2.DeepClone(),
-			["consume"] = new JsonArray()
-		};
+		return new JsonObject { ["code"]=200, ["delId"]=key, ["rune"]=target.DeepClone(), ["consume"]=consume };
 	}
 
 	private JsonObject? FindRune(string entityId)

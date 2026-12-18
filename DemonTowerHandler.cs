@@ -67,7 +67,7 @@ internal static class DemonTowerHandlerContract
 
 	private static JsonObject Table(GameState s, string n)
 	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
+		return s.ClientTable(n);
 	}
 
 	private static JsonObject Row(GameState s, string t, int id)
@@ -96,63 +96,11 @@ internal static class DemonTowerHandlerContract
 		return (int)s.GetBagItemCount(101022046);
 	}
 
-	private static JsonObject Rules(GameState s)
+	private static JsonObject TowerGate(GameState s)
 	{
-		JsonObject jsonObject = Table(s, "LocalDemonTowerRules");
-		if (N(jsonObject["version"]) != 1 || S(jsonObject["pin"]) != "22b6a3ef768d35224a1eddb7a19d335b3bfb23c48fd040a3588ce844b7911674" || !(jsonObject["manifest"] is JsonArray jsonArray))
-		{
-			throw new InvalidOperationException("Tower rules schema");
-		}
-		Dictionary<string, JsonObject> dictionary = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-		StringBuilder stringBuilder = new StringBuilder();
-		foreach (JsonNode item in jsonArray)
-		{
-			JsonArray jsonArray2 = (JsonArray)item;
-			string text = S(jsonArray2[0]);
-			string text2 = S(jsonArray2[1]);
-			string text3 = S(jsonArray2[2]);
-			JsonObject jsonObject3;
-			switch (text)
-			{
-			case "$dungeons":
-				jsonObject3 = jsonObject["dungeons"]?[text2] as JsonObject;
-				break;
-			case "$common":
-				jsonObject3 = jsonObject["common"] as JsonObject;
-				break;
-			case "$gate":
-				jsonObject3 = jsonObject["gate"] as JsonObject;
-				break;
-			case "$vip":
-				jsonObject3 = jsonObject["vip"]?[text2] as JsonObject;
-				break;
-			default:
-			{
-				if (!dictionary.TryGetValue(text, out var value))
-				{
-					value = (dictionary[text] = Table(s, text));
-				}
-				jsonObject3 = value[text2] as JsonObject;
-				break;
-			}
-			}
-			string value2;
-			if (jsonObject3 == null || (value2 = V(jsonObject3[text3])) != S(jsonArray2[3]))
-			{
-				throw new InvalidOperationException("Tower original config mismatch: " + text + "/" + text2 + "/" + text3);
-			}
-			stringBuilder.Append(text).Append('|').Append(text2)
-				.Append('|')
-				.Append(text3)
-				.Append('|')
-				.Append(value2)
-				.Append('\n');
-		}
-		if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stringBuilder.ToString()))).ToLowerInvariant() != "22b6a3ef768d35224a1eddb7a19d335b3bfb23c48fd040a3588ce844b7911674" || Table(s, "DemonTowerChallenge").Count != 16 || Table(s, "DungeonTower").Count != 246)
-		{
-			throw new InvalidOperationException("Tower original config fingerprint");
-		}
-		return jsonObject;
+		var gate = Row(s,"FunctionOpen",46);
+		if (S(gate?["name"]) != "demonTower") throw new InvalidOperationException("Tower gate missing");
+		return gate;
 	}
 
 	private static JsonObject State(GameState s)
@@ -171,8 +119,7 @@ internal static class DemonTowerHandlerContract
 		{
 			return "请先进入角色存档";
 		}
-		JsonObject jsonObject = Rules(s);
-		if (DailyHandlerContract.OpenGate(s, (JsonObject)jsonObject["gate"]) is string result)
+		if (DailyHandlerContract.OpenGate(s, TowerGate(s)) is string result)
 		{
 			return result;
 		}
@@ -452,7 +399,6 @@ internal static class DemonTowerHandlerContract
 		{
 			return "请先进入角色存档";
 		}
-		Rules(s);
 		JsonObject jsonObject = State(s);
 		run = jsonObject?["run"] as JsonObject;
 		if (q == null || run == null || S(q["localOwner"]) != Owner(s) || S(run["owner"]) != Owner(s) || S(q["localRun"]).Length != 32 || S(q["localRun"]) != S(run["id"]) || S(q["localConfig"]) != "22b6a3ef768d35224a1eddb7a19d335b3bfb23c48fd040a3588ce844b7911674")
@@ -569,7 +515,7 @@ internal static class DemonTowerHandlerContract
 		{
 			return Error("本场开战凭据无效");
 		}
-		JsonObject dungeon = (JsonObject)Rules(s)["dungeons"][S(q["mid"])];
+		JsonObject dungeon = Row(s,"Dungeon",N(q["mid"]));
 		if (!Births(dungeon, q["localBirths"]))
 		{
 			return Error("随机刷怪队列与原版配置不一致，未开始挑战");
@@ -688,7 +634,7 @@ internal static class DemonTowerHandlerContract
 		return int.Parse(array[^1], CultureInfo.InvariantCulture);
 	}
 
-	private static JsonObject RuneValues(GameState s, int id)
+	internal static JsonObject RuneValues(GameState s, int id)
 	{
 		JsonObject jsonObject = Row(s, "Rune", id);
 		string[] array = S(jsonObject["attributes"]).Split(';');
@@ -795,7 +741,7 @@ internal static class DemonTowerHandlerContract
 
 	private static bool Goal(GameState s, JsonObject q, JsonObject a)
 	{
-		int num = N(Rules(s)["dungeons"]?[S(a["mid"])]?["countdownMode"]);
+		int num = N(Row(s,"Dungeon",N(a["mid"]))["countdownMode"]);
 		if (!B(q["localAlive"]) || B(q["localOver"]))
 		{
 			return false;

@@ -190,6 +190,12 @@ internal static class ExtraEquipmentGrants
 		}
 		for (int j = 0; j < num; j++)
 		{
+			if (type == "rune" && s is GameState game)
+			{
+				foreach (var pair in DemonTowerHandlerContract.RuneValues(game,id))
+					jsonObject2[pair.Key]=pair.Value.DeepClone();
+				return jsonObject2;
+			}
 			int index = Random.Shared.Next(list.Count);
 			string propertyName2 = list[index];
 			list.RemoveAt(index);

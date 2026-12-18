@@ -120,6 +120,9 @@ internal sealed partial class GameState
 		{
 			return checked((int)Math.Round(num, MidpointRounding.AwayFromZero));
 		}
+		foreach (var slot in source)
+			if (slot.Value is JsonObject rune && ReadString(rune,"type","")=="rune")
+				num += ReadDouble(rune,attribute,0);
 		foreach (int item2 in source.Select((KeyValuePair<string, JsonNode> pair) => GetInlaidItemId(pair.Value)))
 		{
 			if (item2 > 0 && equipmentForgeCatalog.TryGetProp(item2, out JsonObject value2) && !(ReadString(value2, "attributeV1", string.Empty) != attribute))
