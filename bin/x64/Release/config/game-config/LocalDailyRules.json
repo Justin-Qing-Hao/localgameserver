@@ -285,14 +285,14 @@
       "paidCost": 200,
       "gate": {
         "level": 1,
-        "content": "神兽森林",
-        "id": 4,
+        "content": "万象古树",
+        "id": 129,
+        "name": "forest2",
         "activityId": -1,
-        "name": "forest",
-        "hideAfterDungeonId": 0,
-        "taskId": 1,
-        "dungeonId": "6",
-        "roleConditions": 0
+        "roleConditions": 0,
+        "dungeonId": "61",
+        "taskId": -1,
+        "hideAfterDungeonId": 0
       },
       "entries": [
         300113

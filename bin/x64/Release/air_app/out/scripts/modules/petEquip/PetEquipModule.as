@@ -214,13 +214,14 @@ package modules.petEquip
          {
             var seal:MovieClip = host.getMovieClip("soulPanel");
             stopFrames(seal);
-            seal.x = 209;
-            seal.y = 109;
+            seal.x = 202;
+            seal.y = 110;
             s.addChild(seal);
          }
          else
          {
             frame = clip("mainPanel");
+            frame.bg.gotoAndStop(tab == 2 ? 2 : 1);
             bindButton(frame.btn_close,"close");
             frame.btn_help.visible = false;
             var list:MovieClip = clip("bagPanel");
@@ -228,8 +229,8 @@ package modules.petEquip
             for(iTab=0;iTab<3;iTab++)
             {
                var t:MovieClip = clip("leftBtn");
-               t.x = 56;
-               t.y = 130+82*iTab;
+               t.x = 66;
+               t.y = 136+80*iTab;
                t.gotoAndStop(tab == iTab ? 2 : 1);
                t.label.gotoAndStop(iTab+1);
                t.buttonMode = true;
@@ -324,7 +325,9 @@ package modules.petEquip
       
       public function initTabbar() : void
       {
-         tabbar = getMcTabBar(["btn1","btn2","btn3","btn4","btn5"],mainPanel);
+         var tabs:Array = ["btn1","btn2","btn3","btn4"];
+         if(mainPanel.btn5) tabs.push("btn5");
+         tabbar = getMcTabBar(tabs,mainPanel);
          tabbar.tabbarIndex = 0;
       }
       

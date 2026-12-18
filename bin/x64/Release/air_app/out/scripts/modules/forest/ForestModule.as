@@ -1,5 +1,6 @@
 package modules.forest
 {
+   import com.ywxgame.models.manager.FunctionOpenManager;
    import com.greensock.TweenMax;
    import com.greensock.easing.Quint;
    import com.wdcgame.engine.model.LevelConfigVO;
@@ -55,6 +56,7 @@ package modules.forest
          normal = addMovieClip("view1",0,0,mainPanel.viewContent);
          branch = addMovieClip("view2",0,0,mainPanel.viewContent);
          mainPanel.btn1.addEventListener("click",selectTab);
+         mainPanel.btn2.visible = FunctionOpenManager.getIns().isOpenById(129);
          mainPanel.btn2.addEventListener("click",selectTab);
          branch.btn_add.visible = branch.btn_remove.visible = false;
          branch.maskMc.mouseEnabled = false;
@@ -87,7 +89,7 @@ package modules.forest
       
       private function selectTab(e:MouseEvent) : void
       {
-         branch.visible = e != null && e.currentTarget == mainPanel.btn2;
+         branch.visible = mainPanel.btn2.visible && e != null && e.currentTarget == mainPanel.btn2;
          normal.visible = !branch.visible;
          mainPanel.btn1.gotoAndStop(normal.visible ? 2 : 1);
          mainPanel.btn2.gotoAndStop(branch.visible ? 2 : 1);

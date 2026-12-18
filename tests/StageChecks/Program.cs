@@ -210,6 +210,16 @@ internal static class StageChecks
                 ["localDailyToken"]=dailyTrial["token"].DeepClone(),["localDailyDay"]=dailyTrial["day"].DeepClone()});
             Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
                 ["localDailySession"]=forest["localDailySession"].DeepClone(),["localDailyNext"]=0});
+            var storyRecords=game.info["dungeon"].AsArray();
+            var pengqiu=storyRecords.FirstOrDefault(x=>x["id"]?.ToString()=="61") as JsonObject;
+            if(pengqiu==null){
+                pengqiu=new JsonObject{["id"]=61};
+                storyRecords.Add(pengqiu);
+            }
+            pengqiu["passNum"]=0;
+            var lockedBranch=Call("scene.dailyHandler.getLocalDaily")["groups"].AsArray().Single(g=>(int)g["id"]==27);
+            Check(lockedBranch["stages"][0]["locked"].ToString().Contains("蓬丘"),"forest2 gate");
+            pengqiu["passNum"]=1;
             for(int attempt=0;attempt<3;attempt++){
                 var branchDaily=Call("scene.dailyHandler.getLocalDaily");
                 var groups=branchDaily["groups"].AsArray();
