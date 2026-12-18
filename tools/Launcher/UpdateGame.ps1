@@ -1,0 +1,93 @@
+﻿$ErrorActionPreference='Stop'
+$root=$PSScriptRoot
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Get-UpdateDigest($file) {
+    $hash=[Security.Cryptography.SHA256]::Create()
+    $stream=[IO.File]::OpenRead($file)
+    try { [BitConverter]::ToString($hash.ComputeHash($stream)) }
+    finally { $stream.Dispose(); $hash.Dispose() }
+}
+function Get-GameProcesses {
+    Get-Process | Where-Object {
+        $_.Id -ne $PID -and $_.Path -and
+        ($_.Path.StartsWith("$root\air_app\",[StringComparison]::OrdinalIgnoreCase) -or
+         $_.Path.StartsWith("$root\Server\",[StringComparison]::OrdinalIgnoreCase))
+    }
+}
+function Check-Location($part) {
+    $current=$root
+    foreach($segment in $part.Split('\')){
+        if($segment -match '[<>:"|?*]|[ .]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)' -or !$segment){throw "无效路径 $part"}
+        $current=Join-Path $current $segment
+        if((Test-Path -LiteralPath $current) -and ((Get-Item -LiteralPath $current -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "跳过链接失败，停止更新 $part"}
+    }
+}
+function Update-LocalGame {
+    $packages=Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | ForEach-Object {
+        if($_.BaseName -match '更新包[ _-]*v?\s*(\d+(?:\.\d+){1,3})$'){
+            [pscustomobject]@{Version=[version]$Matches[1];File=$_}
+        }
+    }
+    $pkg=$packages | Sort-Object Version,{$_.File.LastWriteTime} -Descending | Select-Object -First 1
+    if(!$pkg){throw '未找到更新包，请将更新包V1.0.0.zip 这类文件放在脚本旁。'}
+    Write-Host "正在检查 $($pkg.File.Name)"
+    $work=Join-Path $root ('更新备份-'+(Get-Date -Format yyyyMMdd-HHmmss)+'-'+[guid]::NewGuid().ToString('N').Substring(0,6))
+    $plan=@{}
+    $zip=[IO.Compression.ZipFile]::OpenRead($pkg.File.FullName)
+    try {
+        foreach($entry in $zip.Entries){
+            $name=$entry.FullName.Replace('/','\')
+            if(!$entry.Name -or $name -notmatch '^(?:[^\\]+\\)?((?:air_app|config|Server)\\.+)$'){continue}
+            $part=$Matches[1]
+            if($part -match '^Server\\data(\\|$)|(^|\\)savegame\.json$'){continue}
+            Check-Location $part
+            if($plan.ContainsKey($part)){throw "包内路径重复 $part"}
+            $dest=Join-Path $root $part
+            if(Test-Path -LiteralPath $dest -PathType Container){throw "目标为目录 $part"}
+            $tmp=Join-Path "$work\待更新" $part
+            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($tmp))
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$tmp)
+            $plan[$part]=Get-UpdateDigest $tmp
+        }
+    } finally {$zip.Dispose()}
+    if(!$plan.Count){throw '压缩包内没有可更新的文件。'}
+    Write-Host '正在关闭本目录的游戏客户端和后台服务…'
+    foreach($group in 'air_app','Server'){
+        foreach($proc in @(Get-GameProcesses)){
+            if(!$proc.Path.StartsWith("$root\$group\",[StringComparison]::OrdinalIgnoreCase) -or $proc.HasExited){continue}
+            if($proc.CloseMainWindow()){[void]$proc.WaitForExit(8000)}
+            if(!$proc.HasExited){$proc.Kill()}
+            if(!$proc.WaitForExit(10000)){throw "无法关闭 $($proc.Name)"}
+        }
+    }
+    if(Get-GameProcesses){throw '检测到游戏进程仍在运行，更新已停止。'}
+    $done=New-Object System.Collections.Stack
+    try {
+        foreach($part in $plan.Keys){
+            $old="$work\原文件\$part"
+            $tmp="$work\待更新\$part"
+            $dest="$root\$part"
+            if([IO.File]::Exists($dest)){
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($old))
+                [IO.File]::Replace($tmp,$dest,$old)
+            } else {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+                [IO.File]::Move($tmp,$dest)
+            }
+            $done.Push($part)
+            if((Get-UpdateDigest $dest) -ne $plan[$part]){throw "校验失败 $part"}
+        }
+    } catch {
+        Write-Host "更新失败，正在回退。备份位置 $work"
+        foreach($part in $done){
+            $old="$work\原文件\$part"
+            if([IO.File]::Exists($old)){[IO.File]::Copy($old,"$root\$part",$true)}
+            else{[IO.File]::Move("$root\$part","$work\待更新\$part")}
+        }
+        throw
+    }
+    Write-Host "更新完成，共 $($plan.Count) 个文件。备份位置 $work"
+}
+$mutex=New-Object System.Threading.Mutex($false,'Local\Zm5GameRestart')
+if(!$mutex.WaitOne(0)){throw '正在启动或更新游戏，请稍后再试。'}
+try { Update-LocalGame } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
