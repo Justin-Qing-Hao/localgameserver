@@ -40,6 +40,11 @@ package controllers.battle
       
       private function start() : void
       {
+         var towerLevel:Object = GameFrame.battleModelManager.levelInfo;
+         if(towerLevel && towerLevel.save && towerLevel.save.localDemonTower && towerLevel.Config.countdownMode == 1 && towerLevel.time > 0)
+         {
+            return;
+         }
          SimulateServerFrame.getIns().Slow();
          BattleMapBase.Ins.showSlowEff();
          facade.sendNotification("NF_STAGE_CLEAR");

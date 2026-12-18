@@ -31,7 +31,7 @@ internal static class DemonTowerHandlerContract
 
 	private static bool B(JsonNode n)
 	{
-		return S(n) == "true" || N(n) == 1;
+		return string.Equals(S(n),"true",StringComparison.OrdinalIgnoreCase) || N(n) == 1;
 	}
 
 	private static string V(JsonNode n)

@@ -2,6 +2,7 @@ package controllers
 {
    import com.wdcgame.utils.SimpleTextLog;
    import localfix.LocalPetTrialUI;
+   import localfix.LocalDemonTowerUI;
    import flash.utils.getTimer;
    import models.GameData;
    import models.net.LoginSocketProxy;
@@ -49,6 +50,7 @@ package controllers
             {
                LocalPetTrialUI.decorateRequest(requestvo);
             }
+            LocalDemonTowerUI.decorateRequest(requestvo);
             getProxy().request(requestvo.route,requestvo.param,handReceiveOnRequest);
             facade.sendNotification("CMD_PROPLIST_COLLECT",requestvo.param,requestvo.route);
          }

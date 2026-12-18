@@ -372,7 +372,7 @@ package localfix
             manager().addCnt = int(run.extra);
             tower().type = int(run.type);
             notify("CLOSE_MODULE");
-            tower().init(int(run.group),run.ids.concat(),null);
+            tower()["init"](int(run.group),run.ids.concat(),null);
          },function(r:Object = null):void
          {
             uiBusy = false;
@@ -486,13 +486,13 @@ package localfix
                }
             }
          }
-         q.localAlive = alive;
-         q.localOver = Boolean(p.isOver);
+         q.localAlive = alive ? 1 : 0;
+         q.localOver = p.isOver ? 1 : 0;
          q.localTime = Number(p.time);
-         q.localWin = Boolean(p.isWin);
-         q.localAllDead = Boolean(model().getAllMonsterDead());
+         q.localWin = p.isWin ? 1 : 0;
+         q.localAllDead = model().getAllMonsterDead() ? 1 : 0;
          q.localOpponentCount = other;
-         q.localOpponentsDead = dead;
+         q.localOpponentsDead = dead ? 1 : 0;
          return q;
       }
       
@@ -527,10 +527,12 @@ package localfix
             return;
          }
          s.pending = true;
-         q = win == 1 ? s.goalPayload || proof(p,s,1) : query(p,s,{"win":0});
-         if(win == 1)
+         q = win == 1 ? proof(p,s,1) : query(p,s,{"win":0});
+         if(win == 1 && int(p.Config.countdownMode) == 1 && Number(q.localTime) > 0)
          {
-            s.goalPayload = q;
+            s.pending = false;
+            drain(s,false);
+            return;
          }
          request("scene.demonTowerHandler.endChallenge",q,function(r:Object):void
          {

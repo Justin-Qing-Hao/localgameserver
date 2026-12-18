@@ -48,7 +48,19 @@ package prefabs.scripts
       {
          super.Awake();
          this._objectVo = this.gameObject.objectVo;
-         GameFrame.battleModelManager.levelInfo.addTime(this._objectVo.properties.totalTime);
+         var level:Object = GameFrame.battleModelManager.levelInfo;
+         var duration:int = int(this._objectVo.properties.totalTime);
+         if(level.save && level.save.localDemonTower)
+         {
+            if(duration <= 0)
+            {
+               duration = int(level.Config.countdown);
+            }
+            level.isWin = false;
+            level.addTime(duration - int(level.time));
+            return;
+         }
+         level.addTime(duration);
       }
       
       private function ttt() : void
@@ -75,6 +87,19 @@ package prefabs.scripts
          {
             this.check3();
             return;
+         }
+         var level:Object = GameFrame.battleModelManager.levelInfo;
+         if(level.save && level.save.localDemonTower && level.Config.countdownMode == 1)
+         {
+            level.isWin = false;
+            if(level.time > 0)
+            {
+               level.addTime(-1);
+               if(level.time > 0)
+               {
+                  return;
+               }
+            }
          }
          if(GameFrame.battleModelManager.levelInfo.time > 0 || GameFrame.battleModelManager.levelInfo.isWin)
          {

@@ -79,6 +79,13 @@ internal static class StageChecks
                 ["localRequest"]=Guid.NewGuid().ToString("N")};
             foreach(string name in new[]{"owner","token","config","day"})
                 request["local"+char.ToUpperInvariant(name[0])+name[1..]]=meta[name].DeepClone();
+            game.SetMoney("ticket",2500);
+            var purchase=request.DeepClone().AsObject();
+            purchase["buyNum"]=2;
+            var receipt=Call(dt+"buyChallengeNum",purchase);
+            Call(dt+"buyChallengeNum",purchase);
+            Check((int)receipt["demonTower"]["count"]==3 && game.GetMoney("ticket")==1500,"tower purchase replay");
+            request["localToken"]=receipt["localDemonTower"]["token"].DeepClone();
             var run=Call(dt+"startLocalRun",request)["localDemonTower"]["run"];
             request["localRun"]=run["id"].DeepClone();
             for(int room=1;room<=5;room++)
@@ -102,6 +109,15 @@ internal static class StageChecks
                 request["localAttempt"]=Call(dt+"beginChallenge",request)["localTowerAttempt"]["id"].DeepClone();
                 request["win"]=1;
                 request["localAlive"]=true;
+                if(room==1)
+                {
+                    request["localTime"]=30;
+                    request["localWin"]=1;
+                    Call(dt+"endChallenge",request,false);
+                    request["index"]=0;
+                    Call(dt+"getReward",request,false);
+                    request["localAlive"]=1;
+                }
                 request["localTime"]=0;
                 request["localAllDead"]=true;
                 request["localOpponentsDead"]=true;
