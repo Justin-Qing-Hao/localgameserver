@@ -86,6 +86,29 @@ function Update-LocalGame {
         }
         throw
     }
+    # 所有替换都已校验，清理失败时不回滚刚完成的更新。
+    foreach($candidate in $packages){
+        if($candidate.File.FullName -eq $pkg.File.FullName){continue}
+        try {
+            $file=Get-Item -LiteralPath $candidate.File.FullName
+            if($file.DirectoryName -eq $root -and $file.LastWriteTimeUtc -eq $candidate.File.LastWriteTimeUtc -and
+               $file.Length -eq $candidate.File.Length -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+                Remove-Item -LiteralPath $file.FullName
+            }
+        } catch { Write-Warning "旧更新包清理失败：$_" }
+    }
+    foreach($backup in Get-ChildItem -LiteralPath $root -Directory -Filter '更新备份-*'){
+        if($backup.FullName -eq $work -or $backup.Name -notmatch '^更新备份-\d{8}-\d{6}-[a-f0-9]{6}$'){continue}
+        try {
+            if($backup.Parent.FullName -ne $root -or ($backup.Attributes -band [IO.FileAttributes]::ReparsePoint)){continue}
+            $target=(Resolve-Path -LiteralPath $backup.FullName).ProviderPath
+            if($target -ne $backup.FullName -or !(Test-Path -LiteralPath "$target\待更新" -PathType Container)){continue}
+            $children=Get-ChildItem -LiteralPath $target -Force
+            if($children | Where-Object { $_.Name -notin '原文件','待更新' }){continue}
+            if(Get-ChildItem -LiteralPath $target -Force -Recurse | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }){continue}
+            Remove-Item -LiteralPath $target -Recurse -Force
+        } catch { Write-Warning "旧备份清理失败：$_" }
+    }
     Write-Host "更新完成，共 $($plan.Count) 个文件。备份位置 $work"
 }
 $mutex=New-Object System.Threading.Mutex($false,'Local\Zm5GameRestart')
