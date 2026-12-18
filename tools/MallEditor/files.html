@@ -46,6 +46,8 @@ async function busy(action){
  finally{controls.forEach(x=>x.disabled=false)}
 }
 $('choose').oninput=reset
+$('notice').textContent=sessionStorage.getItem('mallError')||''
+sessionStorage.removeItem('mallError')
 for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>busy(async()=>{
  const kind=b.dataset.kind
  $('notice').textContent='请在 Windows 文件选择窗口中选择文件…'

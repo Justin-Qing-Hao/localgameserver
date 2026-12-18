@@ -1,14 +1,6 @@
-商城编辑器 · Windows
-
-1. 解压整个压缩包，保留 tools 文件夹。安装 Node.js 18 或更新版本和 FFDec。
-2. 双击“商城编辑器.cmd”，保留打开的命令窗口。若浏览器未自动打开，请访问 http://127.0.0.1:17865/files 。
-3. 浏览或粘贴同一套本地游戏的文件路径。
-   客户端脚本    air_app\out\scripts\modules\mall\model\MallProxy.as
-   物品表        config\game-config\Prop.json
-   如有多个 cg1 配置目录，请直接选择目标目录里的 Prop.json。
-4. 检查列出的目标文件，确认后进入编辑器。可新增商品，也可在“已有商品”页下架和恢复。
-5. 保存成功后重启游戏服务端，按 Ctrl+F5 刷新游戏。备份在 config 同级的 mall-editor-backups 文件夹中。
-
-编辑器可放在任意目录。需保留游戏本身的配套文件和配置目录结构。只复制两个输入文件无法完成游戏打包。
-FFDec 默认通过安装目录或 PATH 查找。若安装在其他位置，可将环境变量 FFDEC_CLI 设为 ffdec-cli.exe 的完整路径。
-关闭编辑器服务后，下一次打开需重新选择文件。
+将编辑器放到含 air_app 和 config 的游戏目录，安装 Node.js 18 或更高版本和 FFDec。
+双击商城编辑器.cmd，保持命令窗口打开。浏览器会直接进入商城。也可以访问 http://127.0.0.1:17865/ 。
+上架、下架或恢复时自动备份并写回本套游戏的商城配置、商城脚本、game.swf 和 index.html。
+保存完成后退出游戏，重新一键启动。备份在游戏目录的 mall-editor-backups 中。
+如检测到多个 cg1 目录，可手动指定目标目录的 Prop.json 和 air_app 下的 MallProxy.as。
+FFDec 可以安装在默认位置，或通过 FFDEC_CLI 指定 ffdec-cli.exe 的完整路径。

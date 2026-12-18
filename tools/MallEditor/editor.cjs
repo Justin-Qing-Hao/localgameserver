@@ -15,6 +15,14 @@ function locate(file,name){
    dir=parent
  }
 }
+function autoEditor(base=__dirname){
+ const parent=path.dirname(base)
+ const root=[base,parent,path.dirname(parent)].find(dir=>
+   ['air_app','config'].every(name=>fs.existsSync(path.join(dir,name))))
+ const release=root||path.resolve(base,'../../bin/x64/Release')
+ check(root||fs.existsSync(path.join(release,files[3])),'请将编辑器放在含 air_app 和 config 的游戏目录下')
+ return createEditor(path.join(release,files[3]),path.join(release,propTables[0]))
+}
 function createEditor(proxy,prop){
  function selected(file,name){
    check(typeof file==='string' && path.isAbsolute(file) && path.basename(file).toLowerCase()===name.toLowerCase(), '请选择 '+name)
@@ -25,6 +33,7 @@ function createEditor(proxy,prop){
  prop=selected(prop,'Prop.json')
  const app=locate(proxy,'game.swf')
  const config=locate(prop,'game-config/Mall.json')
+ check(!app||!config||path.dirname(app)===path.dirname(config),'请选择同一套游戏的脚本和物品表')
  const configDir=config || (app && path.join(app,'../config'))
  const appDir=app || (config && path.join(config,'../air_app'))
  check(appDir && configDir,'请从游戏的 air_app 和 config 文件夹中选择对应文件')
@@ -211,7 +220,7 @@ function pick(name){
  return new Promise((resolve,reject)=>execFile('powershell.exe',['-NoProfile','-STA','-Command',ps],{windowsHide:true},
    (err,out)=>err?reject(Error('无法打开文件窗口，请直接粘贴完整路径')):resolve(Buffer.from(out.trim(),'base64').toString())))
 }
-module.exports={createEditor}
+module.exports={createEditor,autoEditor}
 if(require.main===module){
  if(process.argv.includes('--check')||process.argv.includes('--check-shelf')){selfTest();return}
  const port=Number(process.env.MALL_EDITOR_PORT||17865),host='127.0.0.1:'+port
@@ -239,14 +248,14 @@ if(require.main===module){
      res.setHeader('Content-Type','text/html; charset=utf-8')
      return res.end(fs.readFileSync(path.join(__dirname,'manage.html')))
    }
-   if(req.method==='POST'&&['/publish','/shelf','/pick','/open'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+   if(req.method==='POST'&&['/publish','/shelf','/pick','/open','/auto'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
      req.setEncoding('utf8')
      let body=''
      for await(const chunk of req){body+=chunk;check(body.length<1000000,'数据过大')}
      const data=JSON.parse(body)
      if(req.url==='/pick')return res.end(await pick(data.kind==='proxy'?'MallProxy.as':'Prop.json'))
-     if(req.url==='/open'){
-       const selected=createEditor(data.proxy,data.prop),id=randomUUID()
+     if(req.url==='/open'||req.url==='/auto'){
+       const selected=req.url==='/auto'?autoEditor():createEditor(data.proxy,data.prop),id=randomUUID()
        if(sessions.size>=64)sessions.delete(sessions.keys().next().value)
        sessions.set(id,selected)
        return res.end(JSON.stringify({id,...selected.paths}))
@@ -257,7 +266,7 @@ if(require.main===module){
    res.writeHead(404).end()
   }catch(e){res.writeHead(400,{'Content-Type':'text/plain;charset=utf-8'});res.end(e.message.slice(0,600))}
  }).listen(port,'127.0.0.1',()=>{
-   const url='http://'+host+'/files'
+   const url='http://'+host+'/'
    console.log(url)
    if(process.argv.includes('--open'))execFile('explorer.exe',[url])
  })
