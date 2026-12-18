@@ -132,6 +132,11 @@ package viewers.container
          var _loc2_:MovieClipButton = param1.currentTarget as MovieClipButton;
          var _loc3_:int = _loc2_.getBattleID();
          TipsManager.getIns().removeTips();
+         if(_townParam.Id == 20 && _loc3_ == 81)
+         {
+            CreateComponent.createAutoWarnBar("\u9e92\u9e9f\u5d16\u6682\u672a\u5f00\u653e");
+            return;
+         }
          StageDetails.show(this,_loc3_,UserModelManager.getIns().getCurretPlayerInfo().pMode);
       }
       
@@ -153,7 +158,7 @@ package viewers.container
             _loc3_ = UserModelManager.getIns().getCanEnterLevel(_loc5_,true);
             if(!_loc3_)
             {
-               if(param1 == 13 || param1 == 25 || param1 == 37 || param1 == 62)
+               if(param1 == 13 || param1 == 25 || param1 == 37 || param1 == 49 || param1 == 62 || param1 == 81)
                {
                   _loc4_ = _loc5_.prevId.split(";");
                   _loc5_ = LevelModelManager.getIns().getLevelByID(_loc4_[0]);
@@ -182,6 +187,9 @@ package viewers.container
                break;
             case 62:
                param1 = 19;
+               break;
+            case 81:
+               param1 = 20;
          }
          if(param1 == 490)
          {
@@ -293,7 +301,7 @@ package viewers.container
                if(!_loc4_)
                {
                   _loc2_.enabled(false);
-                  if(_loc6_ == 13 || _loc6_ == 25 || _loc6_ == 37 || _loc6_ == 49 || _loc6_ == 62)
+                  if(_loc6_ == 13 || _loc6_ == 25 || _loc6_ == 37 || _loc6_ == 49 || _loc6_ == 62 || _loc6_ == 81)
                   {
                      _loc5_ = _loc7_.prevId.split(";");
                      _loc7_ = LevelModelManager.getIns().getLevelByID(_loc5_[0]);
