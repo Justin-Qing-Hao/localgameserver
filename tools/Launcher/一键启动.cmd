@@ -1,25 +1,23 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-if not exist "Server\LocalGameServer.exe" goto missing
-if not exist "air_app\zmxy_online.exe" goto missing
-tasklist /fi "IMAGENAME eq LocalGameServer.exe" /nh | findstr /i /c:"LocalGameServer.exe" >nul
-if errorlevel 1 start "Game Server" /min /d "%CD%\Server" "%CD%\Server\LocalGameServer.exe"
-for /l %%i in (1,1,30) do (
-    curl.exe -fs --noproxy "*" --max-time 2 -o NUL http://127.0.0.1:8000/index.html
-    if not errorlevel 1 goto ready
-    timeout /t 1 /nobreak >nul
-)
-echo Server unavailable. Check .NET 8 x64 and port 8000.
-goto failed
-:ready
-tasklist /fi "IMAGENAME eq zmxy_online.exe" /nh | findstr /i /c:"zmxy_online.exe" >nul
-if errorlevel 1 start "" /d "%CD%\air_app" "%CD%\air_app\zmxy_online.exe"
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command ^
+ "$ErrorActionPreference='Stop'; $mutex=New-Object System.Threading.Mutex($false,'Local\Zm5GameRestart'); if(!$mutex.WaitOne(0)){exit 0}; try {" ^
+ "$server=(Get-Item -LiteralPath '.\Server\LocalGameServer.exe').FullName;" ^
+ "$client=(Get-Item -LiteralPath '.\air_app\zmxy_online.exe').FullName;" ^
+ "$servers=@(Get-Process -Name LocalGameServer -ErrorAction SilentlyContinue);" ^
+ "foreach($s in $servers){if($s.Path -ne $server){throw 'Another game server is running from a different folder.'}};" ^
+ "foreach($game in (Get-Process -Name zmxy_online -ErrorAction SilentlyContinue | Where-Object Path -eq $client)){" ^
+ "if(!$game.HasExited){[void]$game.CloseMainWindow(); if(!$game.WaitForExit(15000)){throw 'Close the game window and try again.'}}};" ^
+ "foreach($s in $servers){if(!$s.HasExited){if(!$s.CloseMainWindow()){Stop-Process -InputObject $s}; if(!$s.WaitForExit(10000)){throw 'The old server is still running.'}}};" ^
+ "$newServer=Start-Process -FilePath $server -WorkingDirectory (Split-Path $server) -WindowStyle Hidden -PassThru;" ^
+ "$deadline=(Get-Date).AddSeconds(45); $ready=$false;" ^
+ "while((Get-Date) -lt $deadline){if($newServer.HasExited){throw 'Server stopped. Check Server\data\diagnostics.log'};" ^
+ "try{$page=Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:8000/index.html' -TimeoutSec 2; if($page.StatusCode -eq 200){$ready=$true;break}}catch{}; Start-Sleep -Milliseconds 400};" ^
+ "if(!$ready -or $newServer.HasExited){throw 'Game server unavailable.'};" ^
+ "Start-Process -FilePath $client -WorkingDirectory (Split-Path $client)" ^
+ "} catch {Write-Host $_.Exception.Message; exit 1} finally {$mutex.ReleaseMutex(); $mutex.Dispose()}"
+set "rc=%errorlevel%"
 popd
-exit /b 0
-:missing
-echo Place this script next to Server and air_app.
-:failed
-popd
-pause
-exit /b 1
+if not "%rc%"=="0" pause
+exit /b %rc%
