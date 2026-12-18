@@ -37,6 +37,37 @@ internal static class StageChecks
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
         }
+        if(args.Contains("--secret"))
+        {
+            Enter();
+            var hero=game.info["p1"].AsObject();
+            hero.Remove("secretSkill");
+            hero["skill"]["1107010"]=20;
+            int PowerNow()=>(int)GiftHandlerContract.Power(game)["p1"];
+            int baseScore=PowerNow();
+            JsonObject Book(int n,int mode=-1,bool ok=true)=>Call("scene.skillHandler."+
+                (mode<0?"upgradeSecretSkill":"equipSecretSill"),new(){["index"]=0,["secretId"]=17010000+n,["type"]=mode},ok);
+            foreach(int item in new[]{101049001,101049002})
+                game.AddGiveToBag(new(){["type"]="item",["subType"]=item,["count"]=50});
+            Book(1,1,false);
+            int stockBefore=game.GetBagItemCount(101049002);
+            Book(1);
+            Check(PowerNow()==baseScore && game.GetBagItemCount(101049002)==stockBefore-5,"activation cost");
+            Book(1,1);
+            int wearing=PowerNow();
+            Book(1);
+            Check(wearing>baseScore && PowerNow()>wearing,"upgrade equipped");
+            for(int n=2;n<=4;n++){Book(n);Book(n,1,n<4);}
+            Book(1,0);
+            Book(4,1);
+            int savedScore=PowerNow();
+            game=new GameState(path,cfg);
+            var books=Enter()["p1"]["secretSkill"]["1107010"];
+            Check((int)books["17010001"]["level"]==2 && (int)books["17010001"]["equip"]==0 &&
+                (int)books["17010004"]["equip"]==1 && PowerNow()==savedScore,"secret reload");
+            Console.WriteLine("Secret skills OK");
+            return;
+        }
         if(args.Contains("--tower"))
         {
             Enter();

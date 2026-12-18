@@ -244,6 +244,10 @@ internal sealed partial class GameState
 			return BuyMysteryShop(P_1);
 		case "scene.shopHandler.buyMysteryShopCount":
 			return BuyMysteryShopCount(P_1);
+		case "scene.skillHandler.upgradeSecretSkill":
+			return ChangeSecretSkill(P_1,true);
+		case "scene.skillHandler.equipSecretSill":
+			return ChangeSecretSkill(P_1,false);
 		case "scene.skillHandler.skillUpgrade":
 			return UpgradeSkill(P_1);
 		case "scene.playerHandler.setPlayerkeyBoard":
@@ -1046,6 +1050,12 @@ internal sealed partial class GameState
 	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject P_0, string P_1)
 	{
 		double num = Math.Max(0.0, ReadDouble(P_0, P_1, 0.0)) + WingAttribute(P_0, P_1);
+		if (P_0["secretSkill"] is JsonObject secrets)
+			foreach (var group in secrets)
+				if (group.Value is JsonObject books)
+					foreach (var book in books)
+						if (book.Value is JsonObject data && ReadInt(data,"equip",0)==1)
+							num += Math.Floor(ReadDouble(data,P_1,0)+0.5);
 		if (info["halo"]?["bag"] is JsonObject halos)
 			foreach (var pair in halos)
 				if (pair.Value is JsonObject halo) num += ReadDouble(halo,P_1,0);
