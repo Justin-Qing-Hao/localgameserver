@@ -87,8 +87,10 @@ package modules.petHorse.view
          if(hasNext)
          {
             _loc3_ = Unify.vo(_loc2_ + "_" + _loc5_,"PetSkillLev") as PetSkillLevVo;
-            txtAdd2.text = "";
-            txtAdd3.text = "";
+            txtAdd1.text = skillPower(skillLevVo.skillPower);
+            mainPanel["arrow"].visible = true;
+            txtAdd2.text = skillPower(_loc3_.skillPower);
+            txtAdd3.text = ItemVoManager.getIns().getTipsContentById(557);
          }
          else
          {

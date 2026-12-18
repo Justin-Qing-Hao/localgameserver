@@ -43,6 +43,7 @@ internal sealed partial class GameState
 		{
 			return Error(404, "Pet equipment " + text2 + " was not found");
 		}
+		if(IsPetSoul(jsonObject5)) return Error(400,"请在灵宠装备的封魂页使用魂魄");
 		string propertyName = ReadString(jsonObject5, "part", PartForType(text3));
 		JsonObject jsonObject6 = new JsonObject
 		{

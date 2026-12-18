@@ -98,6 +98,12 @@ internal sealed partial class GameState
 
 	internal void AddGiveToBag(JsonObject give)
 	{
+		if (ReadString(give,"type","")=="petElf")
+		{
+			var reward=MarketplaceSpecialGrant.Grant(this,"petElf",ReadInt(give,"subType",0));
+			foreach(var field in reward) give[field.Key]=field.Value?.DeepClone();
+			return;
+		}
 		EquipmentContract.Add(this, give);
 	}
 

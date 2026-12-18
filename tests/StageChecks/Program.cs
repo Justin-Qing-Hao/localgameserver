@@ -132,6 +132,47 @@ internal static class StageChecks
             game.SetMoney("ticket",0);
             Console.WriteLine("Stove OK");
         }
+        if(args.Contains("--soul"))
+        {
+            var loaded=Enter();
+            var pet=loaded["p1"]["equipments"]["pet"];
+            var helm=pet["equipments"]["armet"];
+            var gearId=helm["entityId"].ToString();
+            int hit=(int)helm["hit"];
+            foreach(var elf in loaded["bag"]["petElf"].AsObject())
+                if((int)elf.Value["id"]==240200101) Check((int)elf.Value["level"]<=5,"old dragon");
+            string Add(int id,string type="equipment",int count=1){
+                var reward=new JsonObject{["type"]=type,["subType"]=id,["count"]=count};
+                game.AddGiveToBag(reward);
+                return reward["entityId"]?.ToString();
+            }
+            string dragon=Add(240200101,"petElf");
+            Check((int)game.info["bag"]["petElf"][dragon]["level"]==0,"dragon grant");
+            var key=Add(111191001);
+            Add(101005201,"item",20);
+            Add(101006151,"item",8);
+            game.SetMoney("spirit",5000000);
+            JsonObject Act(string op,string target="",bool ok=true,string source="")=>Call("scene.petHandler.soul",
+                new(){["action"]=op,["target"]=target,["soul"]=key,["source"]=source},ok);
+            Act("list");
+            Act("up");
+            Check((int)game.info["bag"]["equip"][key]["level"]==1,"up");
+            Act("wash");
+            Act("accept");
+            var from=key;
+            key=Add(111191001);
+            Act("inherit",source:from);
+            Check(game.info["bag"]["equip"][from]==null,"inherit");
+            var sealedItem=Act("seal",gearId);
+            Check((int)sealedItem["equip"]["hit"]>hit && game.info["bag"]["equip"][key]==null,"seal");
+            Act("seal",gearId,false);
+            game=new GameState(path,cfg);
+            Enter();
+            var removed=Act("remove",gearId);
+            Check((int)removed["equip"]["hit"]==hit && (int)removed["returned"]["level"]==1,"remove");
+            Console.WriteLine("Soul OK");
+            return;
+        }
         if (args.Contains("--trial"))
         {
             const string trial="scene.petHandler.";

@@ -1,5 +1,6 @@
 package modules.petHorse.view
 {
+   import modules.petEquip.PetEquipModule;
    import flash.display.MovieClip;
    import flash.text.TextField;
    import models.vo.PetConfigVO;
@@ -46,8 +47,14 @@ package modules.petHorse.view
          tm.createRect(3,36,140,182);
          tm.createRect(140,36,140,183);
          createEquip();
+         mainPanel.btnPetSoul.addEventListener("click",openSoul);
       }
       
+      private function openSoul(event:Object) : void
+      {
+         PetEquipModule.openSoul(this);
+      }
+
       public function update() : void
       {
          updateEquip();

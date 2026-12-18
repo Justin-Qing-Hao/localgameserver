@@ -51,10 +51,12 @@ internal sealed partial class GameState
 			try
 			{
 				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
-				jsonObject3 = route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
+				jsonObject3 = route=="scene.petHandler.soul" ? PetSoul(payload) :
+					route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
 					? StageRequest(route,payload) : HandleCore(route,payload);
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
 				{
+					RepairBagElves(entered);
 					entered["everyDaySetting"] = WashDay().DeepClone();
 					FullMallContract.SyncLimits(this,entered);
 					// Activation bonuses belong to the player, independent of the worn wing.

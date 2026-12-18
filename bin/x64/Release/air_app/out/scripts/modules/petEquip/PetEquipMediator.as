@@ -34,6 +34,11 @@ package modules.petEquip
       
       private function onChange(param1:MoonEvent) : void
       {
+         if(param1.data == 4)
+         {
+            PetEquipModule.showSeal(viewer,itemVo);
+            return;
+         }
          facade.sendNotification("CLOSE_PET_REFINE_VIEW");
          switch(param1.data)
          {
