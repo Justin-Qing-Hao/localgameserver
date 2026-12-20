@@ -257,7 +257,7 @@ package models.proxys
          var param:Object;
          var isCloseSelf:Boolean;
          var timeNum:int;
-         if(["tenFight","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","fuLuShou","btn_fls","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
+         if(["tenFight","demonTower","cyclicTrial","rebirthTower","starMaze","freeMaze","holidayWelfare","dailyFight","timeBoat","btn_sgzz","fuLuShou","btn_fls","cardHouse","activityAlone","growth","levelBag","double11","threeHit","jumpOneJump","petElfLottery","monthCard","signinMonth","achieve","fightGm2","zhongYuanJie","gm","recharge"].indexOf(param1) >= 0)
          {
             return;
          }

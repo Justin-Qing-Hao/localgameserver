@@ -78,6 +78,7 @@ internal static class FullMallContract
 			// The local client and checkout share this in-memory catalog. Preserve dates on disk.
 			if (name == "Mall")
 			{
+				ListRunes(jsonObject, Table(s, "Rune"));
 				if (jsonObject["91990"] == null && jsonObject["241"] is JsonObject wing)
 				{
 					var crane=wing.DeepClone().AsObject();
@@ -100,6 +101,32 @@ internal static class FullMallContract
 			}
 			Configs[text] = jsonObject;
 			return jsonObject;
+		}
+	}
+
+	private static void ListRunes(JsonObject mall, JsonObject runes)
+	{
+		foreach (var pair in runes)
+		{
+			var rune = pair.Value;
+			int id = Int(rune["id"]), price = Int(rune["ticket"]);
+			if (id <= 0 || price <= 0) throw new InvalidDataException("灵符配置无效 " + pair.Key);
+			// Reserve a stable product number per slot and tier without renumbering editor items.
+			string sku = (92000 + id % 100000).ToString(CultureInfo.InvariantCulture);
+			if (mall.ContainsKey(sku)) sku = pair.Key;
+			if (mall.ContainsKey(sku)) continue;
+			string amount = price.ToString(CultureInfo.InvariantCulture);
+			mall[sku] = new JsonObject
+			{
+				["id"]=sku, ["name"]=Str(rune["name"]), ["sell_type"]="rune", ["sell_subType"]=pair.Key,
+				["sell_count"]="1", ["consume_type"]="coin", ["consume_subType"]="ticket",
+				["consume_count"]=amount, ["originalPrice"]=amount, ["discount"]=10,
+				["mallType"]=0, ["tabType"]=1, ["order"]=1000+Int(rune["quality"])*100+Int(rune["part"])*20+id%100,
+				["recommend"]=0, ["recommendOrder"]=9999, ["label"]=0, ["vip"]=0, ["showLevel"]=1,
+				["usefulLife"]=-1, ["roleConditions"]=0, ["shelfTime"]="-1", ["underTime"]="-1",
+				["purchaseMaxNum"]=-1, ["weekPurchaseMaxNum"]=-1, ["dayPurchaseMaxNum"]=-1,
+				["visibleAfterDungeonId"]=-1, ["hideAfterDungeonId"]=-1, ["type_name"]="-1", ["type_value"]=-1
+			};
 		}
 	}
 

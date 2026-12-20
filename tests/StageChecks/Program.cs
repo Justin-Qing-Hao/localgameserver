@@ -70,74 +70,35 @@ internal static class StageChecks
         }
         if(args.Contains("--tower"))
         {
-            Enter();
-            game.info.Remove("__localDemonTowerV1");
-            const string dt="scene.demonTowerHandler.";
-            var panel=Call(dt+"switchToLayer",new(){["localRecord"]=StoryPrototype.ActiveRecord(game)["_id"].DeepClone(),["layer"]=1});
-            var meta=panel["localDemonTower"];
-            var request=new JsonObject{["type"]=0,["addCnt"]=0,["localRole"]=1,["localGroup"]=1,
-                ["localRequest"]=Guid.NewGuid().ToString("N")};
-            foreach(string name in new[]{"owner","token","config","day"})
-                request["local"+char.ToUpperInvariant(name[0])+name[1..]]=meta[name].DeepClone();
-            game.SetMoney("ticket",2500);
-            var purchase=request.DeepClone().AsObject();
-            purchase["buyNum"]=2;
-            var receipt=Call(dt+"buyChallengeNum",purchase);
-            Call(dt+"buyChallengeNum",purchase);
-            Check((int)receipt["demonTower"]["count"]==3 && game.GetMoney("ticket")==1500,"tower purchase replay");
-            request["localToken"]=receipt["localDemonTower"]["token"].DeepClone();
-            var run=Call(dt+"startLocalRun",request)["localDemonTower"]["run"];
-            request["localRun"]=run["id"].DeepClone();
-            const int room=5;
+            var catalog=Enter()["localMall"].AsObject();
+            foreach(string route in new[]{"switchToLayer","startLocalRun","beginChallenge","buyChallengeNum","getReward"})
+                Call("scene.demonTowerHandler."+route,null,false);
+            Check(!(bool)Call("canEnterCopy",new(){["mid"]=1000801})["canEnter"],"tower blocked");
+            Call("createSinglePlayerCopy",new(){["mid"]=1000801},false);
+            var runes=game.ClientTable("Rune");
+            var listings=catalog.Where(p=>p.Value["sell_type"]?.ToString()=="rune")
+                .ToDictionary(p=>p.Value["sell_subType"].ToString(),p=>p.Value);
+            Check(listings.Count==runes.Count && runes.Count==51,"all rune listings");
+            const string buyRune="scene.shopHandler.buyMall";
+            game.SetMoney("ticket",0);
+            Call(buyRune,new(){["shopId"]=int.Parse(listings["210010001"]["id"].ToString()),["count"]=1,["money"]=100},false);
+            game.SetMoney("ticket",100000);
+            string towerRuneId=null;
+            foreach(var pair in runes)
             {
-                var tower=run["ids"][room-1];
-                var mid=game.ClientTable("DungeonTower")[tower.ToString()]["dungeonID"];
-                var map=game.ClientTable("Dungeon")[mid.ToString()];
-                var births=new JsonObject();
-                foreach(var row in JsonNode.Parse(map["preloadMonsterRes"]?.ToString()??"[]").AsArray())
-                {
-                    var ids=new JsonArray();
-                    for(int i=0;i<(int)row["mRandom"];i++)
-                        for(int j=0;j<(int)row["mNums"][i];j++) ids.Add(row["mIds"][i].DeepClone());
-                    births[row["birthId"].ToString()]=ids;
-                }
-                request["localBirths"]=births;
-                request["mid"]=mid.DeepClone();
-                request["localTower"]=tower.DeepClone();
-                request["localRoom"]=room;
-                request["localBegin"]=Guid.NewGuid().ToString("N");
-                request["localAttempt"]=Call(dt+"beginChallenge",request)["localTowerAttempt"]["id"].DeepClone();
-                request["win"]=1;
-                request["localAlive"]=true;
-                if(room==5)
-                {
-                    request["localAlive"]=false;
-                    request["localTime"]=30;
-                    request["localWin"]=1;
-                    Call(dt+"endChallenge",request,false);
-                    request["index"]=0;
-                    Call(dt+"getReward",request,false);
-                    request["localAlive"]=1;
-                }
-                request["localTime"]=0;
-                request["localAllDead"]=true;
-                request["localOpponentsDead"]=true;
-                request["localOpponentCount"]=1;
-                var end=Call(dt+"endChallenge",request);
-                var topRunes=end["give"].AsArray().Where(x=>x["type"].ToString()=="rune")
-                    .Select(x=>game.ClientTable("Rune")[x["subType"].ToString()]).ToArray();
-                Check(topRunes.Length==3 && topRunes.All(x=>(int)x["quality"]==6) &&
-                    topRunes.Select(x=>x["part"].ToString()).Distinct().Count()==3,"three top runes");
-                foreach(var drop in end["give"].AsArray())
-                {
-                    request["index"]=drop["dropIndex"].DeepClone();
-                    Call(dt+"getReward",request);
-                }
-                Console.WriteLine($"Room {room} {mid} {end["give"]?.ToJsonString()}");
-                if(room==5)Check((int)end["localDemonTower"]["unlockedGroup"]==2,"tower unlock");
+                var listing=listings[pair.Key];
+                int price=(int)pair.Value["ticket"], before=game.GetMoney("ticket");
+                Check(int.Parse(listing["consume_count"].ToString())==price && listing["consume_subType"].ToString()=="ticket","rune price");
+                var reply=Call(buyRune,new(){["shopId"]=int.Parse(listing["id"].ToString()),["count"]=1,["money"]=price});
+                string runeEntity=reply["give"][0]["entityId"].ToString();
+                var stored=game.info["bag"]["rune"][runeEntity];
+                Check(stored["id"].ToString()==pair.Key && game.GetMoney("ticket")==before-price,"rune delivery "+pair.Key);
+                if(pair.Key=="210010001") towerRuneId=runeEntity;
             }
-            var gift=ExtraEquipmentGrants.Grant(game,"rune",210010001);
-            string towerRuneId=gift["entityId"].ToString();
+            game=new GameState(path,cfg);
+            Enter();
+            Check(game.info["bag"]["rune"][towerRuneId]!=null,"rune persisted");
+            Console.WriteLine("Tower closed, 51 rune purchases OK");
             game.AddGiveToBag(new(){["type"]="item",["subType"]=101026006,["count"]=5});
             const string mw="scene.magicWeaponHandler.";
             var preview=Call(mw+"tryResetRuneAttr",new(){["entityId"]=towerRuneId,["type"]=0})["newAttr"];
