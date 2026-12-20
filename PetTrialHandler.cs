@@ -533,7 +533,7 @@ internal static class PetTrialHandlerContract
 			{
 				["type"] = "coin",
 				["subType"] = array[i],
-				["count"] = num
+				["count"] = checked(num * 30)
 			});
 		}
 		return jsonArray;

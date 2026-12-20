@@ -425,15 +425,15 @@ internal static class StageChecks
                 ["petDungeonId"]=1,["mid"]=900101,["win"]=1};
             int beans=game.GetMoney("trialStone"),jade=game.GetMoney("lingyu");
             snap=Call(trial+"endChallengeDugeon",endTrial);
-            Call(trial+"endChallengeDugeon",endTrial);
-            Check(game.GetMoney("trialStone")==beans+2,"reward replay");
+            var replayTrial=Call(trial+"endChallengeDugeon",endTrial);
+            Check(JsonNode.DeepEquals(snap["give"],replayTrial["give"]) && game.GetMoney("trialStone")==beans+60,"reward replay");
             foreach(int item in new[]{101000020,101000029,101038003}){
                 game.AddGiveToBag(new(){["type"]="item",["subType"]=item,["count"]=2});
                 Call("scene.itemHandler.useItem",new(){["id"]=item,["count"]=2});
             }
-            Check(game.GetMoney("trialStone")==beans+20004 && game.GetMoney("lingyu")==jade+2,"trial currencies");
+            Check(game.GetMoney("trialStone")==beans+20062 && game.GetMoney("lingyu")==jade+2,"trial currencies");
             Call("scene.shopHandler.buy",new(){["shopId"]=24001,["count"]=2});
-            Check(game.GetMoney("trialStone")==beans+19998,"bean shop");
+            Check(game.GetMoney("trialStone")==beans+20056,"bean shop");
             Call("scene.shopHandler.buy",new(){["shopId"]=24013,["count"]=1},false);
             game.info["__localPetTrialV1"]["layerId"]=17;
             game.SetMoney("trialStone",490000);
@@ -1093,6 +1093,21 @@ internal static class StageChecks
             Pair();
             Pair(false);
             Check((int)Pet()["quality"]==6 && (int)Pet()["physicalProgress"]["exp"]==fiveExp,"six star keeps training");
+            var sixConfig=game.ClientTable("Pet")[Pet()["id"].ToString()];
+            for(int fruitId=101710001;fruitId<=101710005;fruitId++)
+            {
+                Seed(fruitId,1);
+                var roll=Call(handler+"tryResetPetAttr",new(){["id"]=fruitId,["entityId"]=petKey});
+                Call(handler+"confirmResetPetAttr");
+                foreach(var change in roll["newAttrs"].AsArray())
+                {
+                    var key=change["attr"].ToString();
+                    if(!key.EndsWith("Qualification")) continue;
+                    var range=sixConfig[key].ToString().Split(';').Select(int.Parse).ToArray();
+                    int value=(int)change["val"];
+                    Check(value>=range[0] && value<=range[1] && value==(int)Pet()[key],"six star roll "+key);
+                }
+            }
             foreach(var (attr,item) in talents.Zip(new[]{101711002,101711003,101711004}))
             {
                 Seed(item,3);

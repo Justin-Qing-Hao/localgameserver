@@ -83,11 +83,13 @@ internal sealed partial class GameState
         var values=new JsonObject();
         foreach(string field in ReadString(FeatureRow("Prop",item),"attributeV1","").Split(';'))
         {
-            string range=ReadString(config,field+"_reset",ReadString(config,field,""));
+            bool qualification=field.EndsWith("Qualification",StringComparison.Ordinal);
+            string range=qualification ? ReadString(config,field,"")
+                : ReadString(config,field+"_reset",ReadString(config,field,""));
             var parts=range.Split(';');
             if(parts.Length!=2 || !int.TryParse(parts[0],out int min) || !int.TryParse(parts[1],out int max) || min>max)
                 return null;
-            int bonus=ReadInt(pet[field+"Progress"] as JsonObject,"level",0);
+            int bonus=qualification ? 0 : ReadInt(pet[field+"Progress"] as JsonObject,"level",0);
             values[field]=Random.Shared.Next(min,max+1)+bonus;
         }
         return values;

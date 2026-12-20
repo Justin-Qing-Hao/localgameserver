@@ -372,7 +372,28 @@ package localfix
             manager().addCnt = int(run.extra);
             tower().type = int(run.type);
             notify("CLOSE_MODULE");
-            tower()["init"](int(run.group),run.ids.concat(),null);
+            setTimeout(function():void
+            {
+               if(!launch || launch.run !== run || !same(launch.owner,launch.rid))
+               {
+                  return;
+               }
+               try
+               {
+                  tower()["init"](int(run.group),run.ids.concat(),null);
+               }
+               catch(e:Error)
+               {
+                  cancelLoading(run,"镇妖塔初始化失败 " + e.message);
+               }
+            },1);
+            setTimeout(function():void
+            {
+               if(launch && launch.run === run && !launch.created && same(launch.owner,launch.rid))
+               {
+                  cancelLoading(run,"镇妖塔加载超时，请重新进入");
+               }
+            },45000);
          },function(r:Object = null):void
          {
             uiBusy = false;
@@ -380,6 +401,17 @@ package localfix
          });
       }
       
+      private static function cancelLoading(run:Object, message:String) : void
+      {
+         if(launch && launch.run === run)
+         {
+            launch = null;
+            notify("nfLoadingAssetscomplete");
+            cls("models.managers.CommandModelManager").gtoToLastTown();
+            warn(message);
+         }
+      }
+
       public static function clearSelection() : void
       {
          if(isLocal())
@@ -423,6 +455,7 @@ package localfix
             var a:Object = r.localTowerAttempt;
             if(!a || a.owner != run.owner || a.run != run.id || a.status != "active" || int(a.mid) != int(p.Config.id) || int(a.room) != room || String(a.id).length != 32)
             {
+               launch = null;
                warn("开战回执无效，请重新进入镇妖塔");
                notify("nfLoadingAssetscomplete");
                cls("models.managers.CommandModelManager").gtoToLastTown();
@@ -442,14 +475,19 @@ package localfix
             p.ServerRand = p.MyRand;
             model().buildDrops(null);
             notify("cmdCreateBattle",p);
+            if(launch && launch.run === run)
+            {
+               launch.created = true;
+            }
          },function(r:Object = null):void
          {
             notify("nfLoadingAssetscomplete");
             cls("models.managers.CommandModelManager").gtoToLastTown();
+            launch = null;
             warn(r && (r.error || r.msg) ? String(r.error || r.msg) : "镇妖塔开战未确认，请重新打开面板");
          },function():Boolean
          {
-            return launch && same(launch.owner,launch.rid) && int(tower().currInd) == room;
+            return launch && launch.run === run && same(launch.owner,launch.rid) && int(tower().currInd) == room;
          });
          return true;
       }

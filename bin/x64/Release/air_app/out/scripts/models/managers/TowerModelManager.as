@@ -131,10 +131,16 @@ package models.managers
          this._currInd = 0;
          if(LocalDemonTowerUI.isLocal() && this._bids.length == 5)
          {
-            this._bids = this._bids.slice(4);
-            this._corrections = this._corrections.slice(4);
-            this._monsterLevels = this._monsterLevels.slice(4);
-            this._currInd = 4;
+            this._tid = int(param2[4]);
+            this.currDungeonTowerConfig = DungeonTowerProxy.getConfigById(this._tid);
+            this._correction = Number(this._corrections[4]);
+            this._monsterLevel = int(this._monsterLevels[4]);
+            this._currInd = MaxStage;
+            this._boxData = null;
+            this._currDrops = null;
+            LocalDemonTowerUI.clearSelection();
+            CommandModelManager.goToBattle(this.currDungeonTowerConfig.dungeonID,1,false,1,null);
+            return;
          }
          this.gotoNextBattle();
       }
