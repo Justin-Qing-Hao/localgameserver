@@ -118,6 +118,32 @@ internal static class StageChecks
             var inherited=Call(mw+"inheritRune",new(){["entityId"]=low,["targetId"]=high})["rune"];
             Check(game.GetMoney("ticket")==1000 && game.info["bag"]["rune"][low]==null &&
                 (int)inherited["hit"]+(int)inherited["dodge"] is >=3001 and <=3735,"inherit");
+            socket["runeEntityId"]=high;
+            Call(mw+"inlayRune",socket);
+            JsonNode EquippedRune()=>game.info["p1"]["equipments"]["amulet"]["inlay"]["0"];
+            var originalRune=EquippedRune().DeepClone();
+            game.AddGiveToBag(new(){["type"]="item",["subType"]=101026012,["count"]=10});
+            int marks=game.GetBagItemCount(101026012), tickets=game.GetMoney("ticket");
+            var rolled=Call(mw+"tryResetRuneAttr",new(){["entityId"]=high,["type"]=1})["newAttr"];
+            Check(JsonNode.DeepEquals(originalRune,EquippedRune()) && game.GetBagItemCount(101026012)==marks-10,"preview and cost");
+            Check((int)rolled["hit"]+(int)rolled["dodge"] is >=3001 and <=3735,"advanced range");
+            var accepted=Call(mw+"confirmResetRuneAttr");
+            Check(JsonNode.DeepEquals(rolled,accepted["rune"]) && JsonNode.DeepEquals(rolled,EquippedRune())
+                && game.info["bag"]["rune"][high]==null && game.GetMoney("ticket")==tickets,"confirm in place");
+            Call(mw+"confirmResetRuneAttr",null,false);
+            int afterWash=RunePower();
+            game=new GameState(path,cfg);
+            Enter();
+            Check(JsonNode.DeepEquals(rolled,EquippedRune()) && RunePower()==afterWash,"equipped wash persisted");
+            game.info["vip"]["level"]=8;
+            game.info["everyDaySetting"]["runeResetNum"]=0;
+            tickets=game.GetMoney("ticket");
+            var freeWash=new JsonObject{["entityId"]=high,["type"]=2};
+            Check((int)Call(mw+"tryResetRuneAttr",freeWash)["everyDaySetting"]["runeResetNum"]==1,"free wash");
+            Call(mw+"tryResetRuneAttr",freeWash,false);
+            Check(game.GetMoney("ticket")==tickets && JsonNode.DeepEquals(rolled,EquippedRune()),"keep old without ticket cost");
+            Call(mw+"uninlayRune",socket);
+            Check(JsonNode.DeepEquals(rolled,game.info["bag"]["rune"][high]),"washed rune returned");
             Console.WriteLine("Tower and rune OK");
             return;
         }

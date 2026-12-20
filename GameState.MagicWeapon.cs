@@ -254,39 +254,78 @@ internal sealed partial class GameState
 		};
 	}
 
+	private JsonObject WashableRune(string key)
+	{
+		if (string.IsNullOrWhiteSpace(key)) return null;
+		if (FindRune(key) is JsonObject loose) return loose;
+
+		JsonObject Inlay(JsonNode weapon)
+		{
+			if (weapon?["inlay"] is JsonObject sockets)
+				foreach (var slot in sockets)
+					if (slot.Value is JsonObject rune && ReadString(rune,"entityId","")==key)
+						return rune;
+			return null;
+		}
+
+		foreach (var player in new[]{"p1","p2"})
+			if (Inlay(info[player]?["equipments"]?["amulet"]) is JsonObject worn) return worn;
+		if (info["bag"]?["magicWeapon"] is JsonObject weapons)
+			foreach (var item in weapons)
+				if (Inlay(item.Value) is JsonObject stored) return stored;
+		return null;
+	}
+
 	private JsonObject ResetRuneAttribute(JsonObject payload, bool confirm)
 	{
-		string key = ReadString(payload,"entityId",pendingRuneEntityId);
-		var rune = FindRune(key);
-		if (rune == null) return Error(400,"请先卸下灵符");
+		string key = ReadString(payload,"entityId",confirm ? pendingRuneEntityId : "");
+		var rune = WashableRune(key);
+		if (rune == null) return Error(400,"找不到该灵符，请重新选择");
 		int id = ReadInt(rune,"id",0);
+		if (ClientTable("Rune")[id.ToString()] is not JsonObject rule) return Error(400,"灵符配置缺失");
 		if (confirm)
 		{
 			if (pendingRune == null || pendingRuneEntityId != key || ReadInt(pendingRune,"id",0)!=id)
 				return Error(400,"请先洗练灵符");
-			info["bag"]["rune"][key] = pendingRune;
+			// Only change the rolled attributes, preserving slot and ownership if the rune moved.
+			foreach (var attr in rule["attributes"].ToString().Split(';'))
+				rune[attr] = pendingRune[attr].DeepClone();
 			pendingRune = null;
 			pendingRuneEntityId = "";
+			if (info["p1"] is JsonObject role) SaveActiveRoleLoadout(role);
 			Save();
-			return new JsonObject { ["code"]=200, ["rune"]=FindRune(key).DeepClone() };
+			var power = GiftHandlerContract.Power(this);
+			return new JsonObject { ["code"]=200, ["rune"]=rune.DeepClone(),
+				["power"]=power["power"]?.DeepClone(), ["fightPower"]=power["fightPower"]?.DeepClone() };
 		}
-		var rule = ClientTable("Rune")[id.ToString()].AsObject();
 		int mode = ReadInt(payload,"type",0);
-		var alt = rule["itemWash"].ToString().Split(',');
-		var cost = mode switch {
-			0 => rule,
-			1 => new JsonObject { ["consume_type"]=alt[0],["consume_subType"]=alt[1],["consume_count"]=alt[2] },
-			2 => RuneTicketCost(ReadInt(rule,"ticket",0)),
-			_ => null
-		};
-		if (cost == null || !CanConsumeConfigured(cost,',',out _)) return Error(400,"灵符洗练材料或点券不足");
+		var daily = WashDay();
+		var consume = new JsonArray();
+		if (mode==2)
+		{
+			int used = ReadInt(daily,"runeResetNum",0);
+			var vip = FeatureRow("VIP",ReadInt(info["vip"] as JsonObject,"level",0));
+			if (used >= ReadInt(vip,"runeResetNum",0)) return Error(400,"今天免费洗练次数已用完");
+			daily["runeResetNum"] = used+1;
+		}
+		else
+		{
+			var alt = rule["itemWash"].ToString().Split(',');
+			var cost = mode switch {
+				0 => rule,
+				1 when alt.Length==3 => new JsonObject { ["consume_type"]=alt[0],["consume_subType"]=alt[1],["consume_count"]=alt[2] },
+				_ => null
+			};
+			if (cost == null || !CanConsumeConfigured(cost,',',out _)) return Error(400,"灵符洗练材料不足");
+			consume = ConsumeConfigured(cost,',');
+		}
 		pendingRune = rune.DeepClone().AsObject();
 		pendingRuneEntityId = key;
 		foreach (var pair in DemonTowerHandlerContract.RuneValues(this,id))
 			pendingRune[pair.Key] = pair.Value.DeepClone();
-		var consume = ConsumeConfigured(cost,',');
 		Save();
-		return new JsonObject { ["code"]=200, ["newAttr"]=pendingRune.DeepClone(), ["consume"]=consume };
+		return new JsonObject { ["code"]=200, ["newAttr"]=pendingRune.DeepClone(),
+			["consume"]=consume, ["everyDaySetting"]=daily.DeepClone() };
 	}
 
 	private static JsonObject RuneTicketCost(int n) => new JsonObject {

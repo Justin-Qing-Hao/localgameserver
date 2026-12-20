@@ -1118,6 +1118,7 @@ internal sealed partial class GameState
         {
             daily["formationResetNum"] = 0;
             daily["formation2ResetNum"] = 0;
+            daily["runeResetNum"] = 0;
             info["__formationWashDay"] = day;
         }
         return daily;
