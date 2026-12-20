@@ -149,7 +149,13 @@ internal sealed partial class GameState
 			jsonObject2 = jsonObject.DeepClone().AsObject();
 			if (luckyOnly)
 			{
-				jsonObject2["lucky"] = Random.Shared.Next(1, 101);
+				if(ReadInt(payload,"attr",0)==1)
+					jsonObject2["growthRate"]=CollectionBonus.NativeRelicCap(this,payload);
+				else if(payload["fiveList"] is JsonArray selected && selected.Count==4 &&
+					selected.All(x=>int.TryParse(x?.ToString(),out int v)&&v>=1&&v<=5) &&
+					selected.Select(x=>x.ToString()).Distinct().Count()==4)
+					jsonObject2["fiveElements"]=string.Join(",",selected.Select(x=>x.ToString()));
+				else return Error(400,"请选择四种不同祝福");
 			}
 			else
 			{
@@ -157,6 +163,7 @@ internal sealed partial class GameState
 				jsonObject2["fiveElements"] = CollectionBonus.NativeRelicElements(this, payload);
 			}
 		}
+		RelicLifecycle.Refresh(this,jsonObject2);
 		if (confirm || immediate)
 		{
 			jsonObject.Clear();

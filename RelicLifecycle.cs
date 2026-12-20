@@ -106,6 +106,11 @@ internal static class RelicLifecycle
 		return Random.Shared.Next(array[0], array[1] + 1);
 	}
 
+	internal static void Refresh(GameState game,JsonObject item)
+	{
+		if(item!=null && Row(game,N(item["id"])) is JsonObject cfg) Stats(item,cfg);
+	}
+
 	private static void Stats(JsonObject item, JsonObject cfg)
 	{
 		int num = N(item["level"]);
@@ -120,9 +125,12 @@ internal static class RelicLifecycle
 			"hpMax", "mpMax", "atk", "phyDef", "reHP", "reMP", "hit", "dodge", "critical", "toughness",
 			"lucky", "guardian"
 		};
+		var wishes = S(item["fiveElements"]).Split(',');
 		foreach (string text in array2)
 		{
 			double value = D(cfg[text]) + (double)((num - 1) * num2) * D(cfg[text + "Add"]);
+			string wish = text switch { "atk"=>"1", "mpMax"=>"3", "hpMax"=>"4", "phyDef"=>"5", _=>null };
+			if(wish!=null && Array.IndexOf(wishes,wish)>=0) value*=1.5;
 			item[text] = Math.Round(value, 6, MidpointRounding.AwayFromZero);
 		}
 		item["magRes"] = item["phyDef"].DeepClone();

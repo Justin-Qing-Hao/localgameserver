@@ -78,6 +78,19 @@ internal static class FullMallContract
 			// The local client and checkout share this in-memory catalog. Preserve dates on disk.
 			if (name == "Mall")
 			{
+				if (jsonObject["91990"] == null && jsonObject["241"] is JsonObject wing)
+				{
+					var crane=wing.DeepClone().AsObject();
+					crane["name"]="鹤之翼";
+					crane["id"]="91990";
+					crane["sell_subType"]="101030005";
+					crane["purchaseMaxNum"]=1;
+					crane["consume_count"]="480";
+					crane["tabType"]=1;
+					crane["showLevel"]=1;
+					crane.Remove("localOriginalLevel");
+					jsonObject["91990"]=crane;
+				}
 				foreach (var pair in jsonObject)
 				{
 					if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel")) continue;

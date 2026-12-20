@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -507,9 +508,9 @@ internal static class DemonTowerHandlerContract
 		{
 			return Error("本组挑战已经结束，请从面板重开");
 		}
-		if (num > 1 && S(run["rooms"]?[(num - 1).ToString()]?["status"]) != "won")
+		if (num != 5)
 		{
-			return Error("请先完成上一场镇妖塔");
+			return Error("镇妖塔仅开放本组首领");
 		}
 		if (N(q["type"], -1) != N(run["type"]) || S(q["localBegin"]).Length != 32)
 		{
@@ -522,7 +523,7 @@ internal static class DemonTowerHandlerContract
 		}
 		Writable(s);
 		JsonArray jsonArray = new JsonArray();
-		if (num == 1)
+		if (num == 5)
 		{
 			JsonObject q2 = new JsonObject
 			{
@@ -664,10 +665,24 @@ internal static class DemonTowerHandlerContract
 		return jsonObject2;
 	}
 
-	private static JsonArray Roll(GameState s, JsonObject a, string list)
+	private static JsonArray Roll(GameState s, JsonObject a, string list, bool boss=false)
 	{
 		JsonArray jsonArray = (JsonArray)a["drops"];
 		JsonArray jsonArray2 = new JsonArray();
+		if(boss)
+		{
+			var runes=Table(s,"Rune").Select(x=>x.Value).OfType<JsonObject>().ToArray();
+			int quality=runes.Max(x=>N(x["quality"]));
+			for(int slot=0;slot<3;slot++)
+			{
+				var pool=runes.Where(x=>N(x["quality"])==quality && N(x["part"])==slot).ToArray();
+				int id=N(pool[Random.Shared.Next(pool.Length)]["id"]);
+				var drop=new JsonObject{["type"]="rune",["subType"]=id,["count"]=1,
+					["index"]=0,["dropIndex"]=jsonArray.Count,["runeValues"]=RuneValues(s,id)};
+				jsonArray.Add(drop);
+				jsonArray2.Add(Ground(drop));
+			}
+		}
 		string[] array = list.Split(new char[2] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries);
 		foreach (string s2 in array)
 		{
@@ -676,7 +691,7 @@ internal static class DemonTowerHandlerContract
 			{
 				throw new InvalidOperationException("Tower missing drop table");
 			}
-			int num = N(jsonObject["runeMaxNum"]);
+			int num = boss ? 0 : N(jsonObject["runeMaxNum"]);
 			for (int j = 0; j < num; j++)
 			{
 				int num2 = Draw(S(jsonObject["runeId"]), S(jsonObject["runeProbability"]));
@@ -807,7 +822,7 @@ internal static class DemonTowerHandlerContract
 			{
 				throw new InvalidOperationException("Tower five drop rooms");
 			}
-			a["baseGive"] = Roll(s, a, array[num2 - 1]);
+			a["baseGive"] = Roll(s, a, array[num2 - 1],boss:true);
 			a["status"] = "won";
 			if (num3 > N(jsonObject["bestGroup"]) || (num3 == N(jsonObject["bestGroup"]) && num2 > N(jsonObject["bestRoom"])))
 			{

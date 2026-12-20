@@ -129,6 +129,13 @@ package models.managers
          this._monsterLevels = this.currDemonTowerConfig.towerMonsterLevel.concat();
          this.response = param3;
          this._currInd = 0;
+         if(LocalDemonTowerUI.isLocal() && this._bids.length == 5)
+         {
+            this._bids = this._bids.slice(4);
+            this._corrections = this._corrections.slice(4);
+            this._monsterLevels = this._monsterLevels.slice(4);
+            this._currInd = 4;
+         }
          this.gotoNextBattle();
       }
       

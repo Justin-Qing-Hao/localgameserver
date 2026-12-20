@@ -59,6 +59,13 @@ internal sealed partial class GameState
 				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
 				{
 					RepairBagElves(entered);
+					foreach(var source in new[]{info,entered})
+					{
+						foreach(string key in new[]{"p1","p2"})
+							if(source[key]?["equipments"]?["amulet"] is JsonObject relic) RelicLifecycle.Refresh(this,relic);
+						if(source["bag"]?["magicWeapon"] is JsonObject relics)
+							foreach(var pair in relics) RelicLifecycle.Refresh(this,pair.Value as JsonObject);
+					}
 					RefreshHalos();
 					entered["halo"] = info["halo"].DeepClone();
 					SyncPetBonuses(entered);

@@ -435,7 +435,7 @@ internal static class ShopPurchaseConsistency
 		for (int i = 0; i < ids.Count; i++)
 		{
 			int id = Int(ids[i]);
-			JsonObject jsonObject = Row(s, "Mall", id);
+			JsonObject jsonObject = FullMallContract.Table(s, "Mall")[id.ToString()] as JsonObject;
 			string text = ValidateRow(s, jsonObject, Int(counts[i]), prices[i]);
 			if (text != null)
 			{

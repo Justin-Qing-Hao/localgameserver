@@ -88,7 +88,7 @@ internal static class StageChecks
             request["localToken"]=receipt["localDemonTower"]["token"].DeepClone();
             var run=Call(dt+"startLocalRun",request)["localDemonTower"]["run"];
             request["localRun"]=run["id"].DeepClone();
-            for(int room=1;room<=5;room++)
+            const int room=5;
             {
                 var tower=run["ids"][room-1];
                 var mid=game.ClientTable("DungeonTower")[tower.ToString()]["dungeonID"];
@@ -109,8 +109,9 @@ internal static class StageChecks
                 request["localAttempt"]=Call(dt+"beginChallenge",request)["localTowerAttempt"]["id"].DeepClone();
                 request["win"]=1;
                 request["localAlive"]=true;
-                if(room==1)
+                if(room==5)
                 {
+                    request["localAlive"]=false;
                     request["localTime"]=30;
                     request["localWin"]=1;
                     Call(dt+"endChallenge",request,false);
@@ -123,6 +124,10 @@ internal static class StageChecks
                 request["localOpponentsDead"]=true;
                 request["localOpponentCount"]=1;
                 var end=Call(dt+"endChallenge",request);
+                var topRunes=end["give"].AsArray().Where(x=>x["type"].ToString()=="rune")
+                    .Select(x=>game.ClientTable("Rune")[x["subType"].ToString()]).ToArray();
+                Check(topRunes.Length==3 && topRunes.All(x=>(int)x["quality"]==6) &&
+                    topRunes.Select(x=>x["part"].ToString()).Distinct().Count()==3,"three top runes");
                 foreach(var drop in end["give"].AsArray())
                 {
                     request["index"]=drop["dropIndex"].DeepClone();
@@ -465,6 +470,13 @@ internal static class StageChecks
             }
             Console.WriteLine("Timed listings "+timedRows);
             int priorTickets=game.GetMoney("ticket");
+            game.SetMoney("ticket",960);
+            var craneOrder=new JsonObject{["shopId"]=91990,["count"]=1,["money"]=480};
+            Call("scene.shopHandler.buyMall",craneOrder);
+            game=new GameState(path,cfg);
+            Enter();
+            Call("scene.shopHandler.buyMall",craneOrder,false);
+            Check(game.GetBagItemCount(101030005)==1 && game.GetMoney("ticket")==480,"crane once");
             game.SetMoney("ticket",100);
             int beforePotion=game.GetBagItemCount(101012001);
             Call("scene.shopHandler.buyMall",new(){["shopId"]=1,["count"]=1,["money"]=20});
@@ -497,6 +509,13 @@ internal static class StageChecks
             game.SetMoney("ticket",8000);
             TimeBuy(63484,1,false);
             Check(game.GetMoney("ticket")==8000,"repeat debit");
+            var relicTest=RelicLifecycle.Create(game,130010001,"check",0);
+            relicTest["fiveElements"]="2";
+            RelicLifecycle.Refresh(game,relicTest);
+            double baseAttack=(double)relicTest["atk"];
+            relicTest["fiveElements"]="1";
+            RelicLifecycle.Refresh(game,relicTest);
+            Check((double)relicTest["atk"]==baseAttack*1.5,"relic blessing");
             Console.WriteLine("PASS mall");
             return;
         }
