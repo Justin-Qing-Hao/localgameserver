@@ -42,6 +42,10 @@ internal sealed partial class GameState
                     AddDropValues(drops, 8998, 0, row, StableHash(mid, ReadInt(activeCopy,"rnd",0), id));
             if(wild && drops.Count>ReadInt(activeCopy,"treasureStart",0))
             {
+                for(int i=ReadInt(activeCopy,"treasureStart",0);i<drops.Count;i++)
+                    if(drops[i] is JsonObject item && item["type"]?.ToString()=="item" &&
+                        ReadInt(item,"subType",0) is >=101045001 and <=101045999)
+                        item["count"]=checked(ReadInt(item,"count",0)*20);
                 info["wildRemaining"]=left-1;
                 Save();
             }

@@ -14,11 +14,8 @@ button:disabled{opacity:.55;cursor:wait}pre{font:13px/1.8 Consolas,monospace;whi
 </style>
 <header>造梦西游 · 商城编辑器</header>
 <main><h1>选择游戏文件</h1>
-<p>选择同一套游戏中的两个文件，或粘贴完整路径。编辑器会检查配套文件，确认前不会写入。</p>
+<p>选择同一套游戏中的Prop.json，或粘贴完整路径。编辑器会检查配套文件，确认前不会写入。</p>
 <form id="choose">
-<label for="proxy">客户端脚本 · MallProxy.as</label>
-<div><input id="proxy" required placeholder="请选择 MallProxy.as" autocomplete="off"><button type="button" data-kind="proxy">浏览…</button></div>
-<small>air_app\out\scripts\modules\mall\model\MallProxy.as</small>
 <label for="prop">物品表 · Prop.json</label>
 <div><input id="prop" required placeholder="请选择 Prop.json" autocomplete="off"><button type="button" data-kind="prop">浏览…</button></div>
 <small>config\game-config\Prop.json　仅读取物品，不修改此文件。</small><br>
@@ -26,7 +23,7 @@ button:disabled{opacity:.55;cursor:wait}pre{font:13px/1.8 Consolas,monospace;whi
 </form>
 <div role="status" id="notice"></div>
 <section hidden id="result"><strong>配套文件已找到</strong><pre id="paths"></pre>
-<small>上架、下架和恢复会更新所选脚本及以上文件，并自动备份。写入需要 FFDec。</small><br>
+<small>上架、下架和恢复会更新以上配置并自动备份。</small><br>
 <a id="enter" href="/">进入商城编辑器 →</a></section></main>
 <script>
 const $=id=>document.getElementById(id)
@@ -59,9 +56,9 @@ $('choose').onsubmit=e=>{
  e.preventDefault()
  busy(async()=>{
   const value=id=>$(id).value.trim().replace(/^"|"$/g,'')
-  const data=JSON.parse(await post('/open',{proxy:value('proxy'),prop:value('prop')}))
+  const data=JSON.parse(await post('/open',{prop:value('prop')}))
   session=data.id
-  $('paths').textContent=[data.swf,data.html,...data.tables].join('\n')
+  $('paths').textContent=data.tables.join('\n')
   $('result').hidden=false
  })
 }

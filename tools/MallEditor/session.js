@@ -19,7 +19,7 @@ async function openMall(){
  const link=document.createElement('a')
  link.href='/files'
  link.textContent='重新选择文件'
- link.title=paths.proxy+'\n'+paths.prop
+ link.title=paths.tables.join('\n')
  link.style.color='#9ee5d7'
  document.querySelector('header').append(link)
  await load()

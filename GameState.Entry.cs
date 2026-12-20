@@ -64,6 +64,7 @@ internal sealed partial class GameState
 					SyncPetBonuses(entered);
 					entered["everyDaySetting"] = WashDay().DeepClone();
 					FullMallContract.SyncLimits(this,entered);
+					entered["localMall"]=FullMallContract.Table(this,"Mall").DeepClone();
 					// Activation bonuses belong to the player, independent of the worn wing.
 					var scores = GiftHandlerContract.Power(this);
 					entered["power"] = scores["power"].DeepClone();

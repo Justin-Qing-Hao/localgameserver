@@ -4,6 +4,7 @@ package com.ywxgame.models.manager
    import models.managers.UserModelManager;
    import models.proxys.RequestProxy;
    import models.vo.PlayerInfoVO;
+   import models.vo.module.ItemVoManager;
    import models.vo.module.HaloFacadeVo;
    import models.vo.module.HaloVo;
    import models.vo.wing.WingFacadeVo;
@@ -37,6 +38,12 @@ package com.ywxgame.models.manager
       
       public function initData(param1:Object) : void
       {
+         if(param1.localMall && param1.localMall["3"])
+         {
+            var table:Object = ItemVoManager.getIns().getConfigData("Mall");
+            for(var oldKey:String in table) delete table[oldKey];
+            for(var newKey:String in param1.localMall) table[newKey] = param1.localMall[newKey];
+         }
          var _loc3_:Object = null;
          if(param1.hasOwnProperty("everyWeekSetting") && param1.everyWeekSetting.hasOwnProperty("shopBuyCount"))
          {

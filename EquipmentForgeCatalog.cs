@@ -163,13 +163,13 @@ internal sealed class EquipmentForgeCatalog
 		return Math.Max(0, ReadInt(value, "exp", 0));
 	}
 
-	internal double GetRecastAttributeAdd(string attribute, int level)
+	internal double GetRecastAttributeAdd(string attribute, int level, double experience)
 	{
-		if (level <= 0 || !recastExp.TryGetValue(level, out JsonObject value))
+		if (!recastExp.TryGetValue(level, out JsonObject value))
 		{
 			return 0.0;
 		}
-		return Math.Max(0.0, ReadDouble(value, attribute, 0.0)) * (double)level;
+		return Math.Floor(Math.Max(0, ReadDouble(value, attribute, 0)) * experience + 1e-8);
 	}
 
 	internal string GetCommon(string key, string fallback)

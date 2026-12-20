@@ -839,6 +839,7 @@ internal static class StageChecks
                 Call(toggle,new(){["show"]=1,["index"]=0});
                 game=new GameState(path,cfg);
                 var loadedWild=Enter();
+                Check(loadedWild["localMall"]?["3"]?["sell_subType"]?.ToString()=="101001001","local mall");
                 Check((int)loadedWild["p1"]["showFashion"]==1,"fashion reload");
                 Call(toggle,new(){["show"]=0,["index"]=0});
                 Check((int)loadedWild["dungeonTreasure"]["1400100"]["remainCnt"]==2,"initial wild");
@@ -849,7 +850,10 @@ internal static class StageChecks
                 var chestWild=Call("getDungeonTreasureDrop");
                 Check(chestWild["drop"].AsArray().Count>0,"no wild drop "+chestWild);
                 Check((int)Call("getDungeonTreasureDrop")["dungeonTreasure"]["1400100"]["remainCnt"]==1,"repeat chest");
+                int wildItem=int.Parse(chestWild["drop"][0]["subType"].ToString());
+                int priorWild=game.GetBagItemCount(wildItem);
                 Call("getDungeonTreasureReward",new(){["i"]=chestWild["drop"][0]["dropIndex"].DeepClone()});
+                Check(game.GetBagItemCount(wildItem)==priorWild+20,"wild 20x pickup");
                 Finish();
                 Start(1410102);
                 Finish(0);
@@ -859,10 +863,12 @@ internal static class StageChecks
                 var equipsWild=game.info["p1"]["equipments"].AsObject();
                 var savedWeapon=equipsWild["weapon"]?.DeepClone();
                 equipsWild["weapon"]=weaponWild;
+                int initialStock=game.GetBagItemCount(101045001);
                 Seed(101045001,1);
                 var forgeWild=new JsonObject{["entityId"]="wildTest",["attr"]="atk"};
                 var rolledWild=Call("scene.equipHandler.recast",forgeWild);
-                Check((int)rolledWild["addValue"]>0 && game.GetBagItemCount(101045001)==0,"recast debit");
+                Check((int)rolledWild["addValue"]>0 && game.GetBagItemCount(101045001)==initialStock,"recast debit");
+                Check((double)rolledWild["equip"]["recast"]["atk"]["add"]>=2,"first recast attack");
                 var skillWild=new JsonObject{["entityId"]="wildTest",["index"]=0};
                 Call("scene.equipHandler.recastSkill",skillWild,false);
                 game.info["p1"]["equipments"]["weapon"]["recast"]["atk"]["level"]=3;

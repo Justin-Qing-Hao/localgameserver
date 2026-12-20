@@ -524,7 +524,7 @@ internal static class FullMallContract
 		for (int i = 0; i < ids.Count; i++)
 		{
 			int id = Int(ids[i]);
-			JsonObject jsonObject = Row(s, "MallClientContract", id);
+			JsonObject jsonObject = Row(s, "Mall", id);
 			string text = ValidateRow(s, jsonObject, Int(counts[i]), prices[i]);
 			if (text != null)
 			{

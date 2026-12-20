@@ -425,11 +425,11 @@ internal sealed partial class GameState
 				}
 			}
 		}
-		if (num2 < 2)
+		if (num2 < 3)
 		{
 			NormalizeRecastState(item);
 		}
-		item["forgeSchemaVersion"] = 2;
+		item["forgeSchemaVersion"] = 3;
 	}
 
 	private void NormalizeRecastState(JsonObject item)
@@ -449,7 +449,7 @@ internal sealed partial class GameState
 				int floor = equipmentForgeCatalog.GetRecastExp(num);
                 if (num2 < floor) num2 += floor;
                 jsonObject["exp"] = Math.Round(num2, 6, MidpointRounding.AwayFromZero);
-				jsonObject["add"] = Math.Round(equipmentForgeCatalog.GetRecastAttributeAdd(keyValuePair.Key, num), 6, MidpointRounding.AwayFromZero);
+				jsonObject["add"] = equipmentForgeCatalog.GetRecastAttributeAdd(keyValuePair.Key, num, num2);
 			}
 		}
 	}
@@ -660,7 +660,8 @@ internal sealed partial class GameState
 			num++;
 			recastExp = equipmentForgeCatalog.GetRecastExp(num + 1);
 		}
-		double recastAttributeAdd = equipmentForgeCatalog.GetRecastAttributeAdd(text, num);
+		if (recastExp == 0) num3 = equipmentForgeCatalog.GetRecastExp(num);
+		double recastAttributeAdd = equipmentForgeCatalog.GetRecastAttributeAdd(text, num, num3);
 		jsonObject4["level"] = num;
 		jsonObject4["add"] = Math.Round(recastAttributeAdd, 6, MidpointRounding.AwayFromZero);
 		jsonObject4["exp"] = Math.Round(num3, 6, MidpointRounding.AwayFromZero);
