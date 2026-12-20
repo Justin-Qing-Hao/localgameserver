@@ -75,26 +75,47 @@ internal sealed partial class GameState
         var reply=new JsonObject{["code"]=200};
         var soul=bag[key] as JsonObject;
         var attached=gear?["sealedSoul"] as JsonObject;
-        bool Allowed(JsonObject item)=>IsPetSoul(item) && (gear==null || SPart(item)==SPart(gear));
+        // Resolve by entity ID on every request, including gear worn by resting pets.
+        var pets = new System.Collections.Generic.List<JsonObject>();
+        foreach(string role in new[]{"p1","p2"})
+            if(info[role]?["equipments"]?["pet"] is JsonObject active) pets.Add(active);
+        if(info["bag"]?["pet"] is JsonObject resting)
+            pets.AddRange(resting.Select(x=>x.Value).OfType<JsonObject>());
+        string[] parts={"armet","glove","armour","caliga"};
+        var worn = pets.SelectMany(p=>parts.Select(part=>p["equipments"]?[part] as JsonObject))
+            .Where(g=>IsPetSoul(g?["sealedSoul"] as JsonObject)).ToArray();
+        JsonObject Holder(string id)=>worn.FirstOrDefault(g=>g["sealedSoul"]["entityId"]?.ToString()==id);
+        var holder=gear==null ? Holder(key) : null;
+        if(holder!=null) soul=holder["sealedSoul"].AsObject();
         string SPart(JsonObject item)=>ReadString(SoulConfig(item),"part","");
         int Level(JsonObject item)=>ReadInt(item,"level",0);
-        string Title(JsonObject item)=>ReadString(SoulConfig(item),"name","")+" +"+Level(item);
-        JsonObject Upgrade(JsonObject item)=>PetRule("EquRefine",(ReadInt(SoulConfig(item),"series",0)*1000+Level(item)+1).ToString());
+        JsonObject Refine(JsonObject item,int level)=>PetRule("EquRefine",(ReadInt(SoulConfig(item),"series",0)*1000+level).ToString());
+        JsonObject Upgrade(JsonObject item)=>Level(item)<ReadInt(SoulConfig(item),"refineMax",0)?Refine(item,Level(item)+1):null;
         JsonObject Inherit(JsonObject item)=>PetRule("EquInherit",item["id"].ToString());
-        bool ValidSource(JsonObject item,JsonObject source)=>source!=null && IsPetSoul(source) && Level(source)>Level(item)
-            && ReadString(Inherit(item),"refineInheritEquId","").Split(';').Contains(source["id"].ToString());
-        string Detail(JsonObject item,JsonObject attrs)
+        bool Allowed(JsonObject item)=>IsPetSoul(item) && (gear==null || SPart(item)==SPart(gear));
+        void ApplyDelta(JsonObject equipment,JsonObject before,JsonObject after)
         {
-            string[] names={"生命","回血","攻击","防御","命中","闪避","暴击","韧性","幸运","守护"};
-            string[] fields={"hpMax","reHP","atk","phyDef","hit","dodge","critical","toughness","lucky","guardian"};
-            return Title(item)+"\n"+string.Join("   ",fields.Select((k,i)=>(name:names[i],v:ReadInt(attrs,k,0)+Level(item)*ReadInt(SoulConfig(item),k+"Add",0)))
-                .Where(x=>x.v>0).Select(x=>x.name+" +"+x.v));
+            if(equipment==null) return;
+            foreach(string field in PetPowerAttributes)
+                equipment[field]=ReadInt(equipment,field,0)-SoulBonus(before,field)+SoulBonus(after,field);
+            equipment.Remove("pendingResetAttr");
+            equipment.Remove("attr");
         }
+        void SaveGear(JsonObject equipment)
+        {
+            SaveEquipmentMutation(equipment);
+            if(equipment==null) return;
+            reply["equip"]=equipment.DeepClone();
+            if(equipment.Parent?.Parent is JsonObject owner && owner["equipments"]==equipment.Parent)
+                reply["pet"]=owner.DeepClone();
+        }
+        var advanced=ParseCommonCost(equipmentForgeCatalog.GetCommon("equPetReset","item,101026009,1"));
+        var single=ParseCommonCost(equipmentForgeCatalog.GetCommon("equPetResetSingleAttr","item,101026009,2"));
         if(action!="list")
         {
             if(action!="remove" && !Allowed(soul)) return Error(400,"魂魄或部位不匹配");
             if((action is "seal" or "remove")!=(gear!=null)) return Error(400,"操作目标不匹配");
-            if(action is "seal" or "remove")
+            if(gear!=null)
             {
                 if(action=="remove" && (attached==null || bag.Count>=ReadInt(info["bag"].AsObject(),"equipBagMax",40)))
                     return Error(400,"没有已封魂魄或装备背包已满");
@@ -114,63 +135,116 @@ internal sealed partial class GameState
                     gear["sealedSoul"]=soul;
                     reply["removed"]=key;
                 }
-                foreach(var k in PetPowerAttributes)
-                {
-                    gear[k]=ReadInt(gear,k,0)-SoulBonus(attached,k)+SoulBonus(gear["sealedSoul"] as JsonObject,k);
-                }
-                gear.Remove("pendingResetAttr");
-                reply["equip"]=gear.DeepClone();
-                SaveEquipmentMutation(gear);
-            }
-            else if(action=="inherit")
-            {
-                string from=ReadString(q,"source","");
-                var source=bag[from] as JsonObject;
-                int cost=ReadInt(Inherit(soul),"refineInheritSpirit",-1);
-                if(!ValidSource(soul,source) || cost<0 || GetMoney("spirit")<cost) return Error(400,"继魂条件不满足或灵魂不足");
-                SetMoney("spirit",GetMoney("spirit")-cost);
-                soul["level"]=Level(source);
-                bag.Remove(from);
-                reply["removed"]=from;
-                reply["consume"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="spirit",["count"]=cost});
-                Save();
+                ApplyDelta(gear,attached,gear["sealedSoul"] as JsonObject);
+                SaveGear(gear);
             }
             else
             {
-                var payload=new JsonObject{["entityId"]=key,["sure"]=action=="accept"?1:0};
-                var result=action switch{
-                    "up"=>RefineEquipment(payload),
-                    "wash"=>ResetEquipment(payload,false),
-                    "keep" or "accept"=>ConfirmResetEquipment(payload),
-                    _=>Error(400,"未知魂魄操作")};
-                if(ReadInt(result,"code",0)!=200) return result;
-                reply["consume"]=result["consume"]?.DeepClone();
+                var before=soul.DeepClone().AsObject();
+                var consume=new JsonArray();
+                if(action=="inherit")
+                {
+                    string from=ReadString(q,"source","");
+                    var source=bag[from] as JsonObject;
+                    int cost=ReadInt(Inherit(soul),"refineInheritSpirit",-1);
+                    if(!IsPetSoul(source) || Level(source)<=Level(soul) || SPart(source)!=SPart(soul)
+                        || !ReadString(Inherit(soul),"refineInheritEquId","").Split(';').Contains(source["id"].ToString())
+                        || cost<0 || GetMoney("spirit")<cost) return Error(400,"继魂条件不满足或灵魂不足");
+                    SetMoney("spirit",GetMoney("spirit")-cost);
+                    soul["level"]=Level(source);
+                    bag.Remove(from);
+                    reply["removed"]=from;
+                    consume.Add(new JsonObject{["type"]="coin",["subType"]="spirit",["count"]=cost});
+                }
+                else if(action is "up" or "all")
+                {
+                    while(Upgrade(soul) is JsonObject up && CanConsumeRefine(up,out _))
+                    {
+                        foreach(var entry in ConsumeRefine(up)) consume.Add(entry.DeepClone());
+                        soul["level"]=Level(soul)+1;
+                        if(action=="up") break;
+                    }
+                    if(Level(soul)==Level(before)) return Error(400,"强化已满或材料、灵魂不足");
+                }
+                else if(action is "wash" or "advanced" or "single")
+                {
+                    var cost=action=="single"?single:action=="advanced"?advanced:PetRule("EquReset",soul["id"].ToString());
+                    if(cost==null || !CanConsumeConfigured(cost,DetectConsumeSeparator(cost),out _)) return Error(400,"洗魂材料不足");
+                    var preview=new JsonObject();
+                    foreach(string k in PetPowerAttributes)
+                        if((action!="single" || ReadString(q,"source","")==k) && TryReadRange(SoulConfig(soul),k,out int lo,out int hi) && hi>0)
+                            preview[k]=Random.Shared.Next(lo,hi+1);
+                    if(preview.Count==0) return Error(400,"无效洗魂属性");
+                    consume=ConsumeConfigured(cost,DetectConsumeSeparator(cost));
+                    soul["pendingResetAttr"]=preview;
+                }
+                else if((action is "accept" or "keep") && soul["pendingResetAttr"] is JsonObject preview)
+                {
+                    if(action=="accept")
+                        foreach(var field in preview.Where(e=>PetPowerAttributes.Contains(e.Key))) soul[field.Key]=field.Value.DeepClone();
+                    soul.Remove("pendingResetAttr");
+                    soul.Remove("attr");
+                }
+                else return Error(400,"无效魂魄操作");
+                if(action is "accept" or "up" or "all" or "inherit") ApplyDelta(holder,before,soul);
+                reply["consume"]=consume;
+                SaveGear(holder);
             }
-            reply["message"]="操作成功";
         }
-        if(gear!=null)
+
+        JsonObject Row(JsonObject item,bool equipped)
         {
-            reply["name"]=SoulConfig(gear)["name"].DeepClone();
-            if(gear["sealedSoul"] is JsonObject current) reply["attached"]="已封魂 · "+Detail(current,current);
-        }
-        var rows=new JsonArray();
-        var options=bag.Select(p=>p.Value as JsonObject).Where(Allowed).ToArray();
-        foreach(var item in options)
-        {
+            var cfg=SoulConfig(item);
             var up=Upgrade(item);
             var wash=PetRule("EquReset",item["id"].ToString());
-            var row=new JsonObject{["key"]=item["entityId"].DeepClone(),["item"]=item.DeepClone(),
-                ["title"]=Title(item),["detail"]=Detail(item,item),["canUp"]=up!=null,
-                ["cost"]=(up==null?"强化已满":"炼魂需灵魂 "+up["consume_count"].ToString().Replace(";","，灵纹妖玉或万能强化石 "))+"\n洗魂需灵纹玉髓 "+wash?["consume_count"]};
-            if(item["pendingResetAttr"] is JsonObject preview) row["pending"]="洗魂预览 · "+Detail(item,preview);
-            var source=options.FirstOrDefault(x=>ValidSource(item,x));
-            if(source!=null)
+            var attrs=new JsonArray();
+            string[] names={"生命","攻击","防御","暴击","命中","闪避","守护","幸运","韧性","回血"};
+            string[] fields={"hpMax","atk","phyDef","critical","hit","dodge","guardian","lucky","toughness","reHP"};
+            for(int i=0;i<fields.Length;i++)
             {
-                row["source"]=source["entityId"].DeepClone();
-                row["sourceTitle"]=Title(source);
-                row["cost"]=row["cost"]+"\n继魂需灵魂 "+Inherit(item)["refineInheritSpirit"];
+                string k=fields[i];
+                if(!TryReadRange(cfg,k,out int min,out int max) || max<=0) continue;
+                attrs.Add(new JsonObject{["key"]=k,["name"]=names[i],["value"]=ReadInt(item,k,0),["add"]=ReadInt(cfg,k+"Add",0),
+                    ["min"]=min,["max"]=max,["preview"]=item["pendingResetAttr"]?[k]?.DeepClone()});
             }
-            rows.Add(row);
+            var ids=ReadString(up,"consume_subType","").Split(';').Last();
+            return new JsonObject{
+                ["key"]=item["entityId"].ToString(),["item"]=item.DeepClone(),["worn"]=equipped,
+                ["name"]=cfg["name"].DeepClone(),["part"]=SPart(item),["level"]=Level(item),["attrs"]=attrs,
+                ["power"]=ClampPowerToInt(PetPowerAttributes.Sum(k=>SoulBonus(item,k)*AttributePowerWeight(k))),
+                ["current"]=Refine(item,Level(item))?["refineName"]?.ToString()??"残魂0",
+                ["next"]=up?["refineName"]?.ToString(),["stone"]=ParsePositiveInt(ids.Split('+')[0]),
+                ["have"]=ParseIdList(ids,'+').Sum(GetBagItemCount),["need"]=ParsePositiveInt(ReadString(up,"consume_count","0").Split(';').Last()),
+                ["money"]=up==null?0:ConfiguredCoinCost(up,"spirit",';'),["inherit"]=ReadInt(Inherit(item),"refineInheritSpirit",-1),
+                ["washId"]=ReadInt(wash,"consume_subType",0),["washNeed"]=ReadInt(wash,"consume_count",0),
+                ["washHave"]=GetBagItemCount(ReadInt(wash,"consume_subType",0)),["pending"]=item["pendingResetAttr"]!=null
+            };
+        }
+        var rows=new JsonArray();
+        foreach(var item in bag.Select(p=>p.Value as JsonObject).Where(Allowed)) rows.Add(Row(item,false));
+        if(gear!=null)
+        {
+            if(gear["sealedSoul"] is JsonObject current) reply["attached"]=Row(current,true);
+            reply["hint"]=SPart(gear) switch{"armet"=>"护盔可封印【锐魂】","glove"=>"爪套可封印【锋魂】","armour"=>"护甲可封印【体魂】",_=>"蹄甲可封印【疾魂】"};
+        }
+        else
+        {
+            var owners=new JsonArray();
+            foreach(var pet in pets)
+            {
+                var slots=new JsonArray();
+                foreach(string part in parts)
+                {
+                    var current=pet["equipments"]?[part]?["sealedSoul"] as JsonObject;
+                    if(IsPetSoul(current)) rows.Add(Row(current,true));
+                    slots.Add(current?["entityId"]?.ToString()??"");
+                }
+                string nick=ReadString(pet,"nickName","");
+                owners.Add(new JsonObject{["name"]=nick.Length>0?nick:ReadString(pet,"name","灵宠"),["id"]=pet["id"]?.DeepClone(),["sex"]=ReadInt(pet,"sex",1),["slots"]=slots});
+            }
+            reply["pets"]=owners;
+            reply["advanced"]=ReadInt(advanced,"consume_count",1);
+            reply["single"]=ReadInt(single,"consume_count",2);
         }
         reply["rows"]=rows;
         return reply;

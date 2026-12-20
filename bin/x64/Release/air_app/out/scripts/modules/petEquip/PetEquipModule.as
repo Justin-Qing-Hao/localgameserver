@@ -1,6 +1,11 @@
 package modules.petEquip
 {
    import flash.display.MovieClip;
+   import flash.display.Bitmap;
+   import flash.display.BitmapData;
+   import flash.display.SimpleButton;
+   import modules.utils.CreateComponent;
+   import com.ywxgame.models.manager.PetHorseManager;
    import flash.display.Sprite;
    import flash.display.Loader;
    import flash.net.URLRequest;
@@ -60,7 +65,7 @@ package modules.petEquip
 
       public static function openSoul(target:Object) : void
       {
-         if(pending || !target || !target.stage) return;
+         if(!target || !target.stage) return;
          closeSoul();
          soulTarget = target;
          sealMode = false;
@@ -85,13 +90,17 @@ package modules.petEquip
          selection = "";
          page = 0;
          soulPanel = new Sprite();
+         worn=true;
+         soulPanel.graphics.beginFill(0,0.22);
+         soulPanel.graphics.drawRect(0,0,940,590);
+         soulPanel.graphics.endFill();
          target.stage.addChild(soulPanel);
          soulCommand("list","");
       }
 
       public static function showSeal(view:Object, item:Object) : void
       {
-         if(pending || !item || !view.stage) return;
+         if(!item || !view.stage) return;
          closeSoul();
          soulTarget = item;
          sealMode = true;
@@ -106,10 +115,11 @@ package modules.petEquip
       private static function closeSoul() : void
       {
          if(soulPanel && soulPanel.parent) soulPanel.parent.removeChild(soulPanel);
+         pending=false;
          soulPanel = null;
          soulTarget = null;
          host = null;
-         last = null;
+         last = null; donor=""; confirmAction=""; includeLevel=true;
       }
 
       private static function soulText(x:int,y:int,w:int,h:int,label:String,color:uint = 0x552711) : TextField
@@ -137,34 +147,312 @@ package modules.petEquip
          bindButton(b,action,key);
       }
 
+      private static var worn:Boolean;
+      private static var donor:String;
+      private static var confirmAction:String;
+      private static var includeLevel:Boolean = true;
+      private static var icons:Object = {};
+
       private static function bindButton(b:Object,action:String,key:String="") : void
       {
+         if(b is Sprite) { b.buttonMode = true; b.mouseChildren = false; }
          b.addEventListener("click",function(e:MouseEvent):void
          {
-            if(pending) return;
-            if(action == "close")
+            e.stopPropagation();
+            if(pending && action!="close") return;
+            if(action=="close") { closeSoul(); return; }
+            var token:String = action+"|"+key;
+            var confirmed:Boolean = confirmAction==token;
+            confirmAction = "";
+            if(action=="tab") { tab=int(key); donor=""; }
+            else if(action=="bag") { worn=key=="1"; page=0; }
+            else if(action=="page") page=int(key);
+            else if(action=="dropSource") donor="";
+            else if(action=="toggle") includeLevel=!includeLevel;
+            else if(action=="select")
             {
-               closeSoul();
-               return;
+               var row:Object = findRow(key);
+               var chosen:Object = findRow(selection);
+               if(tab==2 && chosen && !row.worn && row.part==chosen.part && row.level>chosen.level)
+                  donor=key;
+               else { selection=key; donor=""; }
             }
-            if(action == "select") selection = key;
-            if(action == "tab")
+            else if(action=="clear") { selection=""; donor=""; }
+            else if(action=="help") confirmAction="help";
+            else if(action!="cancel")
             {
-               tab = int(key);
-               drawSouls(last);
-               return;
+               if(action=="seal") selection=key;
+               if(!confirmed && (action=="inherit" || action=="all" || action=="advanced" || action=="single" || (action=="seal" && last.attached)))
+                  confirmAction=token;
+               else { soulCommand(action,key); return; }
             }
-            if(action == "prev") page--;
-            if(action == "next") page++;
-            if(action == "inherit")
-            {
-               e.currentTarget.visible = false;
-               soulButton(176,490,364,"确认消耗并继承等级","confirm",key);
-               return;
-            }
-            if(action == "confirm") action = "inherit";
-            soulCommand(action == "select" || action == "prev" || action == "next" ? "list" : action,key);
+            drawSouls(last);
          });
+      }
+
+      private static function findRow(key:String) : Object
+      {
+         if(key) for each(var row:Object in last.rows) if(row.key==key) return row;
+         return null;
+      }
+
+      private static function tile(x:int,y:int,id:int,action:String="",key:String="",selected:Boolean=false) : Sprite
+      {
+         var box:Sprite = new Sprite();
+         box.x=x; box.y=y;
+         soulPanel.addChild(box);
+         var g:Object=box.graphics;
+         g.lineStyle(1,0xA56A3B);
+         g.beginFill(0xF6D5AB);
+         g.drawRoundRect(0,0,58,58,6); g.endFill();
+         g.lineStyle(2,selected ? 0xFF7200 : id==101005201 ? 0x47D847 : id ? 0xDFAE26 : 0xEBC099);
+         g.beginFill(id ? 0x73503B : 0xC5906E);
+         g.drawRect(3,3,52,52); g.endFill();
+         if(id)
+         {
+            if(icons[id]) picture(box,icons[id]);
+            else
+            {
+               var loader:Loader=new Loader();
+               loader.contentLoaderInfo.addEventListener("complete",function(e:Event):void
+               {
+                  icons[id]=Bitmap(loader.content).bitmapData;
+                  picture(box,icons[id]);
+               });
+               loader.contentLoaderInfo.addEventListener("ioError",function(e:Event):void {});
+               loader.load(new URLRequest(AssetsURL.getIconUrl("prop/"+id+".png")));
+            }
+         }
+         if(action) bindButton(box,action,key);
+         return box;
+      }
+
+      private static function picture(box:Sprite,data:BitmapData) : void
+      {
+         var img:Bitmap=new Bitmap(data);
+         img.x=int((58-img.width)/2); img.y=int((58-img.height)/2);
+         box.addChild(img);
+      }
+
+      private static function pages(count:int,x:int,y:int) : void
+      {
+         var start:int=Math.max(0,Math.min(page-2,count-5));
+         var end:int=Math.min(count,start+5);
+         for(var j:int=start;j<end;j++)
+         {
+            var cx:int=x+35*(j-start)-(end-start-1)*17;
+            var dot:Sprite=new Sprite();
+            dot.graphics.lineStyle(1,0xAE6725);
+            dot.graphics.beginFill(j==page ? 0xFFBC3E : 0xF0CF95);
+            dot.graphics.drawCircle(cx,y,14);
+            dot.graphics.endFill();
+            soulPanel.addChild(dot);
+            bindButton(dot,"page",String(j));
+            soulText(cx-16,y-12,32,24,String(j+1));
+         }
+      }
+
+      private static function grid() : void
+      {
+         var items:Array=[];
+         for each(var row:Object in last.rows) if(!row.worn) items.push(row);
+         var size:int=sealMode ? 15 : 18;
+         var count:int=Math.max(sealMode ? 3 : 1,Math.ceil(items.length/size));
+         page=Math.min(page,count-1);
+         for(var i:int=0;i<size;i++)
+         {
+            var cell:Object=items[page*size+i];
+            var x:int=(sealMode ? 537 : 621)+(i%3)*(sealMode ? 64 : 68);
+            var y:int=(sealMode ? 145 : 123)+int(i/3)*(sealMode ? 65 : 68);
+            tile(x,y,cell ? cell.item.id : 0,cell ? (sealMode ? "seal" : "select") : "",cell ? cell.key : "",
+               cell && (selection==cell.key || donor==cell.key));
+         }
+         if(sealMode || count>1) pages(count,sealMode ? 630 : 718,sealMode ? 486 : 537);
+      }
+
+      private static function petList() : void
+      {
+         var count:int=Math.max(1,Math.ceil(last.pets.length/2));
+         page=Math.min(page,count-1);
+         for(var j:int=0;j<2;j++)
+         {
+            var pet:Object=last.pets[page*2+j];
+            if(!pet) break;
+            var panel:MovieClip=clip("bagPetItem");
+            panel.x=621; panel.y=114+202*j;
+            if(pet.id) CreateComponent.getPetHead(panel.head,pet.id,pet.sex || 1);
+            soulText(685,panel.y+10,112,25,pet.name);
+            for(var i:int=0;i<4;i++)
+            {
+               var row:Object=findRow(pet.slots[i]);
+               tile(655+71*(i%2),panel.y+54+71*int(i/2),row ? row.item.id : 0,row ? "select" : "",row ? row.key : "",row && selection==row.key);
+            }
+         }
+         pages(count,718,533);
+      }
+
+      private static function values(row:Object,x:int,y:int,w:int,level:int,preview:Boolean=false) : void
+      {
+         var i:int=0;
+         for each(var a:Object in row.attrs)
+         {
+            var add:int=a.add*level;
+            var t:TextField=soulText(x,y+22*i++,w,24,"");
+            t.htmlText=a.name+": "+a.value+(add>0 ? (preview ? " <font color='#E33708'>+"+add+"</font>" : "+("+add+")") : "");
+         }
+      }
+
+      private static function sealView() : void
+      {
+         var bg:MovieClip=host.getMovieClip("soulPanel");
+         stopFrames(bg);
+         bg.x=202; bg.y=110;
+         soulPanel.addChild(bg);
+         grid();
+         var row:Object=last.attached;
+         tile(340,186,row ? row.item.id : 0,row ? "remove" : "");
+         soulText(270,338,200,28,"属性：");
+         if(row)
+         {
+            values(row,235,377,267,row.level);
+            soulText(238,453,265,26,"战斗力："+row.power,0xDC5400);
+         }
+         else soulText(227,384,280,40,"点击右侧魂魄进行封印");
+         soulText(220,511,292,24,last.hint);
+      }
+
+      private static function furnace(row:Object) : void
+      {
+         var pane:MovieClip=clip(tab==0 ? "strongPanel" : "washPanel");
+         var has:Boolean=row!=null;
+         if(tab==0)
+         {
+            pane.btn_cancel.visible=false;
+            pane.btn_submit.visible=pane.btn_submit_1.visible=Boolean(has && row.next);
+            bindButton(pane.btn_submit,"up");
+            bindButton(pane.btn_submit_1,"all");
+         }
+         else
+         {
+            pane.btn_submit.visible=pane.btnMoneyWash.visible=has;
+            pane.btn_bl.visible=pane.btn_th.visible=Boolean(has && row.pending);
+            pane.arrowBg.visible=Boolean(has && row.pending);
+            bindButton(pane.btn_submit,"wash"); bindButton(pane.btnMoneyWash,"advanced");
+            bindButton(pane.btn_bl,"keep"); bindButton(pane.btn_th,"accept");
+            soulText(100,73,490,32,"未选择替换或保留，继续洗炼时默认保留原属性。");
+         }
+         tile(342,240,has ? row.item.id : 0,has ? "clear" : "");
+         if(!has) { soulText(157,191,420,29,"请从右侧选择魂魄"); return; }
+         if(tab==1 || row.next)
+         {
+            var have:int=tab==0 ? row.have : row.washHave;
+            var need:int=tab==0 ? row.need : row.washNeed;
+            tile(342,132,tab==0 ? row.stone : row.washId);
+            soulText(334,168,74,23,have+"/"+need,have>=need ? 0x47FF37 : 0xFF4422);
+         }
+         if(tab==0)
+         {
+            soulText(145,290,149,25,row.current);
+            values(row,132,320,173,row.level,true);
+            soulText(451,290,149,25,row.next || "已满级");
+            if(row.next) values(row,439,320,173,row.level+1,true);
+            soulText(115,419,498,28,row.next ? "需消耗总强化道具："+row.need+"，需消耗灵魂："+row.money : "已达到强化上限");
+         }
+         else
+         {
+            if(row.pending)
+            {
+               soulText(138,371,149,25,"原属性");
+               soulText(442,371,149,25,"洗炼后");
+            }
+            else soulText(245,355,230,25,"属性波动范围");
+            var i:int=0;
+            for each(var a:Object in row.attrs)
+            {
+               var y:int=(row.pending ? 400 : 382)+i++*22;
+               soulText(row.pending ? 128 : 249,y,198,24,a.name+": "+a.value+"（"+a.min+"~"+a.max+"）");
+               if(row.pending) soulText(438,y,153,24,a.name+": "+(a.preview!=null ? a.preview : a.value),0xB84000);
+               var C:Class=assets.getDefinition("washOne") as Class;
+               var one:SimpleButton=new C();
+               one.x=row.pending ? 316 : 440; one.y=y+2;
+               soulPanel.addChild(one);
+               bindButton(one,"single",a.key);
+            }
+         }
+      }
+
+      private static function inheritance(row:Object) : void
+      {
+         var pane:MovieClip=clip("extendPanel");
+         var source:Object=findRow(donor);
+         pane.btn_gx2.visible=false;
+         pane.btn_gx1.gotoAndStop(includeLevel ? 4 : 1);
+         bindButton(pane.btn_gx1,"toggle");
+         pane.btn_submit.visible=Boolean(row && source && includeLevel);
+         bindButton(pane.btn_submit,"inherit",donor);
+         if(!row) { soulText(123,305,467,30,"先选择要保留的魂魄"); return; }
+         tile(179,141,row.item.id,"clear");
+         tile(476,141,row.item.id);
+         soulText(120,111,178,25,row.name+row.level);
+         soulText(416,111,178,25,row.name+(source && includeLevel ? source.level : 0));
+         values(row,120,231,177,row.level);
+         values(row,414,231,177,source && includeLevel ? source.level : 0);
+         soulText(110,307,487,28,"请选择背包中同部位、强化等级更高的魂魄");
+         tile(326,374,source ? source.item.id : 0,source ? "dropSource" : "");
+         soulText(254,435,339,26,"继承原魂魄强化等级，消耗灵魂："+row.inherit);
+         soulText(152,526,414,26,"继承后，继承栏内的魂魄将消失",0xDB4800);
+      }
+
+      private static function dialog() : void
+      {
+         var args:Array=confirmAction.split("|");
+         var op:String=args[0];
+         var msg:String="点击右侧魂魄放入，点击中央魂魄取下。继魂先选保留的魂魄，再选背包中的高等级魂魄。";
+         if(op=="inherit") msg="确认消耗 "+findRow(donor).name+" +"+findRow(donor).level+" 和 "+findRow(selection).inherit+" 灵魂？继承栏内的魂魄将消失。";
+         if(op=="seal") msg="是否替换当前魂魄？原魂魄将放回背包。";
+         if(op=="advanced" || op=="single") msg="消耗灵宠装备洗炼石 × "+last[op]+" 进行洗魂？";
+         if(op=="all") msg="连续强化至材料不足或满级，灵纹妖玉不足时会消耗万能强化石。确定继续？";
+         var mask:Sprite=new Sprite();
+         mask.graphics.beginFill(0,0.28); mask.graphics.drawRect(0,0,940,590);
+         mask.graphics.beginFill(0xFFDEB0); mask.graphics.lineStyle(2,0xA4642C);
+         mask.graphics.drawRoundRect(280,217,380,154,16); mask.graphics.endFill();
+         soulPanel.addChild(mask);
+         soulText(300,237,340,76,msg);
+         if(op!="help") soulButton(340,324,100,"确定",op,args[1]);
+         soulButton(op=="help" ? 418 : 500,324,100,op=="help" ? "知道了" : "取消","cancel");
+      }
+
+      private static function drawSouls(r:Object) : void
+      {
+         var s:Sprite=soulPanel;
+         if(!s || !s.stage) return;
+         while(s.numChildren) s.removeChildAt(0);
+         last=r;
+         if(sealMode) sealView();
+         else
+         {
+            var frame:MovieClip=clip("mainPanel");
+            frame.bg.gotoAndStop(tab==2 ? 2 : 1);
+            bindButton(frame.btn_close,"close");
+            bindButton(frame.btn_help,"help");
+            var list:MovieClip=clip("bagPanel");
+            list.btn1.gotoAndStop(worn ? 3 : 1);
+            list.btn2.gotoAndStop(worn ? 1 : 3);
+            bindButton(list.btn1,"bag","1");
+            bindButton(list.btn2,"bag","0");
+            for(var i:int=0;i<3;i++)
+            {
+               var t:MovieClip=clip("leftBtn");
+               t.x=60; t.y=136+76*i;
+               t.gotoAndStop(tab==i ? 3 : 1);
+               t.label.gotoAndStop(i+1);
+               bindButton(t,"tab",String(i));
+            }
+            if(worn) petList(); else grid();
+            var row:Object=findRow(selection);
+            if(tab==2) inheritance(row); else furnace(row);
+         }
+         if(confirmAction) dialog();
       }
 
       private static function soulCommand(action:String,key:String) : void
@@ -174,10 +462,12 @@ package modules.petEquip
          pending = true;
          var request:RequestVO = new RequestVO("scene.petHandler.soul",q,null,function(r:Object):void
          {
-            pending = false;
+            if(owner==soulPanel) pending = false;
             if(!r || r.code != 200)
             {
+               if(owner != soulPanel) return;
                if(action == "list") closeSoul();
+               else drawSouls(last);
                return;
             }
             if(r.consume && r.consume.length) ApplicationFacade.getInstance().sendNotification("CMD_CONSUME_ITEM",r);
@@ -189,7 +479,23 @@ package modules.petEquip
                restored.buildFromObject(r.returned);
                bag.addItem(restored);
             }
+            if(r.pet)
+            {
+               PetHorseManager.getIns().updateItem(r);
+               ApplicationFacade.getInstance().sendNotification("PET_UPDATE");
+            }
+            for each(var entry:Object in r.rows)
+            {
+               var existing:Object=bag.getItemByEntityId(entry.key,false);
+               if(existing) existing.buildFromObject(entry.item);
+            }
             if(owner != soulPanel) return;
+            donor="";
+            if(!sealMode && action=="list")
+            {
+               worn=false;
+               for each(var initial:Object in r.rows) if(initial.worn) { worn=true; break; }
+            }
             if(r.equip && sealMode)
             {
                soulTarget.buildFromObject(r.equip);
@@ -199,110 +505,6 @@ package modules.petEquip
             drawSouls(r);
          });
          ApplicationFacade.getInstance().sendNotification("cmdRequestServer",request);
-      }
-
-      private static function drawSouls(r:Object) : void
-      {
-         var s:Sprite = soulPanel;
-         if(!s || !s.stage) return;
-         while(s.numChildren) s.removeChildAt(0);
-         last = r;
-         var frame:MovieClip;
-         var pane:MovieClip;
-         var iTab:int;
-         if(sealMode)
-         {
-            var seal:MovieClip = host.getMovieClip("soulPanel");
-            stopFrames(seal);
-            seal.x = 202;
-            seal.y = 110;
-            s.addChild(seal);
-         }
-         else
-         {
-            frame = clip("mainPanel");
-            frame.bg.gotoAndStop(tab == 2 ? 2 : 1);
-            bindButton(frame.btn_close,"close");
-            frame.btn_help.visible = false;
-            var list:MovieClip = clip("bagPanel");
-            list.btn1.visible = list.btn2.visible = false;
-            for(iTab=0;iTab<3;iTab++)
-            {
-               var t:MovieClip = clip("leftBtn");
-               t.x = 66;
-               t.y = 136+80*iTab;
-               t.gotoAndStop(tab == iTab ? 2 : 1);
-               t.label.gotoAndStop(iTab+1);
-               t.buttonMode = true;
-               bindButton(t,"tab",String(iTab));
-            }
-            pane = clip(["strongPanel","washPanel","extendPanel"][tab]);
-            for each(var name:String in ["btn_cancel","btn_submit_1","btnMoneyWash","btn_gx1","btn_gx2"])
-            {
-               if(pane[name]) pane[name].visible = false;
-            }
-            soulText(590,83,210,30,"魂魄背包");
-         }
-         var rows:Array = r.rows;
-         var n:int = rows.length;
-         var row:Object;
-         var current:Object;
-         var i:int;
-         page = Math.max(0,Math.min(page,Math.ceil(n/6)-1));
-         for each(row in rows)
-         {
-            if(row.key == selection) current = row;
-            var item:Object = BagModelManager.getIns().equips.getItemByEntityId(row.key,false);
-            if(item) item.buildFromObject(row.item);
-         }
-         if(!current && n) current = rows[page*6];
-         selection = current ? current.key : "";
-         for(i=page*6;i<Math.min(n,page*6+6);i++)
-         {
-            row = rows[i];
-            soulButton(sealMode ? 548 : 595,150+(i%6)*43,172,row.title,"select",row.key);
-         }
-         if(page>0) soulButton(sealMode ? 540 : 590,423,78,"上一页","prev");
-         if((page+1)*6<n) soulButton(sealMode ? 628 : 676,423,78,"下一页","next");
-         if(sealMode)
-         {
-            soulText(225,152,286,98,r.attached || "尚未封魂");
-            soulText(225,279,286,100,current ? current.detail : "暂无同部位魂魄");
-            if(current) soulButton(234,401,118,r.attached ? "替换魂魄" : "封魂","seal");
-            if(r.attached) soulButton(365,401,118,"卸下魂魄","remove");
-            soulText(239,480,460,44,r.message || "仅可封入同部位魂魄");
-         }
-         else
-         {
-            pane.btn_submit.visible = Boolean(current);
-            if(tab == 1) pane.btn_bl.visible = pane.btn_th.visible = Boolean(current && current.pending);
-            if(!current)
-            {
-               soulText(165,214,380,96,"暂无魂魄，可通过丹熏山或合成获得");
-               return;
-            }
-            soulText(161,140,390,90,current.detail);
-            soulText(163,321,386,98,current.pending || current.cost);
-            if(tab == 0)
-            {
-               pane.btn_submit.visible = current.canUp;
-               bindButton(pane.btn_submit,"up");
-            }
-            if(tab == 1)
-            {
-               pane.btn_submit.visible = !current.pending;
-               bindButton(pane.btn_submit,"wash");
-               bindButton(pane.btn_bl,"keep");
-               bindButton(pane.btn_th,"accept");
-            }
-            if(tab == 2)
-            {
-               pane.btn_submit.visible = Boolean(current.source);
-               soulText(170,422,375,50,current.source ? "继承将消耗 "+current.sourceTitle : "暂无同系列更高等级魂魄");
-               if(current.source) bindButton(pane.btn_submit,"inherit",current.source);
-            }
-            if(r.message) soulText(592,466,200,48,r.message);
-         }
       }
 
       private var tabbar:McTabBar;
