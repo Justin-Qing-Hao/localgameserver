@@ -75,6 +75,16 @@ internal static class FullMallContract
 			{
 				throw new InvalidDataException("Invalid configuration " + name);
 			}
+			// The local client and checkout share this in-memory catalog. Preserve dates on disk.
+			if (name == "Mall")
+			{
+				foreach (var pair in jsonObject)
+				{
+					if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel")) continue;
+					row["shelfTime"] = "-1";
+					row["underTime"] = "-1";
+				}
+			}
 			Configs[text] = jsonObject;
 			return jsonObject;
 		}

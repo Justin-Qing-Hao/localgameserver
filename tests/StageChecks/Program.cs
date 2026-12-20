@@ -452,6 +452,24 @@ internal static class StageChecks
             Enter();
             ProgressConsistency.RecordWin(game,100011,1,1);
             game.SetMoney("yuanbao",1200);
+            var visibleMall=Enter()["localMall"].AsObject();
+            var datedMall=game.FeatureTable("Mall");
+            int timedRows=0;
+            foreach(var pair in datedMall)
+            {
+                var row=pair.Value.AsObject();
+                if(row.ContainsKey("localOriginalLevel") || (row["shelfTime"].ToString()=="-1" && row["underTime"].ToString()=="-1")) continue;
+                var listed=visibleMall[pair.Key];
+                Check(listed["shelfTime"].ToString()=="-1" && listed["underTime"].ToString()=="-1","timed listing "+pair.Key);
+                timedRows++;
+            }
+            Console.WriteLine("Timed listings "+timedRows);
+            int priorTickets=game.GetMoney("ticket");
+            game.SetMoney("ticket",100);
+            int beforePotion=game.GetBagItemCount(101012001);
+            Call("scene.shopHandler.buyMall",new(){["shopId"]=1,["count"]=1,["money"]=20});
+            Check(game.GetBagItemCount(101012001)==beforePotion+1 && game.GetMoney("ticket")==80,"timed purchase");
+            game.SetMoney("ticket",priorTickets);
             JsonObject BuyWood(int count,bool ok=true)=>Call("scene.shopHandler.buyMall",new(){["shopId"]=100122,["count"]=count,["money"]=120},ok);
             BuyWood(2);
             game=new GameState(path,cfg);
