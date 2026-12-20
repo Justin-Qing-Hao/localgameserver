@@ -423,40 +423,27 @@ class SkillItem extends BasicView
    
    public function setData(param1:ItemVo) : void
    {
-      var _loc5_:Object = null;
-      var _loc6_:EquipmentVo = param1.configVo as EquipmentVo;
-      var _loc10_:EquRecastOpenVo = Unify.vo(_loc6_.part + "_" + _loc6_.roleConditions,"EquRecastOpen");
-      var _loc4_:Object = param1.recastSkill;
-      pos = Number(propBody.data) - 1;
-      var _loc8_:Array = _loc10_["recastLevAll_" + pos].split(";");
-      var _loc3_:Array = _loc10_["skillId_" + pos].split(";");
-      var _loc7_:int = -1;
-      nextLeveMax = _loc8_[0];
-      for(var _loc9_:String in _loc4_)
+      var state:Object = param1.recastState();
+      if(!state)
       {
-         _loc5_ = _loc4_[_loc9_];
-         if(_loc5_)
-         {
-            for each(var _loc2_:String in _loc3_)
-            {
-               if(_loc5_.skillId == _loc2_)
-               {
-                  _loc7_ = Number(_loc2_);
-                  nextLeveMax = _loc8_[_loc5_.level];
-               }
-            }
-         }
+         clear();
+         return;
       }
-      isActive = _loc7_ > 0;
-      _loc7_ = int(isActive ? _loc7_ : _loc3_[0]);
-      propBody.addProp(new Prop(_loc7_));
+      pos = 0;
+      nextLeveMax = state.threshold;
+      isActive = state.active;
+      var skillId:int = state.skillId;
+      propBody.addProp(new Prop(skillId));
       this.addPBEvent(propBody);
-      skillVo = ItemVoManager.getIns().getSkillVo(_loc7_);
+      skillVo = ItemVoManager.getIns().getSkillVo(skillId);
       lock.visible = false;
       this.imageIsGray(propBody.prop,!isActive);
-      mcBtn.buttonmc.visible = nextLeveMax > 0;
+      var arrow:MovieClip = mcBtn.buttonmc;
+      propBody.parent.addChild(arrow);
+      arrow.x = propBody.x + 35;
+      arrow.y = propBody.y + 35;
+      arrow.visible = nextLeveMax > 0;
    }
-   
    override protected function showTipsManager(param1:PropBody) : void
    {
       TipsManager.getIns().showSimple(skillVo.name + ":\n" + skillVo.describe,param1);

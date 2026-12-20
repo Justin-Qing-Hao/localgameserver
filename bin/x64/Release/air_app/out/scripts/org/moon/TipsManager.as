@@ -1107,7 +1107,7 @@ class BackpackTips extends BasicTips
             _loc40_.appendText("(+" + _loc62_ + ")");
          }
          _loc33_ = Unify.sellPrice(prop.equipmentVo.price,position);
-         _loc43_ = AttributeValue.getNameValues(_loc27_);
+         _loc43_ = AttributeValue.getNameValues(_loc27_.tooltipGear());
          if(_loc43_.length == 0)
          {
             _loc43_ = AttributeValue.getNameValuesRange(_loc27_);
@@ -1196,6 +1196,7 @@ class BackpackTips extends BasicTips
                _loc74_++;
             }
          }
+         _loc12_ = _loc27_.appendSeal(setTextField,_loc55_,_loc12_);
          if(_loc27_.recast)
          {
             _loc17_ = _loc27_.recast;

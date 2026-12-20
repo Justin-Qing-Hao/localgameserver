@@ -150,6 +150,50 @@ package models.vo.players
       
       public var monsterCardId:Number;
       
+      public var sealedSoul:Object;
+
+      // The server merges the seal into equipment totals. Split only the tooltip copy.
+      public function tooltipGear() : ItemVo
+      {
+         if(!sealedSoul || !sealedSoul.id) return this;
+         var gear:ItemVo = this.clone;
+         var soul:ItemVo = new ItemVo();
+         soul.buildFromObject(sealedSoul);
+         for each(var row:Object in AttributeValue.getNameValues(soul))
+         {
+            var field:String = row.attrName;
+            gear[field] = this[field] - soul[field] - soul.getLevelAdd(field);
+         }
+         return gear;
+      }
+
+      public function appendSeal(write:Function,x:int,y:int) : int
+      {
+         if(!sealedSoul || !sealedSoul.id) return y;
+         var soul:ItemVo = new ItemVo();
+         soul.buildFromObject(sealedSoul);
+         write(soul.configVo.name + "+" + soul.level,x,y += 23,0xE81985);
+         for each(var row:Object in AttributeValue.getNameValues(soul))
+            write(row.name + row.sign + row.num,x,y += 23,0xE81985);
+         return y;
+      }
+
+      // Only one skill slot is configured. Use its saved rank, not unrelated entries.
+      public function recastState() : Object
+      {
+         var cfg:Object = configVo;
+         var open:Object = Unify.vo(cfg.part + "_" + cfg.roleConditions,"EquRecastOpen");
+         if(!open || !open.skillId_0 || !open.recastLevAll_0) return null;
+         var ids:Array = open.skillId_0.split(";");
+         var thresholds:Array = open.recastLevAll_0.split(";");
+         var current:Object = recastSkill ? recastSkill["0"] : null;
+         var rank:int = current ? int(current.level) : 0;
+         rank = Math.max(0,Math.min(rank,ids.length));
+         var next:int = rank < ids.length && rank < thresholds.length ? int(thresholds[rank]) : 0;
+         return {"skillId":int(ids[Math.max(0,rank-1)]),"active":rank>0,"threshold":next};
+      }
+
+
       public var recast:Object = {};
       
       public var recastSkill:Object = {};
@@ -247,6 +291,9 @@ package models.vo.players
          {
             super.buildFromObject(param1);
          }
+         // A full equipment refresh also clears the previous seal on removal.
+         if(param1.hasOwnProperty("sealedSoul") || param1.hasOwnProperty("entityId") && param1.hasOwnProperty("id"))
+            sealedSoul = param1.hasOwnProperty("sealedSoul") ? param1.sealedSoul : null;
          if(param1.hasOwnProperty("inlay"))
          {
             inlayInfo.length = 0;
