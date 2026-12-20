@@ -22,7 +22,8 @@ internal sealed partial class GameState
         if (activeCopy?["drops"] is not JsonArray drops || !StageSessionGuard.Matches(this))
             return Error(400, "关卡已结束");
         int mid = ReadInt(activeCopy, "mid", 0);
-        if (ReadInt(FeatureRow("Dungeon", mid), "difficult", 0) != 2)
+        bool wild=WildStage(mid);
+        if (!wild && ReadInt(FeatureRow("Dungeon", mid), "difficult", 0) != 2)
             return Error(400, "当前关卡没有噩梦宝箱");
         if (pickup)
         {
@@ -34,16 +35,22 @@ internal sealed partial class GameState
         if (activeCopy["treasureStart"] == null)
         {
             activeCopy["treasureStart"] = drops.Count;
+            int left=wild?WildCount():1;
             var grade = FeatureRow("DungeonGrade", mid);
-            foreach (int id in StageNumbers(grade?["treasureDropId"]))
+            foreach (int id in left>0 ? StageNumbers(grade?["treasureDropId"]) : Array.Empty<int>())
                 if (dropCatalog.TryGet(id, out var row))
                     AddDropValues(drops, 8998, 0, row, StableHash(mid, ReadInt(activeCopy,"rnd",0), id));
+            if(wild && drops.Count>ReadInt(activeCopy,"treasureStart",0))
+            {
+                info["wildRemaining"]=left-1;
+                Save();
+            }
         }
         int start = ReadInt(activeCopy, "treasureStart", drops.Count);
         var result = new JsonArray();
         for (int i = start; i < drops.Count; i++) result.Add(drops[i]?.DeepClone());
         var reply = new JsonObject { ["code"] = 200, ["drop"] = result };
-        StageCounters(reply,1);
+        StageCounters(reply,wild?0:1);
         return reply;
     }
 

@@ -35,11 +35,13 @@ package modules.teamThree
          {
             try
             {
-               StageDetails.show(viewer,_loc2_,UserModelManager.getIns().getCurretPlayerInfo().pMode);
+               StageDetails.show(viewer,_loc2_ + 10000,UserModelManager.getIns().getCurretPlayerInfo().pMode);
+               facade.sendNotification("CMD_CLOSE_MODULE",null,"teamThree");
                return;
             }
             catch(e:Error)
             {
+               return;
             }
          }
          facade.sendNotification("OPEN_TEAM_HALL",param1.data);
@@ -59,7 +61,11 @@ package modules.teamThree
       override protected function buttonHandler(param1:String) : void
       {
          super.buttonHandler(param1);
-         if(param1 == "btn_add")
+         if(param1 == "btn_qh")
+         {
+            facade.sendNotification("CMD_CREATE_MODULE",null,"refine");
+         }
+         else if(param1 == "btn_add")
          {
             proxy.buy(viewer.param);
          }

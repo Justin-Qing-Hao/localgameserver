@@ -91,10 +91,40 @@ internal sealed partial class GameState
         record["dailyCount"]=ReadInt(record,"dailyCount",0)+1;
     }
 
+    private static bool WildStage(int mid) => mid is >=1410101 and <=1410113;
+
+    private JsonObject SetFashionVisibility(JsonObject q)
+    {
+        int index=ReadInt(q,"index",0), show=ReadInt(q,"show",-1);
+        if(index is not (0 or 1) || show is not (0 or 1) || info[index==0?"p1":"p2"] is not JsonObject role)
+            return Error(400,"角色或时装显示选项无效");
+        role["showFashion"]=show;
+        if(index==0) SaveActiveRoleLoadout(role);
+        Save();
+        return new JsonObject{["code"]=200,["index"]=index,["show"]=show};
+    }
+
+    private int WildCount()
+    {
+        var rule=FeatureRow("DungeonTreasureShare",1400100);
+        int max=ReadInt(rule,"challengeNumMax",10);
+        int count=ReadInt(info,"wildRemaining",ReadInt(rule,"initChallengeNum",2));
+        string today=StageDay;
+        if(DateTime.TryParseExact(ReadString(info,"wildDay",""),"yyyyMMdd",null,System.Globalization.DateTimeStyles.None,out var last))
+        {
+            int days=(DateTime.ParseExact(today,"yyyyMMdd",null)-last).Days;
+            if(days>0) count+=Math.Min(max,days)*ReadInt(rule,"challengeNumDaily",2);
+        }
+        info["wildDay"]=today;
+        info["wildRemaining"]=Math.Clamp(count,0,max);
+        return ReadInt(info,"wildRemaining",0);
+    }
+
     private void StageCounters(JsonObject reply,int reserved=0)
     {
         reply["everyDaySetting"] ??= new JsonObject();
         reply["dungeonTreasure"] ??= new JsonObject();
+        reply["dungeonTreasure"]["1400100"]=new JsonObject { ["remainCnt"]=WildCount() };
         reply["dungeonTreasure"][NightmarePool]=new JsonObject {
             ["remainCnt"]=Math.Max(0,2-ReadInt(info,"nightmareUsed",0)-reserved)
         };
@@ -105,6 +135,21 @@ internal sealed partial class GameState
         int id = ReadInt(request,"id",ReadInt(request,"dungeonId",0));
         int count = request["num"] == null ? 1 : ReadInt(request,"num",0);
         int mid = shared ? 40010 : StageParent(id);
+        if(shared && id==1400100 && info["p1"]!=null)
+        {
+            var rule=FeatureRow("DungeonTreasureShare",id);
+            int left=WildCount();
+            if(count<1 || count>ReadInt(rule,"challengeNumMax",10)-left) return Error(400,"超出蛮荒奖励次数上限");
+            int cost=checked(count*ReadInt(rule,"purchaseTicket",0));
+            if(cost<=0 || GetMoney("ticket")<cost) return Error(400,"点券不足");
+            SetMoney("ticket",GetMoney("ticket")-cost);
+            info["wildRemaining"]=left+count;
+            var result=new JsonObject{["code"]=200,["ticket"]=GetMoney("ticket"),
+                ["consume"]=new JsonArray(new JsonObject{["type"]="coin",["subType"]="ticket",["count"]=cost})};
+            StageCounters(result);
+            Save();
+            return result;
+        }
         if (info["p1"] == null || (shared ? id != 1400200 : !Elite(mid)) ||
             count < 1 || count > (shared ? 99 : 1))
             return Error(400,"关卡或购买数量无效");

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -446,11 +446,9 @@ internal sealed partial class GameState
 			{
 				int num = Math.Max(0, ReadInt(jsonObject, "level", 0));
 				double num2 = Math.Max(0.0, ReadDouble(jsonObject, "exp", 0.0));
-				for (int j = 1; j <= num; j++)
-				{
-					num2 += (double)equipmentForgeCatalog.GetRecastExp(j);
-				}
-				jsonObject["exp"] = Math.Round(num2, 6, MidpointRounding.AwayFromZero);
+				int floor = equipmentForgeCatalog.GetRecastExp(num);
+                if (num2 < floor) num2 += floor;
+                jsonObject["exp"] = Math.Round(num2, 6, MidpointRounding.AwayFromZero);
 				jsonObject["add"] = Math.Round(equipmentForgeCatalog.GetRecastAttributeAdd(keyValuePair.Key, num), 6, MidpointRounding.AwayFromZero);
 			}
 		}
@@ -634,7 +632,7 @@ internal sealed partial class GameState
 			return Error(400, "Invalid recast attribute " + text);
 		}
 		string text2 = ReadString(jsonObject2, "recastAttr", string.Empty);
-		if (!string.Equals(text2, "-1", StringComparison.Ordinal) && !text2.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(text, StringComparer.Ordinal))
+		if (!text2.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(text, StringComparer.Ordinal))
 		{
 			return Error(400, "Attribute " + text + " cannot be recast on this equipment");
 		}
@@ -705,18 +703,16 @@ internal sealed partial class GameState
 			return Error(500, "This equipment has no recast skill configuration");
 		}
 		int[] array = ParseIdList(ReadString(value2, $"skillId_{num}", string.Empty), ';');
-		int num3 = ReadInt(jsonObject4, "skillId", ReadInt(payload, "skillId", 0));
-		if (num3 <= 0 && array.Length != 0)
-		{
-			num3 = array[0];
-		}
+		int num3 = num2 < array.Length ? array[num2] : 0;
 		if (num3 <= 0 || !Enumerable.Contains(array, num3))
 		{
 			return Error(400, "Invalid recast skill");
 		}
 		int[] array2 = ParseIntRange(ReadString(value2, $"recastLevAll_{num}", string.Empty), ';');
 		int num4 = ((array2.Length > num2) ? array2[num2] : 0);
-		if (num4 <= 0 || num2 >= num4)
+		int total = (jsonObject["recast"] as JsonObject)?.Sum(x=>ReadInt(x.Value as JsonObject,"level",0)) ?? 0;
+		if (total<num4) return Error(400,"装备重铸总等级不足，需要"+num4+"级");
+		if (num4 <= 0)
 		{
 			return Error(500, "Recast skill has reached its configured limit");
 		}
@@ -726,7 +722,7 @@ internal sealed partial class GameState
 		jsonObject["recastSkill"] = jsonObject3;
 		SaveEquipmentMutation();
 		JsonObject jsonObject5 = EquipmentMutationResponse(jsonObject, new JsonArray(), 1);
-		jsonObject5["level"] = num2;
+		jsonObject5["level"] = num2 + 1;
 		jsonObject5["skillId"] = num3;
 		return jsonObject5;
 	}

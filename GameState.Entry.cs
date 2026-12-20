@@ -36,7 +36,7 @@ internal sealed partial class GameState
 					return route == "scene.copyHandler.canEnterCopy"
 						? new JsonObject { ["code"] = 200, ["canEnter"] = false, ["msg"] = "该活动已关闭" }
 						: Error(400, "该活动已关闭");
-				if (mid > 0 && ReadInt(FeatureRow("Dungeon", mid), "onlineCopy", 0) == 1)
+				if (mid > 0 && !WildStage(mid) && ReadInt(FeatureRow("Dungeon", mid), "onlineCopy", 0) == 1)
 				{
 					string message = "单机版不支持联机副本";
 					return route == "scene.copyHandler.canEnterCopy"
@@ -50,7 +50,8 @@ internal sealed partial class GameState
 			try
 			{
 				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
-				jsonObject3 = route.StartsWith("scene.demonTowerHandler.",StringComparison.Ordinal)
+				jsonObject3 = route=="scene.characterHandler.setShowFashion" ? SetFashionVisibility(payload) :
+					route.StartsWith("scene.demonTowerHandler.",StringComparison.Ordinal)
 					? DemonTowerHandlerContract.Handle(this,route,payload) :
 					route=="scene.petHandler.soul" ? PetSoul(payload) :
 					route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
@@ -90,6 +91,14 @@ internal sealed partial class GameState
 					if (route == "scene.copyHandler.finishSingleCopy" && stage > 0)
 						{
 						PrepareStageCards(StageParent(stage), jsonObject3);
+						if (WildStage(stage) && ReadInt(jsonObject3,"win",0)==1)
+						{
+							int mapId=stage-10000;
+							ProgressConsistency.RecordWin(this,mapId,Math.Max(1,ReadInt(jsonObject3,"star",1)),ReadInt(jsonObject3,"starInfo",1));
+							jsonObject3["dungeon"]=StageRecord(mapId).DeepClone();
+							StageCounters(jsonObject3);
+							Save();
+						}
 						if (Nightmare(stage)) StageCounters(jsonObject3);
 					}
 					else if (route is "connector.entryHandler.entry" or "scene.copyHandler.createSinglePlayerCopy")
