@@ -369,6 +369,15 @@ internal static class StageChecks
             Enter();
             var removed=Act("remove",gearId);
             Check((int)removed["equip"]["hit"]==hit && (int)removed["returned"]["level"]==3,"remove");
+            var activePet=game.info["p1"]["equipments"]["pet"].AsObject();
+            var activeGear=activePet["equipments"]["armet"].AsObject();
+            activeGear["injectLevel"]=0;
+            activeGear["inlay"]=new JsonObject{["0"]=101201001};
+            int beforeHp=game.GetEquipmentAttributeTotal(activeGear,"hpMax");
+            Add(101006202,"item",1);
+            Call("scene.equipHandler.inject",new(){["entityId"]=gearId});
+            Check(game.GetEquipmentAttributeTotal(activeGear,"hpMax")==beforeHp+430 &&
+                  (int)activePet["fightPower"]==game.PetAttributePower(activePet),"active pet life gem injection");
             Console.WriteLine("Soul OK");
             return;
         }
@@ -1037,6 +1046,15 @@ internal static class StageChecks
                 var socketPet=new JsonObject{["entityId"]=helmet,["i"]=0,["itemId"]=101203001};
                 Call(forgePet+"inlay",socketPet);
                 Check(PowerPet()>withoutGem,"pet gem");
+                var injectPet=new JsonObject{["entityId"]=helmet};
+                int gemPower=PowerPet();
+                Seed(101006202,1);
+                var infused=Call(forgePet+"inject",injectPet);
+                Check((int)infused["equip"]["injectLevel"]==1 && game.GetBagItemCount(101006202)==0 &&
+                      (int)infused["consume"][0]["count"]==1,"pet injection cost and response");
+                Check(PowerPet()>gemPower && PowerPet()==game.PetAttributePower(Pet()),"pet injection power");
+                Call(forgePet+"inject",injectPet,false);
+                Check((int)Helm()["injectLevel"]==1 && game.GetBagItemCount(101006202)==0,"pet injection shortfall");
                 Call(forgePet+"uninlay",socketPet);
                 Check(PowerPet()==withoutGem && game.GetBagItemCount(101203001)==1,"pet gem return");
                 string soulKey=Gear(111191001);
@@ -1058,7 +1076,7 @@ internal static class StageChecks
                 Check((int)Helm()["hit"]==(int)washedPet["hit"]-bonusHit,"pet soul removed once");
                 game=new GameState(path,cfg);
                 Enter();
-                Check((int)Helm()["level"]==12 && PowerPet()==game.PetAttributePower(Pet()),"pet gear reload");
+                Check((int)Helm()["level"]==12 && (int)Helm()["injectLevel"]==1 && PowerPet()==game.PetAttributePower(Pet()),"pet gear reload");
                 Call("scene.petHandler.takeOffEquip",wearPet);
                 Check(game.info["bag"]["equip"][helmet]!=null && PowerPet()==nakedPetPower,"pet gear return");
                 // An advanced helmet retains its original entity id.

@@ -582,7 +582,7 @@ internal sealed partial class GameState
 	private JsonObject InjectEquipment(JsonObject payload)
 	{
 		NormalizeForgePayload(payload);
-		JsonObject jsonObject = FindItemByEntityId(ReadString(payload, "entityId", string.Empty));
+		JsonObject jsonObject = FindForgeItem(ReadString(payload, "entityId", string.Empty));
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment was not found");
@@ -610,7 +610,7 @@ internal sealed partial class GameState
 		}
 		JsonArray consume = ConsumeConfigured(value2, separator);
 		jsonObject["injectLevel"] = num3;
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		return EquipmentMutationResponse(jsonObject, consume, num3);
 	}
 
