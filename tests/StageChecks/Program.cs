@@ -848,7 +848,9 @@ internal static class StageChecks
                 Check(gateWild["canEnter"]?.ToString()!="false","wild gate "+gateWild);
                 Start(1410101);
                 var chestWild=Call("getDungeonTreasureDrop");
-                Check(chestWild["drop"].AsArray().Count>0,"no wild drop "+chestWild);
+                var six=chestWild["drop"].AsArray();
+                Check(six.Count==6 && six.All(x=>(int)x["count"]==20) &&
+                    six.Select(x=>int.Parse(x["subType"].ToString())).SequenceEqual(Enumerable.Range(101045001,6)),"wild six materials");
                 Check((int)Call("getDungeonTreasureDrop")["dungeonTreasure"]["1400100"]["remainCnt"]==1,"repeat chest");
                 int wildItem=int.Parse(chestWild["drop"][0]["subType"].ToString());
                 int priorWild=game.GetBagItemCount(wildItem);

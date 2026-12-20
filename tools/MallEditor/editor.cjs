@@ -58,13 +58,26 @@ function catalog(){
 function shelf(){
  return Object.values(read(tables[1])).map(r=>({...r,local:Number(r.id)>=91001&&Number(r.id)<100000,off:Object.hasOwn(r,'localOriginalLevel')}))
 }
-function change(ids,off,test=false){
+function change(ids,off,test=false,mode=''){
  check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&typeof off==='boolean','请选择商品')
  const docs=tables.map(read)
  for(const id of ids){
    check(typeof id==='string'&&/^\d+$/.test(id),'无效商品编号')
    for(const d of docs){
      const r=d[id]
+     if(mode==='openTime'||mode==='restoreTime'){
+       check(r&&String(r.id)===id&&!Object.hasOwn(r,'localOriginalLevel'),'请先恢复下架商品 '+id)
+       if(mode==='openTime'){
+         check(!r.localTimes&&(r.shelfTime!='-1'||r.underTime!='-1'),'非限时商品 '+id)
+         r.localTimes=[r.shelfTime,r.underTime]
+         r.shelfTime=r.underTime='-1'
+       }else{
+         check(Array.isArray(r.localTimes)&&r.localTimes.length===2,'没有原时间 '+id)
+         ;[r.shelfTime,r.underTime]=r.localTimes
+         delete r.localTimes
+       }
+       continue
+     }
      check(r&&String(r.id)===id&&Object.hasOwn(r,'localOriginalLevel')!==off,'商品状态已变化，请刷新 '+id)
      if(off){
        r.localOriginalLevel=r.showLevel
@@ -76,7 +89,7 @@ function change(ids,off,test=false){
    }
  }
  const data=docs.map(d=>'{\n'+Object.entries(d).map(([k,v])=>JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n')
- return build(data,(off?'已下架 ':'已恢复 ')+ids.length,test)
+ return build(data,(mode==='openTime'?'已开放限时商品 ':mode==='restoreTime'?'已恢复销售时间 ':off?'已下架 ':'已恢复 ')+ids.length,test)
 }
 function publish(items,test=false){
  check(Array.isArray(items)&&items.length,'请先选择物品')
@@ -211,7 +224,7 @@ if(require.main===module){
        return res.end(JSON.stringify({id,...selected.paths}))
      }
      check(editor,'请重新选择商城文件')
-     return res.end(req.url==='/publish'?editor.publish(data):editor.change(data.ids,data.off))
+     return res.end(req.url==='/publish'?editor.publish(data):editor.change(data.ids,data.off,false,data.mode))
    }
    res.writeHead(404).end()
   }catch(e){res.writeHead(400,{'Content-Type':'text/plain;charset=utf-8'});res.end(e.message.slice(0,600))}

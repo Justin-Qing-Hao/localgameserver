@@ -34,18 +34,20 @@ internal sealed partial class GameState
         // Keep one set of drop indices for pickups and automatic settlement.
         if (activeCopy["treasureStart"] == null)
         {
-            activeCopy["treasureStart"] = drops.Count;
             int left=wild?WildCount():1;
-            var grade = FeatureRow("DungeonGrade", mid);
-            foreach (int id in left>0 ? StageNumbers(grade?["treasureDropId"]) : Array.Empty<int>())
-                if (dropCatalog.TryGet(id, out var row))
-                    AddDropValues(drops, 8998, 0, row, StableHash(mid, ReadInt(activeCopy,"rnd",0), id));
-            if(wild && drops.Count>ReadInt(activeCopy,"treasureStart",0))
+            var materials=wild ? StageNumbers(FeatureRow("Dungeon",mid)?["showItemIds"]).Distinct().ToArray() : Array.Empty<int>();
+            if(wild && (materials.Length!=6 || materials.Any(id=>id<101045001 || id>101045999)))
+                return Error(400,"蛮荒材料配置不完整");
+            activeCopy["treasureStart"] = drops.Count;
+            if(!wild)
             {
-                for(int i=ReadInt(activeCopy,"treasureStart",0);i<drops.Count;i++)
-                    if(drops[i] is JsonObject item && item["type"]?.ToString()=="item" &&
-                        ReadInt(item,"subType",0) is >=101045001 and <=101045999)
-                        item["count"]=checked(ReadInt(item,"count",0)*20);
+                foreach (int id in StageNumbers(FeatureRow("DungeonGrade",mid)?["treasureDropId"]))
+                    if (dropCatalog.TryGet(id, out var row))
+                        AddDropValues(drops, 8998, 0, row, StableHash(mid, ReadInt(activeCopy,"rnd",0), id));
+            }
+            else if(left>0)
+            {
+                foreach(int id in materials) drops.Add(CreateDrop(drops.Count,8998,0,"item",id.ToString(),20));
                 info["wildRemaining"]=left-1;
                 Save();
             }
