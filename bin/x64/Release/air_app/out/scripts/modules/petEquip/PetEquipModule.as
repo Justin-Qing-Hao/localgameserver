@@ -13,6 +13,8 @@ package modules.petEquip
    import flash.system.ApplicationDomain;
    import flash.system.LoaderContext;
    import com.wdcgame.net.AssetsURL;
+   import com.wdcgame.net.AssetManager;
+   import models.vo.module.ItemVoManager;
    import flash.text.TextField;
    import flash.text.TextFormat;
    import flash.events.MouseEvent;
@@ -38,6 +40,18 @@ package modules.petEquip
 
       private static var library:Loader;
       private static var assets:ApplicationDomain;
+      private static var material:ApplicationDomain;
+      private static var returnView:Object;
+      private static var returnGear:Object;
+
+      private static function skin(id:String,frame:int=1) : MovieClip
+      {
+         if(!material) material=AssetManager.getIns().getAssetByName("material").loaderInfo.applicationDomain;
+         var C:Class=material.getDefinition(id) as Class;
+         var mc:MovieClip=new C();
+         mc.gotoAndStop(frame);
+         return mc;
+      }
       private static var tab:int;
       private static var last:Object;
       private static var host:Object;
@@ -63,7 +77,7 @@ package modules.petEquip
          return mc;
       }
 
-      public static function openSoul(target:Object) : void
+      public static function openSoul(target:Object,focus:String="",gear:Object=null) : void
       {
          if(!target || !target.stage) return;
          closeSoul();
@@ -77,7 +91,7 @@ package modules.petEquip
             library.contentLoaderInfo.addEventListener("complete",function(e:Event):void
             {
                assets = library.contentLoaderInfo.applicationDomain;
-               if(target.stage) openSoul(target);
+               if(target.stage && target==soulTarget && !sealMode) openSoul(target,focus,gear);
             });
             library.contentLoaderInfo.addEventListener("ioError",function(e:Event):void
             {
@@ -90,6 +104,9 @@ package modules.petEquip
          selection = "";
          page = 0;
          soulPanel = new Sprite();
+         returnView=gear ? target : null;
+         returnGear=gear;
+         selection=focus;
          worn=true;
          soulPanel.graphics.beginFill(0,0.22);
          soulPanel.graphics.drawRect(0,0,940,590);
@@ -115,6 +132,8 @@ package modules.petEquip
       private static function closeSoul() : void
       {
          if(soulPanel && soulPanel.parent) soulPanel.parent.removeChild(soulPanel);
+         returnView=null;
+         returnGear=null;
          pending=false;
          soulPanel = null;
          soulTarget = null;
@@ -160,7 +179,17 @@ package modules.petEquip
          {
             e.stopPropagation();
             if(pending && action!="close") return;
-            if(action=="close") { closeSoul(); return; }
+            if(action=="close")
+            {
+               if(returnView && returnView.stage && returnView.sealing) showSeal(returnView,returnGear);
+               else closeSoul();
+               return;
+            }
+            if(action=="upgrade")
+            {
+               openSoul(host,key,soulTarget);
+               return;
+            }
             var token:String = action+"|"+key;
             var confirmed:Boolean = confirmAction==token;
             confirmAction = "";
@@ -201,13 +230,17 @@ package modules.petEquip
          var box:Sprite = new Sprite();
          box.x=x; box.y=y;
          soulPanel.addChild(box);
-         var g:Object=box.graphics;
-         g.lineStyle(1,0xA56A3B);
-         g.beginFill(0xF6D5AB);
-         g.drawRoundRect(0,0,58,58,6); g.endFill();
-         g.lineStyle(2,selected ? 0xFF7200 : id==101005201 ? 0x47D847 : id ? 0xDFAE26 : 0xEBC099);
-         g.beginFill(id ? 0x73503B : 0xC5906E);
-         g.drawRect(3,3,52,52); g.endFill();
+         var frame:int=id ? ItemVoManager.getIns().getPropQuality(id)+2 : 1;
+         var bg:MovieClip=skin("min_body",frame);
+         bg.x=bg.y=-1;
+         box.addChild(bg);
+         if(selected)
+         {
+            var border:Sprite=new Sprite();
+            border.graphics.lineStyle(2,0xFF7900);
+            border.graphics.drawRoundRect(1,1,56,56,5);
+            box.addChild(border);
+         }
          if(id)
          {
             if(icons[id]) picture(box,icons[id]);
@@ -241,14 +274,12 @@ package modules.petEquip
          for(var j:int=start;j<end;j++)
          {
             var cx:int=x+35*(j-start)-(end-start-1)*17;
-            var dot:Sprite=new Sprite();
-            dot.graphics.lineStyle(1,0xAE6725);
-            dot.graphics.beginFill(j==page ? 0xFFBC3E : 0xF0CF95);
-            dot.graphics.drawCircle(cx,y,14);
-            dot.graphics.endFill();
+            var dot:MovieClip=skin("button_num_bg",j==page ? 3 : 1);
+            dot.x=cx-15; dot.y=y-15;
             soulPanel.addChild(dot);
+            if(j<9) dot.addChild(skin("button_num_icon",j+1));
+            else soulText(cx-16,y-12,32,24,String(j+1));
             bindButton(dot,"page",String(j));
-            soulText(cx-16,y-12,32,24,String(j+1));
          }
       }
 
@@ -314,6 +345,13 @@ package modules.petEquip
          soulText(270,338,200,28,"属性：");
          if(row)
          {
+            if(row.next)
+            {
+               var arrow:MovieClip=skin("btn_upgrade_arrow");
+               arrow.x=375; arrow.y=221;
+               soulPanel.addChild(arrow);
+               bindButton(arrow,"upgrade",row.key);
+            }
             values(row,235,377,267,row.level);
             soulText(238,453,265,26,"战斗力："+row.power,0xDC5400);
          }
@@ -495,6 +533,16 @@ package modules.petEquip
             {
                worn=false;
                for each(var initial:Object in r.rows) if(initial.worn) { worn=true; break; }
+               if(selection)
+               {
+                  for(var k:int=0;k<r.pets.length;k++)
+                     if(r.pets[k].slots.indexOf(selection)>=0) page=int(k/2);
+               }
+            }
+            if(r.equip && returnGear && returnGear.entityId==r.equip.entityId)
+            {
+               returnGear.buildFromObject(r.equip);
+               ApplicationFacade.getInstance().sendNotification("UPDATE_ITEM_DATA",returnGear);
             }
             if(r.equip && sealMode)
             {
