@@ -978,6 +978,86 @@ internal static class StageChecks
             Console.WriteLine("Egg OK");
             string petKey=rabbit["entityId"].ToString();
             JsonObject Pet()=>game.info["bag"]["pet"][petKey].AsObject();
+            {
+                const string forgePet="scene.equipHandler.";
+                string Gear(int id){
+                    var grant=new JsonObject{["type"]="equipment",["subType"]=id,["count"]=1};
+                    game.AddGiveToBag(grant);
+                    return grant["entityId"].ToString();
+                }
+                string helmet=Gear(111101001);
+                var wearPet=new JsonObject{["petEntityId"]=petKey,["type"]="equipment",["entityId"]=helmet,["part"]="armet"};
+                int nakedPetPower=(int)Pet()["fightPower"];
+                Call("scene.petHandler.putOnEquip",wearPet);
+                JsonNode Helm()=>Pet()["equipments"]["armet"];
+                int PowerPet()=>(int)Pet()["fightPower"];
+                int initialPet=PowerPet();
+                game.SetMoney("spirit",1000000);
+                Seed(101005101,100);
+                Seed(101005001,100);
+                var refinePet=new JsonObject{["entityId"]=helmet,["index"]=0};
+                int stones=game.GetBagItemCount(101005101)+game.GetBagItemCount(101005001);
+                var firstPet=Call(forgePet+"refine",refinePet);
+                Check((int)firstPet["equip"]["level"]==1 && PowerPet()>initialPet &&
+                    game.GetMoney("spirit")==999996 && game.GetBagItemCount(101005101)+game.GetBagItemCount(101005001)==stones-1,"pet refine");
+                for(int step=2;step<=12;step++)
+                    Check((int)Call(forgePet+"refine",refinePet)["level"]==step,"repeat refine "+step);
+                int spiritLeft=game.GetMoney("spirit");
+                Call(forgePet+"refine",refinePet,false);
+                Check(game.GetMoney("spirit")==spiritLeft,"refine cap");
+                Seed(101006101,3);
+                Call(forgePet+"advance",refinePet);
+                Check((int)Helm()["id"]==111101002 && (int)Helm()["level"]==12,"pet advance");
+                Seed(101203001,1);
+                int withoutGem=PowerPet();
+                var socketPet=new JsonObject{["entityId"]=helmet,["i"]=0,["itemId"]=101203001};
+                Call(forgePet+"inlay",socketPet);
+                Check(PowerPet()>withoutGem,"pet gem");
+                Call(forgePet+"uninlay",socketPet);
+                Check(PowerPet()==withoutGem && game.GetBagItemCount(101203001)==1,"pet gem return");
+                string soulKey=Gear(111191001);
+                var sealPet=new JsonObject{["action"]="seal",["target"]=helmet,["soul"]=soulKey};
+                int baseHit=(int)Helm()["hit"];
+                Call("scene.petHandler.soul",sealPet);
+                int bonusHit=(int)Helm()["hit"]-baseHit;
+                Check(bonusHit>0,"pet seal");
+                Seed(101026009,3);
+                var singlePet=new JsonObject{["entityId"]=helmet,["attr"]="hit"};
+                Call(forgePet+"resetAttr",singlePet);
+                Call(forgePet+"confirmReset",new(){["entityId"]=helmet,["sure"]=0});
+                Check((int)Helm()["hit"]==baseHit+bonusHit && game.GetBagItemCount(101026009)==1,"pet keep");
+                var washedPet=Call(forgePet+"reset",new(){["entityId"]=helmet,["type"]=1})["attr"];
+                Call(forgePet+"confirmReset",new(){["entityId"]=helmet,["sure"]=1});
+                Check((int)Helm()["hit"]==(int)washedPet["hit"] && game.GetBagItemCount(101026009)==0,"pet wash");
+                sealPet["action"]="remove";
+                Call("scene.petHandler.soul",sealPet);
+                Check((int)Helm()["hit"]==(int)washedPet["hit"]-bonusHit,"pet soul removed once");
+                game=new GameState(path,cfg);
+                Enter();
+                Check((int)Helm()["level"]==12 && PowerPet()==game.PetAttributePower(Pet()),"pet gear reload");
+                Call("scene.petHandler.takeOffEquip",wearPet);
+                Check(game.info["bag"]["equip"][helmet]!=null && PowerPet()==nakedPetPower,"pet gear return");
+                // An advanced helmet retains its original entity id.
+                var advancedPet=game.info["bag"]["equip"][helmet].AsObject();
+                advancedPet["id"]=111101006;
+                advancedPet["level"]=0;
+                advancedPet["hit"]=868;
+                advancedPet["lucky"]=804;
+                advancedPet["reHP"]=26;
+                Call("scene.petHandler.putOnEquip",wearPet);
+                Call(forgePet+"refine",refinePet);
+                Check(game.GetEquipmentAttributeTotal(Helm().AsObject(),"hit")==910 &&
+                      game.GetEquipmentAttributeTotal(Helm().AsObject(),"lucky")==846 &&
+                      game.GetEquipmentAttributeTotal(Helm().AsObject(),"reHP")==27,"advanced helmet bonuses");
+                Seed(101028003,1);
+                Call(forgePet+"upgradeHoleQuality",new(){["entityId"]=helmet,["i"]=0});
+                Check((int)Helm()["gemHole"]["0"]==6,"pet gem hole upgrade");
+                game.SetMoney("ticket",1500);
+                Call(forgePet+"advanceWithTicket",refinePet);
+                Check((int)Helm()["id"]==111101007 && game.GetMoney("ticket")==0,"pet ticket advance");
+                Call("scene.petHandler.takeOffEquip",wearPet);
+                Console.WriteLine("Pet equipment OK");
+            }
             JsonObject Feed(int item)=>Call(use,new(){["id"]=item,["entityId"]=petKey,["targetType"]="pet"});
             Check((int)rabbit["physicalProgress"]["level"]==0 && (int)rabbit["physical"]>0,"new pet talents");
             Pet()["physicalProgress"]=new JsonObject();

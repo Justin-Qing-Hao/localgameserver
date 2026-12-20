@@ -183,8 +183,13 @@ internal sealed partial class GameState
 		};
 	}
 
-	private void SaveEquipmentMutation()
+	private JsonObject FindForgeItem(string entityId) => FindItemByEntityId(entityId) ?? FindPetGear(entityId);
+
+	private void SaveEquipmentMutation(JsonObject gear = null)
 	{
+		if (gear?.Parent?.Parent is JsonObject owner && owner["equipments"] == gear.Parent &&
+			gear["part"]?.ToString() is "armet" or "armour" or "glove" or "caliga")
+			RecalculatePetFightPower(owner);
 		if (info["p1"] is JsonObject p)
 		{
 			SaveActiveRoleLoadout(p);
@@ -474,7 +479,7 @@ internal sealed partial class GameState
 	private JsonObject ResetEquipment(JsonObject payload, bool singleAttribute)
 	{
 		NormalizeForgePayload(payload);
-		JsonObject jsonObject = FindItemByEntityId(ReadString(payload, "entityId", string.Empty));
+		JsonObject jsonObject = FindForgeItem(ReadString(payload, "entityId", string.Empty));
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment was not found");
@@ -488,15 +493,16 @@ internal sealed partial class GameState
 		{
 			return Error(500, "This equipment has no reset configuration");
 		}
+		bool petGear = ReadInt(value,"roleConditions",0)==11;
 		JsonObject config = value2;
 		int num = ReadInt(payload, "type", 0);
 		if (singleAttribute)
 		{
-			config = ParseCommonCost(equipmentForgeCatalog.GetCommon("equResetSingleAttr", "item,101026008,2"));
+			config = ParseCommonCost(equipmentForgeCatalog.GetCommon(petGear ? "equPetResetSingleAttr" : "equResetSingleAttr", petGear ? "item,101026009,2" : "item,101026008,2"));
 		}
 		else if (num == 1)
 		{
-			config = ParseCommonCost(equipmentForgeCatalog.GetCommon("equReset", "item,101026008,1"));
+			config = ParseCommonCost(equipmentForgeCatalog.GetCommon(petGear ? "equPetReset" : "equReset", petGear ? "item,101026009,1" : "item,101026008,1"));
 		}
 		char separator = DetectConsumeSeparator(config);
 		if (!CanConsumeConfigured(config, separator, out string error))
@@ -510,7 +516,7 @@ internal sealed partial class GameState
 		{
 			if ((!singleAttribute || string.Equals(text, b, StringComparison.Ordinal)) && TryReadRange(value, text, out var min, out var max))
 			{
-				jsonObject2[text] = Random.Shared.Next(min, max + 1);
+				jsonObject2[text] = Random.Shared.Next(min, max + 1) + SoulBonus(jsonObject["sealedSoul"] as JsonObject,text);
 			}
 		}
 		if (jsonObject2.Count == 0)
@@ -519,7 +525,7 @@ internal sealed partial class GameState
 		}
 		JsonArray consume = ConsumeConfigured(config, separator);
 		jsonObject["attr"] = jsonObject2;
-		if (singleAttribute)
+		if (singleAttribute && !petGear)
 		{
 			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
 			{
@@ -530,7 +536,7 @@ internal sealed partial class GameState
 		{
 			jsonObject["pendingResetAttr"] = jsonObject2.DeepClone();
 		}
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		JsonObject jsonObject3 = EquipmentMutationResponse(jsonObject, consume);
 		jsonObject3["attr"] = jsonObject2.DeepClone();
 		jsonObject3["isSingle"] = singleAttribute;
@@ -551,7 +557,7 @@ internal sealed partial class GameState
 	private JsonObject ConfirmResetEquipment(JsonObject payload)
 	{
 		NormalizeForgePayload(payload);
-		JsonObject jsonObject = FindItemByEntityId(ReadString(payload, "entityId", string.Empty));
+		JsonObject jsonObject = FindForgeItem(ReadString(payload, "entityId", string.Empty));
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment was not found");
@@ -569,7 +575,7 @@ internal sealed partial class GameState
 			jsonObject.Remove("pendingResetAttr");
 			jsonObject.Remove("attr");
 		}
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		return EquipmentMutationResponse(jsonObject, new JsonArray());
 	}
 

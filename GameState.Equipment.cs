@@ -456,7 +456,7 @@ internal sealed partial class GameState
 	{
 		NormalizeForgePayload(payload);
 		string text = ReadString(payload, "entityId", string.Empty);
-		JsonObject jsonObject = FindItemByEntityId(text);
+		JsonObject jsonObject = FindForgeItem(text);
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment " + text + " was not found");
@@ -544,7 +544,7 @@ internal sealed partial class GameState
 		int num7 = num;
 		jsonObject["level"] = num + 1;
 		jsonObject["intensifyExp"] = 0;
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		JsonObject jsonObject2 = EquipmentMutationResponse(jsonObject, jsonArray, Math.Max(1, ReadInt(jsonObject, "level", 0) - num7));
 		jsonObject2["isSuccess"] = 1;
 		jsonObject2["intensifyExp"] = ReadInt(jsonObject, "intensifyExp", 0);
@@ -666,7 +666,7 @@ internal sealed partial class GameState
 	{
 		NormalizeForgePayload(payload);
 		string text = ReadString(payload, "entityId", string.Empty);
-		JsonObject jsonObject = FindItemByEntityId(text);
+		JsonObject jsonObject = FindForgeItem(text);
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment " + text + " was not found");
@@ -711,6 +711,8 @@ internal sealed partial class GameState
 			jsonArray = ConsumeAdvance(value2);
 		}
 		int num3 = ReadInt(value, "isAdvance", 0);
+		var soul = jsonObject["sealedSoul"] as JsonObject;
+		jsonObject.Remove("pendingResetAttr");
 		string[] equipmentAttributeNames = EquipmentAttributeNames;
 		foreach (string text2 in equipmentAttributeNames)
 		{
@@ -719,7 +721,9 @@ internal sealed partial class GameState
 			int max;
 			if (useTicket)
 			{
-				num4 = MapAttributeToTarget(jsonObject, value, value3, text2);
+				int bonus = SoulBonus(soul,text2);
+				if (bonus != 0) jsonObject[text2] = ReadInt(jsonObject,text2,0)-bonus;
+				num4 = MapAttributeToTarget(jsonObject, value, value3, text2)+bonus;
 			}
 			else if (num3 == 1 && TryReadRange(value2, text2, out min, out max))
 			{
@@ -731,7 +735,7 @@ internal sealed partial class GameState
 				{
 					continue;
 				}
-				num4 = Random.Shared.Next(min2, max2 + 1);
+				num4 = Random.Shared.Next(min2, max2 + 1)+SoulBonus(soul,text2);
 			}
 			jsonObject[text2] = num4;
 		}
@@ -741,7 +745,7 @@ internal sealed partial class GameState
 		jsonObject["part"] = ReadString(value3, "part", ReadString(jsonObject, "part", "equipment"));
 		jsonObject["quality"] = ReadInt(value3, "quality", ReadInt(jsonObject, "quality", 1));
 		jsonObject["forgeSchemaVersion"] = 2;
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		JsonObject jsonObject2 = EquipmentMutationResponse(jsonObject, jsonArray);
 		jsonObject2["buffs"] = info["buffs"]?.DeepClone() ?? new JsonArray();
 		return jsonObject2;
@@ -766,7 +770,7 @@ internal sealed partial class GameState
 			payload["i"] = Math.Max(0, num - 1);
 		}
 		string text = ReadString(payload, "entityId", string.Empty);
-		JsonObject jsonObject = FindItemByEntityId(text);
+		JsonObject jsonObject = FindForgeItem(text);
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment " + text + " was not found");
@@ -822,7 +826,7 @@ internal sealed partial class GameState
 				["count"] = 1
 			}
 		};
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		return EquipmentMutationResponse(jsonObject, consume);
 	}
 
@@ -898,7 +902,7 @@ internal sealed partial class GameState
 			payload["i"] = Math.Max(0, num - 1);
 		}
 		string text = ReadString(payload, "entityId", string.Empty);
-		JsonObject jsonObject = FindItemByEntityId(text);
+		JsonObject jsonObject = FindForgeItem(text);
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment " + text + " was not found");
@@ -937,7 +941,7 @@ internal sealed partial class GameState
 			}
 		}
 		jsonObject["inlay"] = jsonObject2;
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		JsonObject jsonObject4 = EquipmentMutationResponse(jsonObject, new JsonArray());
 		jsonObject4["give"] = jsonArray;
 		return jsonObject4;
@@ -947,7 +951,7 @@ internal sealed partial class GameState
 	{
 		NormalizeForgePayload(payload);
 		string text = ReadString(payload, "entityId", string.Empty);
-		JsonObject jsonObject = FindItemByEntityId(text);
+		JsonObject jsonObject = FindForgeItem(text);
 		if (jsonObject == null)
 		{
 			return Error(404, "Equipment " + text + " was not found");
@@ -981,7 +985,7 @@ internal sealed partial class GameState
 		JsonArray consume = ConsumeConfigured(value2, separator);
 		JsonObject jsonObject2 = (JsonObject)(jsonObject["gemHole"] = jsonObject["gemHole"]?.AsObject() ?? new JsonObject());
 		jsonObject2[num.ToString()] = holeQuality + 1;
-		SaveEquipmentMutation();
+		SaveEquipmentMutation(jsonObject);
 		return EquipmentMutationResponse(jsonObject, consume);
 	}
 

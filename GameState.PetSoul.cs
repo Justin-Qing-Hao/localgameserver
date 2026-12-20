@@ -41,21 +41,34 @@ internal sealed partial class GameState
     private JsonObject SoulConfig(JsonObject item) => item==null ? null : PetRule("Equipment",ReadInt(item,"id",0).ToString());
     private bool IsPetSoul(JsonObject item) => ReadInt(SoulConfig(item),"equType",0)==2 && ReadInt(SoulConfig(item),"roleConditions",0)==11;
 
+    private JsonObject FindPetGear(string entityId)
+    {
+        if(string.IsNullOrWhiteSpace(entityId)) return null;
+        JsonObject Locate(JsonObject pet) => pet?["equipments"] is JsonObject slots
+            ? FindEquippedItem(slots,entityId) : null;
+        foreach(string role in new[]{"p1","p2"})
+            if(Locate(info[role]?["equipments"]?["pet"] as JsonObject) is JsonObject active) return active;
+        if(info["bag"]?["pet"] is JsonObject pets)
+            foreach(var entry in pets)
+                if(Locate(entry.Value as JsonObject) is JsonObject stored) return stored;
+        return null;
+    }
+
+    // Sealing stores the soul contribution in the displayed equipment attributes.
+    private int SoulBonus(JsonObject soul,string field)
+    {
+        if(soul==null || !PetPowerAttributes.Contains(field)) return 0;
+        return ReadInt(soul,field,0)+ReadInt(soul,"level",0)*ReadInt(SoulConfig(soul),field+"Add",0);
+    }
+
     private JsonObject PetSoul(JsonObject q)
     {
         string action=ReadString(q,"action",""), target=ReadString(q,"target",""), key=ReadString(q,"soul","");
         var bag=info["bag"]["equip"].AsObject();
-        JsonObject gear=null, owner=null;
+        JsonObject gear=null;
         if(target!="")
         {
-            void Locate(JsonObject pet)
-            {
-                if(pet?["equipments"] is JsonObject slots && FindEquippedItem(slots,target) is JsonObject found)
-                { gear=found; owner=pet; }
-            }
-            if(info["bag"]["pet"] is JsonObject pets) foreach(var p in pets) Locate(p.Value as JsonObject);
-            foreach(string p in new[]{"p1","p2"}) Locate(info[p]?["equipments"]?["pet"] as JsonObject);
-            gear??=bag[target] as JsonObject;
+            gear=FindPetGear(target) ?? bag[target] as JsonObject;
             if(gear==null || ReadInt(SoulConfig(gear),"roleConditions",0)!=11 || IsPetSoul(gear))
                 return Error(400,"请选择灵宠装备");
         }
@@ -103,12 +116,11 @@ internal sealed partial class GameState
                 }
                 foreach(var k in PetPowerAttributes)
                 {
-                    int Bonus(JsonObject x)=>x==null?0:ReadInt(x,k,0)+Level(x)*ReadInt(SoulConfig(x),k+"Add",0);
-                    gear[k]=ReadInt(gear,k,0)-Bonus(attached)+Bonus(gear["sealedSoul"] as JsonObject);
+                    gear[k]=ReadInt(gear,k,0)-SoulBonus(attached,k)+SoulBonus(gear["sealedSoul"] as JsonObject,k);
                 }
-                if(owner!=null) RecalculatePetFightPower(owner);
+                gear.Remove("pendingResetAttr");
                 reply["equip"]=gear.DeepClone();
-                Save();
+                SaveEquipmentMutation(gear);
             }
             else if(action=="inherit")
             {
