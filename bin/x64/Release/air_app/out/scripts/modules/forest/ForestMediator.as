@@ -69,9 +69,10 @@ package modules.forest
                break;
             case "btn_buy":
                _loc3_ = {
-                  "dungeonName":"神兽森林",
+                  "dungeonName":_loc2_ == 300113 ? "丹熏山" : "神兽森林",
                   "money":viewer.money
                };
+               _loc3_.dungeonId = _loc2_;
                _loc3_.route = "scene.copyHandler.copyBuyCount";
                _loc3_.cb = buyCountBack;
                facade.sendNotification("CMD_BUY_BATTLE_COUNT",_loc3_);
@@ -86,6 +87,7 @@ package modules.forest
          {
             _loc4_ = new RequestProxy();
             _loc4_.updateSaveData(param1);
+            LocalDailyUI.applyDailyCount(param1.dungeon);
             _loc4_.alert(0,"购买成功");
             for(var _loc2_:String in param1.copyNum)
             {

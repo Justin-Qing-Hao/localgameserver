@@ -1294,7 +1294,7 @@ package localfix
          }
          if(name == "forest")
          {
-            panel["btn_buy"].visible = false;
+            panel["btn_buy"].visible = true;
          }
          if(name == "nineTower")
          {

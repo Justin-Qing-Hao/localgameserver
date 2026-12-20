@@ -113,10 +113,10 @@ internal sealed partial class GameState
         if(DateTime.TryParseExact(ReadString(info,"wildDay",""),"yyyyMMdd",null,System.Globalization.DateTimeStyles.None,out var last))
         {
             int days=(DateTime.ParseExact(today,"yyyyMMdd",null)-last).Days;
-            if(days>0) count+=Math.Min(max,days)*ReadInt(rule,"challengeNumDaily",2);
+            if(days>0 && count<max) count=Math.Min(max,count+Math.Min(max,days)*ReadInt(rule,"challengeNumDaily",2));
         }
         info["wildDay"]=today;
-        info["wildRemaining"]=Math.Clamp(count,0,max);
+        info["wildRemaining"]=Math.Max(0,count);
         return ReadInt(info,"wildRemaining",0);
     }
 
@@ -133,13 +133,17 @@ internal sealed partial class GameState
     private JsonObject BuyStageRuns(JsonObject request, bool shared)
     {
         int id = ReadInt(request,"id",ReadInt(request,"dungeonId",0));
-        int count = request["num"] == null ? 1 : ReadInt(request,"num",0);
+        int count = request["buyNum"] != null ? ReadInt(request,"buyNum",0)
+            : request["num"] == null ? 1 : ReadInt(request,"num",0);
+        if(count is <1 or >1000) return Error(400,"单次可购买1至1000次");
+        if(!shared && id is >=300101 and <=300113)
+            return DailyHandlerContract.BuyForestRuns(this,id,count);
         int mid = shared ? 40010 : StageParent(id);
         if(shared && id==1400100 && info["p1"]!=null)
         {
             var rule=FeatureRow("DungeonTreasureShare",id);
             int left=WildCount();
-            if(count<1 || count>ReadInt(rule,"challengeNumMax",10)-left) return Error(400,"超出蛮荒奖励次数上限");
+            if(left>int.MaxValue-count) return Error(400,"超出蛮荒奖励次数上限");
             int cost=checked(count*ReadInt(rule,"purchaseTicket",0));
             if(cost<=0 || GetMoney("ticket")<cost) return Error(400,"点券不足");
             SetMoney("ticket",GetMoney("ticket")-cost);
@@ -150,8 +154,7 @@ internal sealed partial class GameState
             Save();
             return result;
         }
-        if (info["p1"] == null || (shared ? id != 1400200 : !Elite(mid)) ||
-            count < 1 || count > (shared ? 99 : 1))
+        if (info["p1"] == null || (shared ? id != 1400200 : !Elite(mid)))
             return Error(400,"关卡或购买数量无效");
         RefreshStageDay();
         var record = StageRecord(mid);

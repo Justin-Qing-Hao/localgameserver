@@ -38,6 +38,10 @@ package controllers.item
          if(data.route)
          {
             _loc2_ = {"buyNum":param1.data};
+            if(data.route == "scene.copyHandler.copyBuyCount")
+            {
+               _loc2_.dungeonId = int(id);
+            }
             this.sendMessage(data.route,buyCallBack,_loc2_);
          }
          else
@@ -101,7 +105,8 @@ class ViewPanel extends BasicView
       this.addChild(mcNumberBar);
       mcNumberBar.move(392,304);
       mcNumberBar.newAddEventListener("change",onChange);
-      mcNumberBar.totalPage = 99;
+      mcNumberBar.maxValue = 4;
+      mcNumberBar.totalPage = 1000;
    }
    
    private function onChange(param1:MoonEvent) : void

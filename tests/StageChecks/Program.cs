@@ -393,6 +393,44 @@ internal static class StageChecks
             game.FeatureTable("Sweep")["300113"]["powerMin"]=0;
             var repeatBranch=Call("sweep",new(){["mid"]=300113,["type"]=1});
             Check((int)repeatBranch["ticket"]==680 && (int)repeatBranch["dungeon"]["id"]==300113,"branch paid");
+            const string buyRuns="copyBuyCount", buyShared="buyDungeonTreasureCnt";
+            var forestOrder=new JsonObject{["dungeonId"]=300101,["buyNum"]=1000};
+            Call(buyRuns,forestOrder,false);
+            Check(game.GetMoney("ticket")==680,"forest short balance");
+            game.SetMoney("ticket",1000000);
+            foreach(int bad in new[]{0,-1,1001}){
+                Call(buyRuns,new(){["dungeonId"]=300101,["buyNum"]=bad},false);
+                Call(buyShared,new(){["id"]=1400100,["num"]=bad},false);
+                Call(buyShared,new(){["id"]=1400200,["num"]=bad},false);
+            }
+            var boughtForest=Call(buyRuns,forestOrder);
+            Check((int)boughtForest["copyNum"]["300101"]==-996 && game.GetMoney("ticket")==900000,"forest batch");
+            Call(buyRuns,new(){["dungeonId"]=300113,["buyNum"]=3});
+            Check(game.GetMoney("ticket")==899400,"branch price");
+            game.info["sweepEnergy"]=30;
+            Check((int)Call("sweep",new(){["mid"]=300101})["dungeon"]["dailyCount"]==-995,"prepaid sweep");
+            Check(game.GetMoney("ticket")==899400,"no second charge");
+            game=new GameState(path,cfg);
+            Enter();
+            var restoredDaily=Call("scene.dailyHandler.getLocalDaily");
+            int Remaining(int groupId)=>(int)restoredDaily["groups"].AsArray().Single(g=>(int)g["id"]==groupId)["remaining"];
+            Check(Remaining(25)==999 && Remaining(27)==3,"forest reload");
+            var fightForest=Call("createSinglePlayerCopy",new(){["mid"]=300101,["rnd"]=123,
+                ["localDailyToken"]=restoredDaily["token"].DeepClone(),["localDailyDay"]=restoredDaily["day"].DeepClone()});
+            Call("finishSingleCopy",new(){["win"]=true,["rnd"]=0,["star"]=0,["starInfo"]=0,
+                ["localDailySession"]=fightForest["localDailySession"].DeepClone(),["localDailyNext"]=0});
+            restoredDaily=Call("scene.dailyHandler.getLocalDaily");
+            Check(Remaining(25)==998 && game.GetMoney("ticket")==899400,"prepaid fight");
+            game.info["wildRemaining"]=2;
+            game.info["nightmareUsed"]=2;
+            Check((int)Call(buyShared,new(){["id"]=1400100,["num"]=1000})["dungeonTreasure"]["1400100"]["remainCnt"]==1002,"wild batch");
+            Check((int)Call(buyShared,new(){["id"]=1400200,["num"]=1000})["dungeonTreasure"]["1400200"]["remainCnt"]==1000,"night batch");
+            var eliteRecord=game.info["dungeon"].AsArray().FirstOrDefault(x=>(int)x["id"]==30010);
+            if(eliteRecord==null) game.info["dungeon"].AsArray().Add(eliteRecord=new JsonObject{["id"]=30010});
+            eliteRecord["dailyCount"]=2;
+            Call(buyRuns,new(){["dungeonId"]=30010,["buyNum"]=1001},false);
+            Check((int)Call(buyRuns,new(){["dungeonId"]=30010,["buyNum"]=1000})["dungeon"]["dailyCount"]==-998,"elite batch");
+            Check(game.GetMoney("ticket")==299400,"batch prices");
             Console.WriteLine("forest OK");
             var snap=Call(trial+"getLocalPetTrial");
             Check((int)snap["localPetTrial"]["layerMax"]==21,"layers");

@@ -120,21 +120,17 @@ package modules.createTeam.model
          }
          else
          {
-            againSure(0,"你确定花费" + data.money + "点券，购买1次挑战次数吗？").backFunction = (function():*
-            {
-               var delay:Function;
-               return delay = function():void
-               {
-                  sendMessage("scene.copyHandler.copyBuyCount",buyBack,data);
-               };
-            })();
+            data.dungeonName = "精英关卡";
+            data.route = "scene.copyHandler.copyBuyCount";
+            data.cb = buyBack;
+            facade.sendNotification("CMD_BUY_BATTLE_COUNT",data);
          }
       }
       
       private function buyBack(param1:Object) : void
       {
          var _loc2_:Object = param1.dungeon;
-         LevelModelManager.getIns().getRecordById(_loc2_.id).addDailyCount(1);
+         LevelModelManager.getIns().getRecordById(_loc2_.id).dailyCount = int(_loc2_.dailyCount);
          UserModelManager.getIns().getCurretPlayerInfo().pointTicket = param1.ticket;
          facade.sendNotification("UPDATE_ITEM",_loc2_);
       }

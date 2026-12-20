@@ -78,7 +78,7 @@ package modules.forest
          }
          btnContent.y = moves[onePageNum - num];
          this.initBtn();
-         txtTips = createTextField(398,508,188,25,"left",18,16776960);
+         txtTips = createTextField(380,508,210,25,"left",18,16776960);
          setData();
          selectTab(null);
          help = new BasicHelp(mainPanel);
@@ -122,7 +122,7 @@ package modules.forest
       
       public function updateCount() : void
       {
-         var _loc1_:LevelConfigVO = ItemVoManager.getIns().getLevelConfigVo(int(vo.dungeonId));
+         var _loc1_:LevelConfigVO = ItemVoManager.getIns().getLevelConfigVo(dungeonId);
          remain = ItemVoManager.getIns().getDungeonHelperNumRemain(25);
          if(branch.visible)
          {
@@ -199,7 +199,7 @@ package modules.forest
 
       public function get dungeonId() : int
       {
-         return int(vo.dungeonId);
+         return branch.visible ? 300113 : 300101;
       }
       
       override public function dispose() : void

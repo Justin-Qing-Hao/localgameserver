@@ -297,11 +297,43 @@ internal static class DailyHandlerContract
 	private static int Used(JsonObject gr)
 	{
 		int num = N(gr?["used"]);
-		if (num < 0 || num > 4)
+		if (num > 4 || num < 4-int.MaxValue)
 		{
 			throw new InvalidOperationException("Daily used outside range");
 		}
 		return num;
+	}
+
+	internal static JsonObject BuyForestRuns(GameState s, int mid, int count)
+	{
+		var stage = Stage(s,mid);
+		string key = S(stage?["group"]);
+		if (key is not ("25" or "27") || !Entry(stage) || BlockedForest(s,mid))
+			return Error("请选择神兽森林关卡");
+		string reason = Gate(s) ?? Eligible(s,stage);
+		if (reason != null) return Error(reason);
+		if (s.activeCopy != null) return Error("请先退出当前关卡");
+		var cfg = Rules(s)["groups"][key].AsObject();
+		int cost = checked(N(cfg["paidCost"])*count);
+		int balance = Balance(s,"ticket");
+		if (cost<=0 || balance<cost) return Error("点券不足或购买价格无效");
+		var group = Writable(s)["groups"][key].AsObject();
+		// Negative daily usage represents prepaid runs, shared by all maps in this group.
+		int used = Used(group);
+		if (used < 4-int.MaxValue+count) return Error("剩余次数过多");
+		group["used"] = used-count;
+		SetBalance(s,"ticket",balance-cost);
+		SyncDaily(s);
+		s.Save();
+		var entries = cfg["entries"].AsArray();
+		var counts = new JsonObject();
+		foreach (var entry in entries) counts[S(entry)] = 0;
+		counts[S(entries[0])] = used-count;
+		return new JsonObject {
+			["code"]=200, ["ticket"]=balance-cost, ["copyNum"]=counts,
+			["dungeon"]=new JsonObject { ["id"]=N(entries[0]), ["dailyCount"]=used-count },
+			["consume"]=new JsonArray(Coin("ticket",cost))
+		};
 	}
 
 	private static JsonObject Coin(string type, int count)
