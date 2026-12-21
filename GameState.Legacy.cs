@@ -7,6 +7,11 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
+	// 保留原玩法调用的接口，余额、物品与发奖规则由同一组服务实现。
+	internal void AddGiveToBag(JsonObject give) => Rewards.Grant(give);
+	internal int GetMoney(string subType) => Wallet.Get(subType);
+	internal void SetMoney(string subType, int value) => Wallet.Set(subType, value);
+
 	internal static JsonObject CreateInfo(JsonObject user)
 	{
 		return new JsonObject
@@ -96,7 +101,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private JsonObject SellItemLegacy(JsonObject P_0)
+	internal JsonObject SellItemLegacy(JsonObject P_0)
 	{
 		string text = ReadString(P_0, "entityId", string.Empty);
 		if (string.IsNullOrWhiteSpace(text) || !(info["bag"] is JsonObject jsonObject))
@@ -162,7 +167,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private JsonObject EnterSceneBeforeHeartFix(JsonObject P_0)
+	internal JsonObject BuildSceneResponse(JsonObject P_0)
 	{
 		int num = ReadInt(P_0, "sceneId", 1);
 		info["sceneId"] = num;
@@ -179,72 +184,6 @@ internal sealed partial class GameState
 		return jsonObject;
 	}
 
-	private JsonObject UseItemBeforeGiftNameFix(JsonObject P_0)
-	{
-		JsonObject jsonObject = FindPetFromPayload(P_0);
-		int num = ReadInt(P_0, "id", ReadInt(P_0, "itemId", 0));
-		string text = ReadString(P_0, "subType", ReadString(P_0, "subtype", string.Empty));
-		int num2 = Math.Clamp(ReadInt(P_0, "count", ReadInt(P_0, "num", 1)), 1, 999);
-		if (jsonObject != null)
-		{
-			if (PetTrainingCatalog.IsTrainingFruit(num))
-			{
-				if (!petTrainingCatalog.TryGetFruit(num, out var fruit))
-				{
-					return Error(500, $"Pet training configuration for {num} is unavailable");
-				}
-				return UsePetTrainingFruit(jsonObject, fruit);
-			}
-			bool flag;
-			switch (text)
-			{
-			case "physicalProgress":
-			case "boneProgress":
-			case "capacityProgress":
-				flag = true;
-				break;
-			default:
-				flag = false;
-				break;
-			}
-			if (flag)
-			{
-				JsonObject jsonObject2 = (JsonObject)(jsonObject[text] = jsonObject[text]?.AsObject() ?? new JsonObject());
-				jsonObject2["exp"] = ReadInt(jsonObject2, "exp", 0) + num2 * 10;
-				string text2 = text;
-				string text3 = text2.Substring(0, text2.Length - 8);
-				jsonObject[text3] = Math.Min(10, ReadInt(jsonObject, text3, 0) + num2);
-			}
-			else if ((text == "petEXP" || text == "exp") ? true : false)
-			{
-				jsonObject["petEXP"] = ReadInt(jsonObject, "petEXP", 0) + num2 * 100;
-				jsonObject["level"] = Math.Min(100, ReadInt(jsonObject, "level", 30) + ReadInt(jsonObject, "petEXP", 0) / 1000);
-			}
-			RecalculatePetFightPower(jsonObject);
-			SavePetState(jsonObject);
-			return new JsonObject
-			{
-				["code"] = 200,
-				["pet"] = jsonObject.DeepClone(),
-				["give"] = new JsonArray(),
-				["consume"] = new JsonArray()
-			};
-		}
-		string text4 = ReadString(P_0, "entityId", string.Empty);
-		JsonObject jsonObject3 = FindItemByEntityId(text4);
-		if (jsonObject3 != null && num == 0)
-		{
-			num = ReadInt(jsonObject3, "id", 0);
-		}
-		return new JsonObject
-		{
-			["code"] = 200,
-			["id"] = num,
-			["entityId"] = text4,
-			["give"] = new JsonArray(),
-			["consume"] = new JsonArray()
-		};
-	}
 
 	internal void CreateInventoryEntity(JsonObject give, JsonObject bucket, string type, int id, int count)
 	{
@@ -331,7 +270,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private JsonObject BuildClientEntryInfoBeforeEquipmentContract()
+	internal JsonObject BuildEntrySnapshot()
 	{
 		SyncFeatherDaily();
 		JsonObject jsonObject = info.DeepClone().AsObject();
@@ -378,7 +317,7 @@ internal sealed partial class GameState
 		return jsonObject;
 	}
 
-	private JsonObject PutOnEquipBeforeEquipmentContract(JsonObject P_0)
+	internal JsonObject PutOnSpecialEquip(JsonObject P_0)
 	{
 		string text = ReadString(P_0, "type", "equipment");
 		string text2 = ReadString(P_0, "entityId", string.Empty);
@@ -461,7 +400,7 @@ internal sealed partial class GameState
 		return jsonObject6;
 	}
 
-	private JsonObject TakeOffEquipBeforeEquipmentContract(JsonObject P_0)
+	internal JsonObject TakeOffSpecialEquip(JsonObject P_0)
 	{
 		string text = ReadString(P_0, "type", "equipment");
 		string text2 = ReadString(P_0, "part", PartForType(text));
@@ -493,82 +432,6 @@ internal sealed partial class GameState
 			["index"] = num,
 			["entityId"] = text3
 		};
-	}
-
-	private JsonObject CreateSinglePlayerCopyBeforeStageFix(JsonObject P_0)
-	{
-		int num = ReadInt(P_0, "mid", 11);
-		int num2 = ReadNodeInt(P_0["rnd"], Random.Shared.Next(1, 10001));
-		JsonArray jsonArray = BuildCopyDrops(num, num2);
-		activeCopy = new JsonObject
-		{
-			["mid"] = num,
-			["rnd"] = num2,
-			["serverRnd"] = num2,
-			["createdAt"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-			["drops"] = jsonArray.DeepClone(),
-			["claimed"] = new JsonArray()
-		};
-		DiagnosticLog.Write($"[drop] copy mid={num} rnd={num2} generated={jsonArray.Count}");
-		return new JsonObject
-		{
-			["code"] = 200,
-			["rnd"] = num2,
-			["mid"] = num,
-			["drops"] = jsonArray,
-			["selectMonster"] = new JsonObject()
-		};
-	}
-
-	private JsonObject SyncDropInfoBeforeStageFix(JsonObject P_0)
-	{
-		if (!(activeCopy?["drops"] is JsonArray jsonArray))
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["give"] = new JsonArray(),
-				["drops"] = new JsonArray()
-			};
-		}
-		int dropIndex = DecodeDropIndex(P_0, activeCopy, jsonArray.Count);
-		if (dropIndex < 0 || dropIndex >= jsonArray.Count || !(jsonArray[dropIndex] is JsonObject jsonObject))
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["give"] = new JsonArray(),
-				["drops"] = new JsonArray()
-			};
-		}
-		JsonArray jsonArray2 = (activeCopy["claimed"] as JsonArray) ?? new JsonArray();
-		activeCopy["claimed"] = jsonArray2;
-		if (jsonArray2.Any((JsonNode node) => ReadNodeInt(node, -1) == dropIndex))
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["give"] = new JsonArray(),
-				["drops"] = new JsonArray(),
-				["alreadyClaimed"] = true
-			};
-		}
-		jsonArray2.Add(dropIndex);
-		var give = new JsonArray { ApplyDropGive(jsonObject) };
-		ShareStageExperience(give);
-		Save();
-		DiagnosticLog.Write($"[drop] picked mid={ReadInt(activeCopy, "mid", 0)} dropIndex={dropIndex} {ReadString(jsonObject, "type", "")}:{ReadString(jsonObject, "subType", "")} x{ReadInt(jsonObject, "count", 0)}");
-		return new JsonObject
-		{
-			["code"] = 200,
-			["give"] = give,
-			["drops"] = new JsonArray()
-		};
-	}
-
-	private JsonObject FinishCopyBeforeStageFix(JsonObject P_0)
-	{
-		return ProgressConsistency.Finish(this, P_0);
 	}
 
 }

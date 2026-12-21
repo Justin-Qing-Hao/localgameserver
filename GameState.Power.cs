@@ -7,20 +7,6 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private JsonObject GetPower()
-	{
-		return BuildPowerResponse();
-	}
-
-	private JsonObject GetAtkPoint(JsonObject payload)
-	{
-		return BuildPowerResponse();
-	}
-
-	private JsonObject BuildPowerResponse()
-	{
-		return GiftHandlerContract.Power(this);
-	}
 
 	internal double GetEffectiveRoleAttribute(JsonObject p1, string attribute)
 	{
@@ -169,96 +155,6 @@ internal sealed partial class GameState
 		return checked((int)Math.Round(num, MidpointRounding.AwayFromZero));
 	}
 
-	private JsonObject GetPetFightPower(JsonObject payload)
-	{
-		string text = ReadString(payload, "entityId", string.Empty);
-		if (string.IsNullOrWhiteSpace(text))
-		{
-			return Error(400, "Missing entityId");
-		}
-		JsonObject jsonObject = FindPet(text);
-		if (jsonObject == null)
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["entityId"] = text,
-				["fightPower"] = 0,
-				["pet"] = null
-			};
-		}
-		RecalculatePetFightPower(jsonObject);
-		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["entityId"] = text,
-			["fightPower"] = ReadInt(jsonObject, "fightPower", 0),
-			["pet"] = jsonObject.DeepClone()
-		};
-	}
-
-	private JsonObject ChangeJob(JsonObject payload)
-	{
-		return SkillLifecycle.ChangeProfession(this, payload);
-	}
-
-	private JsonObject UpgradeSkill(JsonObject payload)
-	{
-		JsonObject jsonObject = info["p1"]?.AsObject() ?? new JsonObject();
-		info["p1"] = jsonObject;
-		int num = ReadInt(payload, "skillId", 0);
-		int num2 = Math.Clamp(ReadInt(payload, "index", 0), 0, 1);
-		if (num <= 0)
-		{
-			return Error(400, "Missing skillId");
-		}
-		JsonObject jsonObject2 = (JsonObject)(jsonObject["skill"] = jsonObject["skill"]?.AsObject() ?? new JsonObject());
-		int num3 = Math.Clamp(ReadInt(jsonObject2, num.ToString(), 0) + 1, 1, 10);
-		jsonObject2[num.ToString()] = num3;
-		JsonObject jsonObject3 = (JsonObject)(jsonObject["keyboard"] = jsonObject["keyboard"]?.AsObject() ?? new JsonObject());
-		if (num3 == 1 && jsonObject3["skill1"] == null)
-		{
-			jsonObject3["skill1"] = num;
-		}
-		SaveActiveRoleLoadout(jsonObject);
-		Save();
-		return new JsonObject
-		{
-			["code"] = 200,
-			["skillId"] = num,
-			["level"] = num3,
-			["index"] = num2,
-			["consume"] = new JsonArray(),
-			["role"] = jsonObject.DeepClone()
-		};
-	}
-
-	private JsonObject ResetAllSkill(JsonObject payload)
-	{
-		return SkillLifecycle.ResetSkills(this, payload);
-	}
-
-	private JsonObject ResetJob(JsonObject payload)
-	{
-		return SkillLifecycle.ResetProfession(this, payload);
-	}
-
-	private JsonObject SaveKeyboard(JsonObject payload)
-	{
-		return ProgressConsistency.SaveKeyboard(this, payload);
-	}
-
-	private JsonObject UpgradeHeart(JsonObject payload)
-	{
-		return HeartLifecycle.Upgrade(this, payload);
-	}
-
-	private JsonObject UseMedical(JsonObject payload)
-	{
-		return HeartLifecycle.Medical(this, payload);
-	}
-
 	private static (string Attribute, int Value) HeartAttribute(int heartId)
 	{
 		return heartId switch
@@ -273,7 +169,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static JsonObject BasicAttributeGive(string attribute, int value)
+	internal static JsonObject BasicAttributeGive(string attribute, int value)
 	{
 		return new JsonObject
 		{
@@ -283,82 +179,42 @@ internal sealed partial class GameState
 		};
 	}
 
-	private JsonObject UseItem(JsonObject payload)
+	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject role, string attribute)
 	{
-		return GiftNicknameContract.Use(this, payload);
-	}
-
-	private JsonObject UsePetTrainingFruit(JsonObject pet, PetTrainingFruit fruit)
-	{
-		if (GetBagItemCount(fruit.Id) < 1)
+		double num = Math.Max(0.0, ReadDouble(role, attribute, 0.0)) + WingAttribute(role, attribute);
+		if (role["secretSkill"] is JsonObject secrets)
+			foreach (var group in secrets)
+				if (group.Value is JsonObject books)
+					foreach (var book in books)
+						if (book.Value is JsonObject data && ReadInt(data,"equip",0)==1)
+							num += Math.Floor(ReadDouble(data,attribute,0)+0.5);
+		if (info["halo"]?["bag"] is JsonObject halos)
+			foreach (var pair in halos)
+				if (pair.Value is JsonObject halo) num += ReadDouble(halo,attribute,0);
+		if (attribute is "hpMax" or "mpMax" or "atk" or "phyDef")
 		{
-			return Error(500, $"Not enough pet training fruit ({fruit.Id})");
+			var config = FeatureRow("Role", ReadInt(role,"charId",0));
+			num += Math.Max(0, ReadInt(role,"level",1)-1) * ReadDouble(config,attribute+"Add",0);
 		}
-		// PetTrain defines each upgrade by current level and star rating, as in PHTrainView.
-		int quality = ReadInt(pet, "quality", 0);
-		int Level(string key) => Math.Max(0, ReadInt(pet[key] as JsonObject, "level", 0));
-		var eligible = fruit.Rolls.Where(roll =>
-			petTrainingCatalog.TryGetLevelRequirement(Level(roll.ProgressAttribute), quality, out _)).ToArray();
-		if (eligible.Length == 0)
+		if (info["formation"] is JsonObject flags)
 		{
-			return Error(400, "当前星级已达培养上限");
-		}
-
-		var roll = SelectPetTrainingRoll(eligible);
-		string key = roll.ProgressAttribute;
-		EnsureObjectOn(pet, key);
-		var progress = pet[key].AsObject();
-		int start = Level(key);
-		int level = start;
-		int exp = Math.Max(0, ReadInt(progress, "exp", 0)) + roll.Experience;
-		while (petTrainingCatalog.TryGetLevelRequirement(level, quality, out var requirement) && exp >= requirement.Experience)
-		{
-			exp -= requirement.Experience;
-			level++;
-		}
-		progress["level"] = level;
-		progress["exp"] = exp;
-		if (level > start)
-		{
-			string attribute = key[..^"Progress".Length];
-			pet[attribute] = Math.Max(0, ReadInt(pet, attribute, 0)) + (level - start);
-		}
-		ConsumeBagItem(fruit.Id, 1);
-		SavePetState(pet);
-		return new JsonObject
-		{
-			["code"] = 200,
-			["pet"] = pet.DeepClone(),
-			["consume"] = PetCost(fruit.Id),
-			["give"] = new JsonArray { BasicAttributeGive(key, roll.Experience) }
-		};
-	}
-
-	private static int GetPetTrainingTotal(JsonObject pet)
-	{
-		return Math.Max(0, ReadInt(pet["physicalProgress"]?.AsObject(), "level", 0)) + Math.Max(0, ReadInt(pet["boneProgress"]?.AsObject(), "level", 0)) + Math.Max(0, ReadInt(pet["capacityProgress"]?.AsObject(), "level", 0));
-	}
-
-	private static PetTrainingRoll SelectPetTrainingRoll(IReadOnlyList<PetTrainingRoll> rolls)
-	{
-		int maxValue = rolls.Sum((PetTrainingRoll roll) => Math.Max(1, roll.Weight));
-		int num = Random.Shared.Next(maxValue);
-		foreach (PetTrainingRoll roll in rolls)
-		{
-			num -= Math.Max(1, roll.Weight);
-			if (num < 0)
+			foreach (var pair in flags)
 			{
-				return roll;
+				if (pair.Value is JsonObject flag && flag["id"] != null)
+					num += Math.Max(0, ReadDouble(flag, attribute, 0));
 			}
 		}
-		return rolls[rolls.Count - 1];
+		if (!(role["equipments"] is JsonObject jsonObject))
+		{
+			return num;
+		}
+		foreach (KeyValuePair<string, JsonNode> item2 in jsonObject)
+		{
+			if (item2.Value is JsonObject item && IsRoleEquipmentForPower(item2.Key, item))
+			{
+				num += (double)Math.Max(0, GetEquipmentAttributeTotal(item, attribute));
+			}
+		}
+		return num + CollectionBonus.FashionSuit(this,role,attribute);
 	}
-
-	private JsonObject SellItem(JsonObject payload)
-	{
-		if (payload?["type"]?.ToString() == "item" && payload["id"] != null)
-            return SellStack(payload);
-        return EquipmentSales.Sell(this, payload);
-	}
-
 }

@@ -7,34 +7,6 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private JsonObject HandleLocalEntityRoute(string route, JsonObject payload)
-	{
-		if (route.StartsWith("scene.petHandler.", StringComparison.Ordinal))
-		{
-			if (route.EndsWith("save", StringComparison.OrdinalIgnoreCase) || route.EndsWith("update", StringComparison.OrdinalIgnoreCase))
-			{
-				Save();
-			}
-			return new JsonObject
-			{
-				["code"] = 200,
-				["pet"] = info["p1"]?["equipments"]?["pet"]?.DeepClone()
-			};
-		}
-		if (route.StartsWith("scene.activityHandler.", StringComparison.Ordinal) || route.StartsWith("scene.dungeonHandler.", StringComparison.Ordinal))
-		{
-			return new JsonObject
-			{
-				["code"] = 200,
-				["open"] = false,
-				["enabled"] = false,
-				["list"] = new JsonArray(),
-				["rewards"] = new JsonArray()
-			};
-		}
-		return new JsonObject { ["code"] = 200 };
-	}
-
 	private static JsonObject? ParseObject(JsonNode? value)
 	{
 		if (value is JsonObject result)
@@ -159,7 +131,7 @@ internal sealed partial class GameState
 		return 2000 + num;
 	}
 
-	private static int GetJobIndex(int jobId)
+	internal static int GetJobIndex(int jobId)
 	{
 		switch (jobId / 10)
 		{
@@ -355,7 +327,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private void NormalizePetMountState()
+	internal void NormalizePetMountState()
 	{
 		JsonObject jsonObject = info["bag"]?.AsObject() ?? CreateBag();
 		info["bag"] = jsonObject;
@@ -375,7 +347,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private void NormalizePetMountFields(JsonObject pet, bool active)
+	internal void NormalizePetMountFields(JsonObject pet, bool active)
 	{
 		foreach (string field in new[] { "physical", "bone", "capacity" })
 		{
@@ -409,28 +381,6 @@ internal sealed partial class GameState
 		}
 	}
 
-	private bool HasPetFormTarget(PetRelation relation)
-	{
-		if (relation.SwitchId <= 0 || !petRelations.ContainsKey(relation.SwitchId))
-		{
-			if (relation.HetiId > 0)
-			{
-				return petRelations.ContainsKey(relation.HetiId);
-			}
-			return false;
-		}
-		return true;
-	}
-
-	private static bool IsFusionForm(PetRelation relation)
-	{
-		if (relation.Type == 2)
-		{
-			return relation.HetiId > 0;
-		}
-		return false;
-	}
-
 	private static bool ReadBool(JsonObject obj, string key, bool fallback)
 	{
 		JsonNode jsonNode = obj[key];
@@ -448,7 +398,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private void MergePetDefaults(JsonObject pet, PetSeed seed, string entityId, int fightStatus)
+	internal void MergePetDefaults(JsonObject pet, PetSeed seed, string entityId, int fightStatus)
 	{
 		Ensure(pet, "id", seed.Id);
 		Ensure(pet, "charId", seed.Id);
@@ -538,9 +488,9 @@ internal sealed partial class GameState
 		return false;
 	}
 
-	private void RecalculatePetFightPower(JsonObject pet)
+	internal void RecalculatePetFightPower(JsonObject pet)
 	{
-		ApplyPetLevelGrowth(pet);
+		Pets.ApplyPetLevelGrowth(pet);
 		var previous = pet["localPerkBonus"] as JsonObject;
 		var bonus = new JsonObject();
 		if (pet["skill"]?["passivity"] is JsonObject learned)
@@ -569,7 +519,7 @@ internal sealed partial class GameState
 	}
 
 	// Pet MP is a placeholder and does not appear on the pet panel.
-	private static readonly string[] PetPowerAttributes =
+	internal static readonly string[] PetPowerAttributes =
 		{ "hpMax", "atk", "phyDef", "reHP", "critical", "hit", "dodge", "guardian", "lucky", "toughness" };
 
 	internal int PetAttributePower(JsonObject pet)
@@ -600,7 +550,7 @@ internal sealed partial class GameState
 		return Math.Max(0, powerAttributeCatalog.GetWeight(1, key, fallback));
 	}
 
-	private JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
+	internal JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
 	{
 		JsonObject jsonObject = new JsonObject();
 		int[] skills = seed.Skills;
@@ -719,7 +669,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private static void EnsureObjectOn(JsonObject obj, string key)
+	internal static void EnsureObjectOn(JsonObject obj, string key)
 	{
 		if (obj[key] == null || !(obj[key] is JsonObject))
 		{
@@ -765,7 +715,7 @@ internal sealed partial class GameState
 
 	private static JsonObject CreateFormationState() => new JsonObject();
 
-	private static JsonObject CreateWingItem()
+	internal static JsonObject CreateWingItem()
 	{
 		return new JsonObject
 		{
@@ -788,7 +738,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static void NormalizeWingItem(JsonObject wing)
+	internal static void NormalizeWingItem(JsonObject wing)
 	{
 		int num = ReadInt(wing, "id", 150010001);
 		wing["id"] = num;
@@ -863,22 +813,6 @@ internal sealed partial class GameState
 		}
 	}
 
-	private static JsonObject CreateHaloItem(int id)
-	{
-		return new JsonObject
-		{
-			["id"] = id,
-			["resourceId"] = id,
-			["entityId"] = $"local_halo_{id}",
-			["type"] = "halo",
-			["part"] = "halo",
-			["count"] = 1,
-			["level"] = 1,
-			["facades"] = new JsonObject(),
-			["train"] = new JsonObject()
-		};
-	}
-
 	private void NormalizeFeatureData()
 	{
 		JsonObject jsonObject = info["bag"]?.AsObject() ?? CreateBag();
@@ -899,4 +833,248 @@ internal sealed partial class GameState
 		RefreshHalos();
 	}
 
+	internal void NormalizeInfoBeforeLocalBagCapacity(JsonObject recordInfo)
+	{
+		Ensure("uid", recordInfo["uid"]?.DeepClone() ?? ((JsonNode)100));
+		Ensure("name", recordInfo["name"]?.DeepClone() ?? ((JsonNode?)"本地玩家"));
+		Ensure("sceneId", 1);
+		Ensure("serverTime", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+		Ensure("gmLevel", 0);
+		Ensure("newPlayerStartTime", 0);
+		Ensure("newRank", 0);
+		Ensure("dungeon", new JsonArray());
+		Ensure("energyOfflineDay", 0);
+		Ensure("masterUid", 0);
+		Ensure("teacherMoneyReward", 0);
+		Ensure("power", 0);
+		Ensure("ticket", ReadInt(recordInfo, "ticket", 0));
+		Ensure("pointTicket", ReadInt(recordInfo, "ticket", 0));
+		Ensure("yuanbao", ReadInt(recordInfo, "yuanbao", 0));
+		Ensure("jingshu", ReadInt(recordInfo, "jingshu", 0));
+		Ensure("spirit", ReadInt(recordInfo, "jingshu", 0));
+		Ensure("baoquan", ReadInt(recordInfo, "baoquan", 0));
+		EnsureObject("matchTown");
+		EnsureObject("socialSetting");
+		EnsureObject("clientStore");
+		string[] array;
+		if (info["clientStore"] is JsonObject jsonObject2)
+		{
+			array = (from pair in jsonObject2
+				select pair.Key into key
+				where key.StartsWith("null-", StringComparison.OrdinalIgnoreCase)
+				select key).ToArray();
+			foreach (string propertyName in array)
+			{
+				jsonObject2.Remove(propertyName);
+			}
+		}
+		EnsureObject("activityOther");
+		EnsureObject("compose", new JsonObject
+		{
+			["exp"] = 0,
+			["level"] = 1
+		});
+		EnsureObject("stove", new JsonObject
+		{
+			["fire"] = 0,
+			["level"] = 0,
+			["id"] = 0
+		});
+		EnsureObject("landingReward");
+		EnsureObject("landingRewardOther");
+		EnsureObject("landingRewardOtherUser");
+		EnsureObject("calendarSignIn");
+		EnsureObject("nationalSignIn");
+		EnsureObject("double11LandingReward");
+		EnsureObject("vip", new JsonObject
+		{
+			["level"] = 0,
+			["exp"] = 0
+		});
+		EnsureArray("buffs");
+		EnsureObject("dailyTaskSpecial");
+		EnsureObject("monthCard");
+		EnsureObject("cloudLadder");
+		EnsureObject("relicTreasure");
+		EnsureObject("halo", CreateHaloState());
+		EnsureObject("formation", CreateFormationState());
+		EnsureObject("task", new JsonObject { ["quest"] = new JsonArray() });
+		EnsureObject("roleLoadouts");
+		EnsureObject("bag", CreateBag());
+		JsonObject jsonObject3 = info["bag"].AsObject();
+		JsonObject jsonObject4 = CreateBag();
+		foreach (KeyValuePair<string, JsonNode> item2 in jsonObject4)
+		{
+			if (jsonObject3[item2.Key] == null)
+			{
+				jsonObject3[item2.Key] = item2.Value?.DeepClone();
+			}
+		}
+		array = BagCapacityKeys;
+		foreach (string propertyName2 in array)
+		{
+			jsonObject3[propertyName2] = jsonObject4[propertyName2].DeepClone();
+		}
+		if (jsonObject3["1"] is JsonObject source)
+		{
+			JsonObject jsonObject5 = (JsonObject)(jsonObject3["pet"] = jsonObject3["pet"]?.AsObject() ?? new JsonObject());
+			KeyValuePair<string, JsonNode>[] array2 = source.ToArray();
+			for (int num = 0; num < array2.Length; num++)
+			{
+				KeyValuePair<string, JsonNode> keyValuePair = array2[num];
+				if (keyValuePair.Value != null && jsonObject5[keyValuePair.Key] == null)
+				{
+					jsonObject5[keyValuePair.Key] = keyValuePair.Value.DeepClone();
+				}
+			}
+			jsonObject3.Remove("1");
+		}
+		JsonObject jsonObject6 = (JsonObject)(jsonObject3["item"] = jsonObject3["item"]?.AsObject() ?? new JsonObject());
+		JsonObject jsonObject7 = info["task"].AsObject();
+		if (jsonObject7["quest"] == null || !(jsonObject7["quest"] is JsonArray))
+		{
+			jsonObject7["quest"] = new JsonArray();
+		}
+		Quests.SyncQuestAlias();
+		JsonObject obj2 = info["halo"].AsObject();
+		Ensure(obj2, "body", -1);
+		Ensure(obj2, "haloMoney", 0);
+		Ensure(obj2, "haloRewardCnt", 0);
+		EnsureObjectOn(obj2, "bag");
+		NormalizeFeatureData();
+		JsonObject jsonObject8 = info["p1"]?.AsObject() ?? new JsonObject();
+		info["p1"] = jsonObject8;
+		Ensure(jsonObject8, "charId", 2001);
+		Ensure(jsonObject8, "userId", info["uid"]?.DeepClone() ?? ((JsonNode)100));
+		Ensure(jsonObject8, "level", 1);
+		Ensure(jsonObject8, "name", info["name"]?.DeepClone() ?? ((JsonNode?)"本地玩家"));
+		Ensure(jsonObject8, "hp", 250000);
+		Ensure(jsonObject8, "hpMax", 250000);
+		Ensure(jsonObject8, "mp", 1000);
+		Ensure(jsonObject8, "mpMax", 1000);
+		Ensure(jsonObject8, "exp", 0);
+		Ensure(jsonObject8, "expMax", 1000);
+		Ensure(jsonObject8, "atk", 523);
+		Ensure(jsonObject8, "phyDef", 20);
+		Ensure(jsonObject8, "magRes", 20);
+		Ensure(jsonObject8, "reHP", 0);
+		Ensure(jsonObject8, "reMP", 1000);
+		Ensure(jsonObject8, "baoquan", ReadInt(recordInfo, "baoquan", 0));
+		Ensure(jsonObject8, "campId", 1);
+		Ensure(jsonObject8, "ps", 1);
+		Ensure(jsonObject8, "protectPoint", -1);
+		Ensure(jsonObject8, "walkSpeed", 80);
+		Ensure(jsonObject8, "showWing", 1);
+		Ensure(jsonObject8, "showHalo", 1);
+		Ensure(jsonObject8, "wingSkill", 9000101);
+		Ensure(jsonObject8, "haloId", ReadInt(info["halo"]?.AsObject(), "body", 230010001));
+		Ensure(jsonObject8, "haloFacadeId", 231010001);
+		jsonObject8["pointTicket"] = ReadInt(recordInfo, "ticket", 0);
+		jsonObject8["yuanbao"] = ReadInt(recordInfo, "yuanbao", 0);
+		jsonObject8["spirit"] = recordInfo["jingshu"]?.DeepClone() ?? JsonValue.Create(0);
+		EnsureObjectOn(jsonObject8, "equipments");
+		EnsureObjectOn(jsonObject8, "skill");
+		EnsureObjectOn(jsonObject8, "keyboard");
+		EnsureObjectOn(jsonObject8, "heart");
+		EnsureObjectOn(jsonObject8, "medical");
+		RemoveNumericKeysOutsideRange(jsonObject8["heart"].AsObject(), 10001, 10006);
+		Ensure(jsonObject8, "type", 0);
+		EnsureArrayOn(jsonObject8, "hpLoseDict");
+		EnsureObjectOn(jsonObject8, "hurtSkills");
+		EnsureObjectOn(jsonObject8, "halo");
+		JsonObject obj3 = jsonObject8["halo"].AsObject();
+		Ensure(obj3, "body", -1);
+		EnsureObjectOn(obj3, "bag");
+		int num2 = 2001;
+		try
+		{
+			num2 = jsonObject8["roleBaseId"]?.GetValue<int>() ?? jsonObject8["charId"]?.GetValue<int>() ?? 2001;
+		}
+		catch
+		{
+		}
+		if (num2 > 2008)
+		{
+			num2 = 2001 + Math.Clamp(num2 / 10 - 200, 0, RoleSkills.Length - 1);
+		}
+		num2 = Math.Clamp(num2, 2001, 2008);
+		jsonObject8["roleBaseId"] = num2;
+		if (!StoryPrototype.IsStory(this))
+		{
+			ApplyRoleLoadout(jsonObject8, num2);
+		}
+		NormalizeRoleExperience(jsonObject8);
+		NormalizePetMountState();
+		FairyContract.NormalizeFairyState(this);
+		CleanTitles();
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalBagCapacity()
+	{
+		return EquipmentContract.Entry(this);
+	}
+
+	private static JsonObject CreateBagBeforeLocalBagCapacity()
+	{
+		return new JsonObject
+		{
+			["equip"] = new JsonObject(),
+			["fashion"] = new JsonObject(),
+			["item"] = new JsonObject(),
+			["title"] = new JsonObject(),
+			["magicWeapon"] = new JsonObject(),
+			["card"] = new JsonObject(),
+			["cardItem"] = new JsonObject(),
+			["feather"] = new JsonObject(),
+			["wing"] = new JsonObject(),
+			["fairy"] = new JsonObject(),
+			["warehouseItem"] = new JsonObject(),
+			["superWareHouseItem"] = new JsonObject(),
+			["rune"] = new JsonObject(),
+			["formationFlag"] = new JsonObject(),
+			["petElf"] = new JsonObject(),
+			["petBtlTianFu"] = new JsonObject(),
+			["petBtlFuLu"] = new JsonObject(),
+			["weaponSpirit"] = new JsonObject(),
+			["emoji"] = new JsonObject(),
+			["pet"] = new JsonObject(),
+			["equipBagMax"] = 500,
+			["fashionBagMax"] = 500,
+			["itemBagMax"] = 500,
+			["consumablesBagMax"] = 500,
+			["featherBagMax"] = 24,
+			["itemWarehouseMax"] = 250,
+			["consumablesWarehouseMax"] = 250,
+			["superWareHouseItemBagMax"] = 25,
+			["superWareHouseConsumablesBagMax"] = 25,
+			["runeBagMax"] = 96,
+			["formationFlagBagMax"] = 120,
+			["petElfBagMax"] = 20
+		};
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalCyclicTrial()
+	{
+		return RecordHandlerContract.Entry(this);
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalDailyFour()
+	{
+		return RebirthTowerHandlerContract.Entry(this);
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalHoliday()
+	{
+		return DailyFourHandlerContract.Entry(this);
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalStarMaze()
+	{
+		return HolidayHandlerContract.Entry(this);
+	}
+
+	internal JsonObject BuildClientEntryInfoBeforeLocalMaxCollection()
+	{
+		return RecordHandlerContract.Entry(this);
+	}
 }

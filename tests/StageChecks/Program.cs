@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using System.Reflection;
 
 internal static class StageChecks
 {
@@ -14,7 +13,7 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        bool fresh = args.Any(arg => arg is "--services" or "--routing" or "--mall" or "--fairy" or "--titles" or "--spirit" or "--wing" or "--bag" or "--formation");
+        bool fresh = args.Any(arg => arg is "--modules" or "--services" or "--routing" or "--mall" or "--fairy" or "--titles" or "--spirit" or "--wing" or "--bag" or "--formation");
         if (args.Length > 0 && !fresh) SaveFixture.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
@@ -39,6 +38,76 @@ internal static class StageChecks
             Call("turnCard",null,false);
         }
 
+
+        if (args.Contains("--modules"))
+        {
+            Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
+            Enter();
+            // 同时覆盖正式路由、旧版别名和失败分支。输出稳定字段，便于迁移前后逐行对照。
+            using var baseline = new StreamReader(typeof(StageChecks).Assembly.GetManifestResourceStream("ModuleResponses"));
+            string Probe(string action, JsonObject data = null)
+            {
+                var reply = game.Handle("scene." + action, data ?? new());
+                string signature = reply["code"] + " " + (reply["error"] ?? reply["msg"]) + " " +
+                    string.Join(",", reply.Select(p => p.Key).OrderBy(x => x, StringComparer.Ordinal));
+                Check(!signature.Contains("请求失败，未完成本次操作"), "exception " + action);
+                string actual = action + " " + signature;
+                string expected = baseline.ReadLine();
+                Check(expected == actual, $"Expected [{expected}], got [{actual}]");
+                Console.WriteLine(actual);
+                return signature;
+            }
+            foreach (string action in new[] {
+                "shopHandler.getMall", "shopHandler.getMysteryShop", "shopHandler.buyMysteryShop",
+                "shopHandler.buyMall", "shopHandler.batchBuyMall", "shopHandler.buy",
+                "characterHandler.getPower", "playerHandler.getAtkPoint", "characterHandler.heartUpgrade",
+                "characterHandler.setShowTitle", "characterHandler.setShowFashion", "characterHandler.changeJob",
+                "skillHandler.skillUpgrade", "skillHandler.equipSecretSill", "petHandler.soul",
+                "petHandler.getPetFightPower", "petHandler.rebirthWithSystem", "petHandler.evolve",
+                "petHandler.refinePetElf", "petHandler.studyAoyi", "petHandler.enableSwitch", "animalHandler.restPet",
+                "fairyHandler.upgrade", "petHandler.unknown", "characterHandler.putOnEquip",
+                "equipHandler.refine", "equipHandler.intensify", "equipHandler.inlayEquip",
+                "magicWeaponHandler.inlayRune", "formationHandler.equip", "wingHandler.feathterAdvance",
+                "itemHandler.sellObject", "itemHandler.useItem", "questHandler.commitQuest",
+                "copyHandler.copyBuyCount", "copyHandler.buyDungeonTreasureCnt", "copyHandler.tutorialComplete",
+                "copyHandler.abandonSingleCopy", "copyHandler.getCard", "copyHandler.turnCard",
+                "copyHandler.finishSingleCopy", "copyHandler.canEnterCopy", "copyHandler.createSinglePlayerCopy"
+            }) Probe(action);
+            Check(Probe("equipHandler.equipRecast")==Probe("equipHandler.recast"), "recast alias");
+            Check(Probe("titleHandler.activeTitle")==Probe("equipHandler.activateTitle"), "title alias");
+            Check(Probe("animalHandler.freePet")==Probe("animalHandler.freeHorse"), "pet alias");
+            Probe("shopHandler.buy", new() { ["shopId"]=44001, ["count"]=1 });
+            Probe("petHandler.takeOffEquip", new() { ["type"]="petElf", ["petEntityId"]="missing" });
+            Probe("copyHandler.sweep", new() { ["mid"]=30010 });
+            Check(baseline.ReadLine() == null, "missing module checks");
+            Check(game.activeCopy==null, "rejected dungeon started");
+            // 卡片兑换按扣除和发放之后的背包计算。模拟某一分类已满，失败应保留仙魄。
+            var bag = game.info["bag"].AsObject();
+            var shop = game.Config.Server("Shop");
+            int Product(int sku) => GameConfigService.Integer(shop[sku.ToString()]["sell_subType"]);
+            JsonObject Order(int id) => new() { ["shopId"]=id, ["count"]=1 };
+            game.Wallet.Set("fairyMoney", 80);
+            int product = Product(8001);
+            string capacityKey = GameConfigService.Integer(game.Config.Server("Prop")[product.ToString()]["isConsume"]) == 1
+                ? "consumablesBagMax" : "itemBagMax";
+            var limit = bag[capacityKey].DeepClone();
+            bag[capacityKey] = 0;
+            var rejected = game.Shop.TrySpecialPurchase("scene.shopHandler.buy", Order(8001));
+            Check(rejected["msg"]?.ToString().Contains("背包空间不足")==true &&
+                game.Wallet.Get("fairyMoney")==80 && game.Inventory.Count(product)==0, "card capacity rollback");
+            bag[capacityKey] = limit;
+            Call("scene.shopHandler.buy", Order(8001));
+            Check(game.Wallet.Get("fairyMoney")==40 && game.Inventory.Count(product)==1, "fairy currency exchange");
+            game.Inventory.AddItem(101029001, 10);
+            Call("scene.shopHandler.buy", Order(8007));
+            Call("scene.shopHandler.buy", Order(8007), false);
+            Check(game.Inventory.Count(101029001)==0 && game.Inventory.Count(Product(8007))==1, "item exchange");
+            game = new GameState(path,cfg);
+            Enter();
+            Check(game.Wallet.Get("fairyMoney")==40 && game.Inventory.Count(Product(8007))==1, "exchange reload");
+            Console.WriteLine("PASS modules");
+            return;
+        }
         if (args.Contains("--services"))
         {
             Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
@@ -1327,7 +1396,7 @@ internal static class StageChecks
             var owner=game.info["p1"].AsObject();
             owner["equipments"]["pet"]=testPet;
             var stageGive=new JsonArray(new JsonObject{["type"]="coin",["subType"]="exp",["count"]=110});
-            game.ShareStageExperience(stageGive);
+            game.Pets.ShareStageExperience(stageGive);
             var updated=stageGive[1]["pet"];
             Check((int)updated["level"]==2 && (int)updated["hpMax"]==(int)rabbit["hpMax"]+540 &&
                 (int)updated["atk"]==(int)rabbit["atk"]+18 && (int)updated["phyDef"]==(int)rabbit["phyDef"]+3 &&
@@ -1516,14 +1585,13 @@ internal static class StageChecks
 
         var entry=Enter();
         Console.WriteLine("entered");
-        var build=typeof(GameState).GetMethod("BuildCopyDrops",BindingFlags.NonPublic|BindingFlags.Instance);
         int original=(int)game.info["p1"]["charId"];
         for(int role=1;role<=8;role++)
         {
             game.info["p1"]["charId"]=2020+role;
             foreach(int mid in new[]{1,2,3,30010,30020,30030})
             {
-                var stageDrops=(JsonArray)build.Invoke(game,new object[]{mid,123});
+                var stageDrops=game.Stages.BuildCopyDrops(mid,123);
                 var equipment=stageDrops.Where(x=>x["type"].ToString()=="equipment").Select(x=>int.Parse(x["subType"].ToString())).ToArray();
                 Check(equipment.All(x=>x/1000%10==role || x==110100001),"other role "+mid);
                 var gear=stageDrops.Single(x=>x["type"].ToString()=="equipment" && int.Parse(x["subType"].ToString())>110100001);
@@ -1547,10 +1615,10 @@ internal static class StageChecks
         {
             if(i==5)
             {
-                Check(game.StageParent(1002)==1002 && game.StageParent(1009)==1009 &&
-                      game.StageParent(1010)==1010 && game.StageParent(1011)==1011,"hidden room is not a clear");
-                Check(game.StageParent(1008)==14 && game.StageParent(1015)==17 &&
-                      game.StageParent(1057)==1057 && game.StageParent(1058)==48,"branch bosses");
+                Check(game.Stages.StageParent(1002)==1002 && game.Stages.StageParent(1009)==1009 &&
+                      game.Stages.StageParent(1010)==1010 && game.Stages.StageParent(1011)==1011,"hidden room is not a clear");
+                Check(game.Stages.StageParent(1008)==14 && game.Stages.StageParent(1015)==17 &&
+                      game.Stages.StageParent(1057)==1057 && game.Stages.StageParent(1058)==48,"branch bosses");
                 Start(1002);
                 Finish(1);
                 Check(!(bool)Call("canEnterCopy",new(){["mid"]=6})["canEnter"],"hidden room skipped stage 5");
@@ -1607,7 +1675,7 @@ internal static class StageChecks
         var reset=Call(magic+"tryResetAttrFree",new(){["entityId"]=eid})["newMagicWeapon"];
         game=new GameState(path,cfg);
         Enter();
-        Check(Status(1101)==3 && game.FindMagicWeapon(eid)["growthRate"].ToString()==reset["growthRate"].ToString(),"relic persistence");
+        Check(Status(1101)==3 && game.Equipment.FindMagicWeapon(eid)["growthRate"].ToString()==reset["growthRate"].ToString(),"relic persistence");
         Console.WriteLine("tower and relic OK");
         Call("sweep",new(){["mid"]=100011},false);
         for(int i=1;i<=9;i++)
@@ -1625,9 +1693,9 @@ internal static class StageChecks
         Check((int)towerSweep["dungeon"]["dailyCount"]==2 && towerSweep["give"].AsArray().Count>0,"tower sweep settlement");
         Call("sweep",new(){["mid"]=100101},false);
         ProgressConsistency.RecordWin(game,100101,0,0);
-        game.FindMagicWeapon(eid)["level"]=6;
+        game.Equipment.FindMagicWeapon(eid)["level"]=6;
         Call("sweep",new(){["mid"]=100101},false);
-        game.FindMagicWeapon(eid)["level"]=7;
+        game.Equipment.FindMagicWeapon(eid)["level"]=7;
         var eliteTower=Call("sweep",new(){["mid"]=100101});
         Check((int)eliteTower["dungeon"]["dailyCount"]==3 && eliteTower["give"].AsArray().Count>0,"elite tower shared attempts");
         Call("sweep",new(){["mid"]=100011},false);

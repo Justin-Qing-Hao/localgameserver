@@ -1,0 +1,87 @@
+using System;
+using System.Globalization;
+using System.Text.Json.Nodes;
+using static GameState;
+
+internal sealed partial class StageModule
+{
+	internal JsonArray BuildCopyDrops(int mid, int rnd)
+	{
+		return BlessingRewards.BuildDrops(game, mid, rnd);
+	}
+
+	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed)
+	{
+		if (drop.Exp > 0)
+		{
+			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "exp", drop.Exp));
+		}
+		if (drop.Spirit > 0)
+		{
+			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "spirit", drop.Spirit));
+		}
+		int itemCount = Math.Clamp(drop.ItemMaxNum, 0, 10);
+		for (int i = 0; i < itemCount; i++)
+		{
+			int itemId = drop.SelectItem(seed + (uint)i);
+			if (itemId > 0)
+			{
+				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "item", itemId.ToString(CultureInfo.InvariantCulture), 1));
+			}
+		}
+		int equipmentCount = Math.Clamp(drop.EquipMaxNum, 0, 10);
+		for (int j = 0; j < equipmentCount; j++)
+		{
+			int equipmentId = drop.SelectEquipment(seed + 1000 + (uint)j);
+			if (equipmentId > 0)
+			{
+				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "equipment", equipmentId.ToString(CultureInfo.InvariantCulture), 1));
+			}
+		}
+	}
+
+	internal static JsonObject CreateDrop(int dropIndex, int monsterId, int index, string type, string subType, int count)
+	{
+		return new JsonObject
+		{
+			["dropIndex"] = dropIndex,
+			["monsterId"] = monsterId,
+			["index"] = index,
+			["type"] = type,
+			["subType"] = subType,
+			["count"] = count
+		};
+	}
+
+	internal JsonArray BuildBaseDrops(int mid, int rnd)
+	{
+		JsonArray result = new JsonArray();
+		if (!game.dungeonCatalog.TryGet(mid, out var definition))
+		{
+			DiagnosticLog.Write($"[drop] no Dungeon.json entry for mid={mid}");
+			return result;
+		}
+		for (int i = 0; i < definition.MonsterIds.Length; i++)
+		{
+			int monsterId = definition.MonsterIds[i];
+			int count = ((i < definition.MonsterCounts.Length) ? Math.Clamp(definition.MonsterCounts[i], 0, 999) : 0);
+			count = StageContract.ScaleCount(game, mid, monsterId, count);
+			if (monsterId <= 0 || count <= 0)
+			{
+				continue;
+			}
+			int[] dropIds = ((i < definition.DropIds.Length) ? definition.DropIds[i] : Array.Empty<int>());
+			for (int j = 0; j < count; j++)
+			{
+				foreach (int dropId in dropIds)
+				{
+					if (game.dropCatalog.TryGet(dropId, out DropDefinition drop))
+					{
+						AddDropValues(result, monsterId, j, drop.ForStage(game, mid), StableHash(rnd, mid, monsterId, j, dropId));
+					}
+				}
+			}
+		}
+		return result;
+	}
+}

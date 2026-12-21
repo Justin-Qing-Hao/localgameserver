@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -61,7 +61,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private static double ReadDouble(JsonObject? obj, string key, double fallback)
+	internal static double ReadDouble(JsonObject? obj, string key, double fallback)
 	{
 		JsonNode jsonNode = obj?[key];
 		if (jsonNode == null)
@@ -82,7 +82,7 @@ internal sealed partial class GameState
 		return result;
 	}
 
-	private static double ReadIndexedDouble(JsonObject? obj, string key, int index, double fallback)
+	internal static double ReadIndexedDouble(JsonObject? obj, string key, int index, double fallback)
 	{
 		if (obj == null || obj[key] == null)
 		{
@@ -100,38 +100,6 @@ internal sealed partial class GameState
 		return result;
 	}
 
-	private static double ReadWeightedDouble(JsonObject? obj, string valueKey, string weightKey, double fallback)
-	{
-		if (obj == null)
-		{
-			return fallback;
-		}
-		double[] array = (from value in ReadString(obj, valueKey, string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			select (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result)) ? double.NaN : result into value
-			where !double.IsNaN(value) && value >= 0.0
-			select value).ToArray();
-		if (array.Length == 0)
-		{
-			return fallback;
-		}
-		double[] array2 = (from value in ReadString(obj, weightKey, string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-			select (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result)) ? 0.0 : Math.Max(0.0, result)).ToArray();
-		if (array2.Length != array.Length || array2.Sum() <= 0.0)
-		{
-			return array[0];
-		}
-		double num = Random.Shared.NextDouble() * array2.Sum();
-		for (int num2 = 0; num2 < array.Length; num2++)
-		{
-			num -= array2[num2];
-			if (num < 0.0)
-			{
-				return array[num2];
-			}
-		}
-		return array[^1];
-	}
-
 	internal static string BagKeyForType(string type)
 	{
 		return type switch
@@ -143,7 +111,7 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static string PartForType(string type)
+	internal static string PartForType(string type)
 	{
 		if (!(type == "amulet"))
 		{
@@ -156,7 +124,7 @@ internal sealed partial class GameState
 		return "amulet";
 	}
 
-	private static JsonObject? FindBagItem(JsonObject bag, string entityId, string type, out string bagKey)
+	internal static JsonObject? FindBagItem(JsonObject bag, string entityId, string type, out string bagKey)
 	{
 		string text = BagKeyForType(type);
 		if (bag[text] is JsonObject jsonObject && jsonObject[entityId] is JsonObject result)
@@ -177,7 +145,7 @@ internal sealed partial class GameState
 		return null;
 	}
 
-	private static JsonObject? FindEquippedItem(JsonObject equipments, string entityId)
+	internal static JsonObject? FindEquippedItem(JsonObject equipments, string entityId)
 	{
 		foreach (KeyValuePair<string, JsonNode> equipment in equipments)
 		{
@@ -189,7 +157,7 @@ internal sealed partial class GameState
 		return null;
 	}
 
-	private JsonObject? FindItemByEntityId(string entityId)
+	internal JsonObject? FindItemByEntityId(string entityId)
 	{
 		if (string.IsNullOrWhiteSpace(entityId))
 		{
@@ -226,16 +194,7 @@ internal sealed partial class GameState
 		return null;
 	}
 
-	private JsonObject? FindPet(string entityId)
-	{
-		if (info["p1"]?["equipments"]?["pet"] is JsonObject jsonObject && ReadString(jsonObject, "entityId", string.Empty) == entityId)
-		{
-			return jsonObject;
-		}
-		return info["bag"]?["pet"]?[entityId]?.AsObject();
-	}
-
-	private static void AddItemObjectToBag(JsonObject bag, JsonObject item)
+	internal static void AddItemObjectToBag(JsonObject bag, JsonObject item)
 	{
 		string text = ReadString(item, "type", ReadString(item, "part", "equipment"));
 		string propertyName = BagKeyForType(text);
@@ -248,7 +207,7 @@ internal sealed partial class GameState
 	// 客户端把"有 entityId 的物品"当成实例化物品；堆叠道具（如雪绒 1020）必须 entityId 为空，
 	// 否则 ItemTranspondFashionCmd.fromBagHandler 会走时装分支并提示"必须是同部位的时装"。
 	// 把当前宝珠等级同步到身上装备的时装上（脱下/背包里的清零）
-	private void RefreshEquippedFashionBaoZhu()
+	internal void RefreshEquippedFashionBaoZhu()
 	{
 		string[] players = new string[2] { "p1", "p2" };
 		foreach (string key in players)

@@ -2,30 +2,14 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class CardHouseContract
 {
 
-	private static object Field(object s, string k)
+	private static JsonObject Info(GameState s)
 	{
-		return s.GetType().GetField(k, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
-	}
-
-	private static object Call(object s, string n, object[] a)
-	{
-		return s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, a);
-	}
-
-	private static object Helper(object s, string t, string n, object[] a)
-	{
-		return s.GetType().Assembly.GetType(t).GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, a);
-	}
-
-	private static JsonObject Info(object s)
-	{
-		return (JsonObject)Field(s, "info");
+		return s.info;
 	}
 
 	private static JsonObject O(JsonNode n)
@@ -69,17 +53,17 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static JsonObject Table(object s, string n) =>
-		((GameState)s).Config.Game(n);
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
-	private static JsonObject Row(object s, string t, int id)
+	private static JsonObject Row(GameState s, string t, int id)
 	{
 		return O(Table(s, t)[id.ToString(CultureInfo.InvariantCulture)]);
 	}
 
-	private static JsonObject Active(object s)
+	private static JsonObject Active(GameState s)
 	{
-		return Helper(s, "StoryPrototype", "ActiveRecord", new object[1] { s }) as JsonObject;
+		return StoryPrototype.ActiveRecord(s) as JsonObject;
 	}
 
 	private static JsonObject Reply()
@@ -97,9 +81,9 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static void Save(object s)
+	private static void Save(GameState s)
 	{
-		((GameState)s).Save();
+		s.Save();
 	}
 
 	private static long Now()
@@ -159,7 +143,7 @@ internal static class CardHouseContract
 		}
 	}
 
-	private static string Cost(object s, JsonObject row, bool apply, out JsonArray consumed)
+	private static string Cost(GameState s, JsonObject row, bool apply, out JsonArray consumed)
 	{
 		consumed = new JsonArray();
 		JsonObject info = Info(s);
@@ -209,7 +193,7 @@ internal static class CardHouseContract
 		}
 		foreach (KeyValuePair<string, int> item in dictionary)
 		{
-			if (((GameState)s).Wallet.Get(item.Key) < item.Value)
+			if (s.Wallet.Get(item.Key) < item.Value)
 			{
 				return (item.Key == "fairyMoney") ? "仙魄不足" : "货币不足";
 			}
@@ -227,7 +211,7 @@ internal static class CardHouseContract
 		}
 		foreach (KeyValuePair<string, int> item3 in dictionary)
 		{
-			((GameState)s).Wallet.Set(item3.Key, ((GameState)s).Wallet.Get(item3.Key) - item3.Value);
+			s.Wallet.Set(item3.Key, s.Wallet.Get(item3.Key) - item3.Value);
 			consumed.Add(new JsonObject
 			{
 				["type"] = "coin",
@@ -248,7 +232,7 @@ internal static class CardHouseContract
 		return null;
 	}
 
-	private static JsonObject Activate(object s, JsonObject r, bool booth)
+	private static JsonObject Activate(GameState s, JsonObject r, bool booth)
 	{
 		string text = (booth ? "landformBooth" : "landform");
 		string propertyName = (booth ? "boothId" : "landformId");
@@ -290,7 +274,7 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static JsonObject Upgrade(object s, JsonObject request)
+	private static JsonObject Upgrade(GameState s, JsonObject request)
 	{
 		JsonObject jsonObject = Table(s, "Card");
 		int num = N(request["cardId"]);
@@ -397,7 +381,7 @@ internal static class CardHouseContract
 		return jsonObject11;
 	}
 
-	private static string ValidateLayout(object s, JsonObject user, out JsonObject normalized)
+	private static string ValidateLayout(GameState s, JsonObject user, out JsonObject normalized)
 	{
 		normalized = null;
 		if (user == null)
@@ -516,7 +500,7 @@ internal static class CardHouseContract
 		return null;
 	}
 
-	private static JsonObject SaveLayout(object s, JsonObject request)
+	private static JsonObject SaveLayout(GameState s, JsonObject request)
 	{
 		int num = N(request["boothId"]);
 		JsonObject jsonObject = O(Empty(Info(s), "landformBooth")[num.ToString()]);
@@ -539,7 +523,7 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static JsonObject Publish(object s, JsonObject request)
+	private static JsonObject Publish(GameState s, JsonObject request)
 	{
 		int num = N(request["boothId"]);
 		JsonObject jsonObject = Info(s);
@@ -588,7 +572,7 @@ internal static class CardHouseContract
 		return jsonObject5;
 	}
 
-	private static JsonObject Published(object s, JsonObject request)
+	private static JsonObject Published(GameState s, JsonObject request)
 	{
 		string text = S(request["rid"]);
 		if (text.Length > 0 && text != S(Active(s)["_id"]))
@@ -611,7 +595,7 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static void ProjectCardItems(object s, JsonObject entry)
+	private static void ProjectCardItems(GameState s, JsonObject entry)
 	{
 		JsonObject jsonObject = O(entry["bag"]);
 		if (jsonObject == null)

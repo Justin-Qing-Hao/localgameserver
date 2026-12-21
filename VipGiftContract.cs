@@ -2,21 +2,10 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class VipGiftContract
 {
-
-	private static object Field(object state, string name)
-	{
-		return state.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(state);
-	}
-
-	private static object Call(object state, string name, object[] args)
-	{
-		return state.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(state, args);
-	}
 
 	private static string S(JsonNode n)
 	{
@@ -80,8 +69,8 @@ internal static class VipGiftContract
 		return DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8.0)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 	}
 
-	private static JsonObject Table(object state, string name) =>
-		name == "GiftBag" ? ((GameState)state).Config.Game(name) : ((GameState)state).Config.Server(name);
+	private static JsonObject Table(GameState state, string name) =>
+		name == "GiftBag" ? state.Config.Game(name) : state.Config.Server(name);
 
 	private static bool RefreshDay(JsonObject info)
 	{
@@ -132,7 +121,7 @@ internal static class VipGiftContract
 		response["everyDaySetting"] = (Obj(info, "everyDaySetting") ?? new JsonObject()).DeepClone();
 	}
 
-	private static JsonArray Rewards(object state, JsonObject row)
+	private static JsonArray Rewards(GameState state, JsonObject row)
 	{
 		string[] array = S(row["type"]).Split(';');
 		string[] array2 = S(row["subType"]).Split(';');
@@ -178,7 +167,7 @@ internal static class VipGiftContract
 		return jsonArray;
 	}
 
-	private static string Capacity(object state, JsonObject info, JsonArray gives)
+	private static string Capacity(GameState state, JsonObject info, JsonArray gives)
 	{
 		JsonObject jsonObject = Obj(info, "bag");
 		if (jsonObject == null)
@@ -249,7 +238,7 @@ internal static class VipGiftContract
 	{
 		if (route != "scene.giftHandler.getGift")
 			return null;
-		JsonObject jsonObject3 = (JsonObject)Field(state, "info");
+		JsonObject jsonObject3 = state.info;
 		int num = N(request["giftId"]);
 		int num2 = N(Obj(jsonObject3, "vip")?["level"]);
 		JsonObject jsonObject4 = Table(state, "VIP");

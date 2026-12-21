@@ -8,7 +8,8 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="ModuleResponses.txt" LogicalName="ModuleResponses" />
     <Compile Include="../SaveFixture.cs" />
-    <Compile Include="../../*.cs;../../Services/*.cs" Exclude="../../Program.cs" />
+    <Compile Include="../../*.cs;../../Services/*.cs;../../Modules/**/*.cs" Exclude="../../Program.cs" />
   </ItemGroup>
 </Project>

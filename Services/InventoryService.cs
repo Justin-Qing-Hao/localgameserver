@@ -65,6 +65,23 @@ internal sealed class InventoryService(GameState state)
         if (type == "equipment") EquipmentContract.NormalizeGrant(state, give);
     }
 
+    // 兑换商品时先扣除材料再计入产物，使用兑换后的总量判断是否还有空格。
+    internal string CheckItemCapacity(Dictionary<int, long> quantities, JsonObject props)
+    {
+        if (state.info["bag"] is not JsonObject bag) return "背包状态不可用";
+        int materials = 0, consumables = 0;
+        foreach (var (id, quantity) in quantities)
+        {
+            if (quantity < 0 || quantity > int.MaxValue) return "物品数量已达上限";
+            if (quantity == 0) continue;
+            if (GameConfigService.Integer(props[id.ToString()]?["isConsume"], 0) == 1) consumables++;
+            else materials++;
+        }
+        return materials > GameConfigService.Integer(bag["itemBagMax"], 500) ||
+            consumables > GameConfigService.Integer(bag["consumablesBagMax"], 500)
+            ? "材料或消耗品背包空间不足" : null;
+    }
+
     // 按整笔订单计算需要的新格数，赠品也要计算。时光商店只校验 item，普通商城还合并 cardItem。
     internal string CheckPurchase(JsonArray rows, JsonArray counts, bool fullMall)
     {

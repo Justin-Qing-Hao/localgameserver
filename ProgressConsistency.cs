@@ -2,35 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class ProgressConsistency
 {
 
-	private static object Field(object s, string n)
+	private static JsonObject Info(GameState s)
 	{
-		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
+		return s.info;
 	}
 
-	private static void Set(object s, string n, object v)
+	private static JsonObject User(GameState s)
 	{
-		s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, v);
-	}
-
-	private static object Call(object s, string n, object[] a)
-	{
-		return s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, a);
-	}
-
-	private static JsonObject Info(object s)
-	{
-		return (JsonObject)Field(s, "info");
-	}
-
-	private static JsonObject User(object s)
-	{
-		return (JsonObject)Field(s, "user");
+		return s.user;
 	}
 
 	private static int N(JsonNode n, int d = 0)
@@ -54,10 +38,10 @@ internal static class ProgressConsistency
 		};
 	}
 
-	private static JsonObject Table(object s, string n) =>
-		((GameState)s).Config.Game(n);
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
-	private static JsonObject Record(object s)
+	private static JsonObject Record(GameState s)
 	{
 		JsonArray jsonArray = User(s)?["records"] as JsonArray;
 		int num = N(User(s)?["__activeSlot"], -1);
@@ -146,7 +130,7 @@ internal static class ProgressConsistency
 		return jsonObject;
 	}
 
-	internal static void Bind(object s, JsonObject role, JsonObject cfg)
+	internal static void Bind(GameState s, JsonObject role, JsonObject cfg)
 	{
 		JsonObject jsonObject = CleanKeys(role, role["keyboard"] as JsonObject, cfg);
 		string[] array = (cfg["roles"]?[N(role["charId"]).ToString()]?["skills"]?.ToString() ?? "").Split(';');
@@ -169,13 +153,13 @@ internal static class ProgressConsistency
 		role["takeSkills"] = Snapshot(jsonObject, cfg);
 	}
 
-	private static string CacheKey(object s, int index)
+	private static string CacheKey(GameState s, int index)
 	{
 		string text = Record(s)?["_id"]?.ToString();
 		return string.IsNullOrEmpty(text) ? null : (text + "-setKeyboard-" + index);
 	}
 
-	private static void SyncCache(object s, JsonObject role, int index)
+	private static void SyncCache(GameState s, JsonObject role, int index)
 	{
 		string text = CacheKey(s, index);
 		if (text != null)
@@ -209,14 +193,14 @@ internal static class ProgressConsistency
 		return num;
 	}
 
-	private static int StarMask(object s, int mid)
+	private static int StarMask(GameState s, int mid)
 	{
 		// Nightmare stages use the same completion, time and HP bits as elite stages.
 		if (mid is >= 40010 and <= 40270 && mid % 10 == 0) return 7;
 		return N(Table(s, "LocalProgressRules")["starMasks"]?[mid.ToString()]);
 	}
 
-	private static void RepairRecord(object s, JsonObject r)
+	private static void RepairRecord(GameState s, JsonObject r)
 	{
 		int num = StarMask(s, N(r["id"]));
 		if (num == 0 || N(r["passNum"]) <= 0)
@@ -238,7 +222,7 @@ internal static class ProgressConsistency
 		}
 	}
 
-	internal static void Normalize(object s)
+	internal static void Normalize(GameState s)
 	{
 		JsonObject jsonObject = Info(s);
 		if (jsonObject == null || Record(s) == null)
@@ -256,7 +240,7 @@ internal static class ProgressConsistency
 				SyncCache(s, jsonObject2, i);
 				if (i == 0 && (text != jsonObject2["keyboard"]?.ToJsonString() || text2 != jsonObject2["takeSkills"]?.ToJsonString()))
 				{
-					Call(s, "SaveActiveRoleLoadout", new object[1] { jsonObject2 });
+					s.SaveActiveRoleLoadout(jsonObject2);
 				}
 			}
 		}
@@ -273,7 +257,7 @@ internal static class ProgressConsistency
 		}
 	}
 
-	internal static JsonObject SaveKeyboard(object s, JsonObject p)
+	internal static JsonObject SaveKeyboard(GameState s, JsonObject p)
 	{
 		int num = N(p["index"]);
 		if (num < 0 || num > 1 || Record(s) == null)
@@ -291,9 +275,9 @@ internal static class ProgressConsistency
 		SyncCache(s, jsonObject, num);
 		if (num == 0)
 		{
-			Call(s, "SaveActiveRoleLoadout", new object[1] { jsonObject });
+			s.SaveActiveRoleLoadout(jsonObject);
 		}
-		((GameState)s).Save();
+		s.Save();
 		return new JsonObject
 		{
 			["code"] = 200,
@@ -302,7 +286,7 @@ internal static class ProgressConsistency
 		};
 	}
 
-	internal static void SaveClientStore(object s, JsonObject p)
+	internal static void SaveClientStore(GameState s, JsonObject p)
 	{
 		string text = p["key"]?.ToString();
 		if (string.IsNullOrWhiteSpace(text))
@@ -336,7 +320,7 @@ internal static class ProgressConsistency
 					jsonObject[text] = ((p["value"] is JsonValue) ? JsonValue.Create(jsonObject2["keyboard"].ToJsonString()) : jsonObject2["keyboard"].DeepClone());
 					if (i == 0)
 					{
-						Call(s, "SaveActiveRoleLoadout", new object[1] { jsonObject2 });
+						s.SaveActiveRoleLoadout(jsonObject2);
 					}
 				}
 				break;
@@ -363,7 +347,7 @@ internal static class ProgressConsistency
 		return null;
 	}
 
-	private static JsonArray CompleteQuests(object s, int mid)
+	private static JsonArray CompleteQuests(GameState s, int mid)
 	{
 		JsonArray jsonArray = new JsonArray();
 		if (!(Info(s)["task"]?["quest"] is JsonArray jsonArray2))
@@ -384,11 +368,11 @@ internal static class ProgressConsistency
 				}
 			}
 		}
-		Call(s, "SyncQuestAlias", Array.Empty<object>());
+		s.Quests.SyncQuestAlias();
 		return jsonArray;
 	}
 
-	internal static void RecordWin(object s, int mid, int star, int bits)
+	internal static void RecordWin(GameState s, int mid, int star, int bits)
 	{
 		JsonArray jsonArray = Info(s)["dungeon"] as JsonArray;
 		if (jsonArray == null)
@@ -437,22 +421,14 @@ internal static class ProgressConsistency
 		return false;
 	}
 
-	internal static JsonObject Finish(object s, JsonObject p)
-	{
-		return StageSessionGuard.Finish(s, p);
-	}
 
-	internal static JsonObject Route(GameState s, string route, JsonObject p)
+	internal static JsonObject CompleteTutorial(GameState s, JsonObject p)
 	{
-		if (route != "scene.copyHandler.tutorialComplete")
-		{
-			return null;
-		}
 		if (N(p["mid"], -1) != 1001)
 		{
 			return Error("新手关标识无效");
 		}
-		if (!(Field(s, "activeCopy") is JsonObject jsonObject))
+		if (!(s.activeCopy is JsonObject jsonObject))
 		{
 			return (N(Find(Info(s)["dungeon"] as JsonArray, 1001)?["passNum"]) > 0) ? new JsonObject
 			{
@@ -468,16 +444,16 @@ internal static class ProgressConsistency
 		jsonObject2["win"] = true;
 		jsonObject2["star"] = 0;
 		jsonObject2["starInfo"] = 0;
-		return StageContract.Finish(s, jsonObject2);
+		return s.Stages.FinishCopy(jsonObject2);
 	}
 
-	internal static JsonObject FinishBeforeSessionGuard(object P_0, JsonObject P_1)
+	internal static JsonObject SettleProgress(GameState P_0, JsonObject P_1)
 	{
-		if (!(Field(P_0, "activeCopy") is JsonObject jsonObject))
+		if (!(P_0.activeCopy is JsonObject jsonObject))
 		{
 			return Error("没有进行中的关卡，未重复结算");
 		}
-		int mid = ((GameState)P_0).StageParent(N(jsonObject["mid"], -1));
+		int mid = P_0.Stages.StageParent(N(jsonObject["mid"], -1));
 		if (P_1["rnd"] != null && N(P_1["rnd"], int.MinValue) != (N(jsonObject["serverRnd"]) ^ N(jsonObject["rnd"])))
 		{
 			return Error("关卡结算标识不匹配");
@@ -510,7 +486,7 @@ internal static class ProgressConsistency
 					{
 						continue;
 					}
-					JsonObject jsonObject3 = ((GameState)P_0).Rewards.GrantDrop(jsonObject2);
+					JsonObject jsonObject3 = P_0.Rewards.GrantDrop(jsonObject2);
 					jsonArray.Add(jsonObject3);
 					jsonArray3.Add(i);
 					checked
@@ -528,9 +504,9 @@ internal static class ProgressConsistency
 						}
 					}
 				}
-				((GameState)P_0).ShareStageExperience(jsonArray);
+				P_0.Pets.ShareStageExperience(jsonArray);
 				if (mid is not (700101 or 700201 or 700301)) RecordWin(P_0, mid, num3, num2);
-				((GameState)P_0).SpendStageRun(mid);
+				P_0.Stages.SpendStageRun(mid);
 			}
 			JsonArray jsonArray4 = (flag && mid is not (700101 or 700201 or 700301) ? CompleteQuests(P_0, mid) : new JsonArray());
 			for (int j = 0; j < 2; j++)
@@ -541,13 +517,13 @@ internal static class ProgressConsistency
 					jsonObject4["mp"] = jsonObject4["mpMax"]?.DeepClone();
 					if (j == 0)
 					{
-						Call(P_0, "SaveActiveRoleLoadout", new object[1] { jsonObject4 });
-						Call(P_0, "UpdateActiveRecordSummary", new object[1] { jsonObject4 });
+						P_0.SaveActiveRoleLoadout(jsonObject4);
+						P_0.UpdateActiveRecordSummary(jsonObject4);
 					}
 				}
 			}
-			Set(P_0, "activeCopy", null);
-			((GameState)P_0).Save();
+			P_0.activeCopy = null;
+			P_0.Save();
 			JsonObject jsonObject5 = new JsonObject
 			{
 				["code"] = 200,
@@ -573,7 +549,7 @@ internal static class ProgressConsistency
 		}
 		catch
 		{
-			Set(P_0, "activeCopy", v);
+			P_0.activeCopy = v;
 			throw;
 		}
 	}

@@ -1,10 +1,25 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private const string EntryRoute = "connector.entryHandler.entry";
+	// 每个游戏实例只注册一次。Add 会在启动时发现重复路由，避免静默覆盖原有处理器。
+	private readonly Dictionary<string, Func<JsonObject, JsonObject>> moduleRoutes = new(StringComparer.Ordinal);
+
+	private void RegisterModules()
+	{
+		Shop.Register(moduleRoutes);
+		Character.Register(moduleRoutes);
+		Equipment.Register(moduleRoutes);
+		Stages.Register(moduleRoutes);
+		Pets.Register(moduleRoutes);
+		Quests.Register(moduleRoutes);
+		Items.Register(moduleRoutes);
+	}
+
+	internal const string EntryRoute = "connector.entryHandler.entry";
 
 	/// <summary>
 	/// 从 Handle 的状态锁和回滚保护内进入。TryHandle 返回 null 表示继续匹配，
@@ -16,13 +31,13 @@ internal sealed partial class GameState
 		switch (route)
 		{
 		case "scene.characterHandler.setShowFashion":
-			return SetFashionVisibility(payload);
+			return Equipment.SetFashionVisibility(payload);
 		case "scene.petHandler.soul":
-			return PetSoul(payload);
+			return Pets.PetSoul(payload);
 		case "scene.copyHandler.canEnterCopy":
 		case "scene.copyHandler.createSinglePlayerCopy":
 		case "scene.copyHandler.sweep":
-			if (TryStageRequest(route, payload) is JsonObject stage) return stage;
+			if (Stages.TryStageRequest(route, payload) is JsonObject stage) return stage;
 			break;
 		}
 
@@ -70,12 +85,7 @@ internal sealed partial class GameState
 		switch (route.AsSpan(0, separator))
 		{
 		case "scene.shopHandler":
-			return ThreeHitHandlerContract.TryHandle(this, route, payload)
-				?? Double11HandlerContract.TryHandle(this, route, payload)
-				?? MonthCardHandlerContract.TryHandle(this, route, payload)
-				?? StriveGiftHandlerContract.TryHandle(this, route, payload)
-				?? ExchangeHandlerContract.TryHandle(this, route, payload)
-				?? CurrencyContract.TryHandle(this, route, payload);
+			return Shop.TrySpecialPurchase(route, payload);
 		case "scene.activityHandler":
 			return ThreeHitHandlerContract.TryHandle(this, route, payload)
 				?? Double11HandlerContract.TryHandle(this, route, payload)
@@ -86,11 +96,10 @@ internal sealed partial class GameState
 				?? MonthlySigninContract.TryHandle(this, route, payload)
 				?? FeatureAvailabilityContract.TryHandle(this, route, payload);
 		case "scene.petHandler":
-			return PetElfLotteryHandlerContract.TryHandle(this, route, payload)
-				?? FullMallContract.TryHandle(this, route, payload);
+			return Pets.TrySpecialRequest(route, payload);
 		case "scene.formationHandler":
 		case "scene.magicWeaponHandler":
-			return FullMallContract.TryHandle(this, route, payload);
+			return Equipment.TrySocket(route, payload);
 		case "scene.characterHandler":
 			return FeatureAvailabilityContract.TryHandle(this, route, payload)
 				?? WardrobeContract.TryHandle(this, route, payload);
@@ -108,6 +117,7 @@ internal sealed partial class GameState
 				? CardHouseContract.TryHandle(this, route, payload) : null;
 		}
 	}
+
 
 	private JsonObject DispatchWithQuests(string route, JsonObject payload)
 	{
@@ -128,7 +138,7 @@ internal sealed partial class GameState
 		VipGiftContract.OnEntry(this, reply);
 		CurrencyContract.OnEntry(this, reply);
 		CardHouseContract.OnEntry(this, reply);
-		FullMallContract.OnEntry(this, reply);
+		Equipment.PrepareFormation(reply);
 		ExchangeHandlerContract.OnEntry(this, reply);
 		MonthlySigninContract.OnEntry(this, reply);
 		ActivityChallengeContract.OnEntry(this, reply);
@@ -138,5 +148,21 @@ internal sealed partial class GameState
 		JumpHandlerContract.OnEntry(this, reply, started.ToUnixTimeMilliseconds());
 		ThreeHitHandlerContract.OnEntry(this, reply);
 		return reply;
+	}
+
+	// 真灵和镶嵌协议有独立失败提示。恢复本次装配前的状态后仍由外层执行日常、成长结算。
+	internal JsonObject ApplyEquipmentChange(Func<JsonObject> apply)
+	{
+		var previousInfo = info.DeepClone().AsObject();
+		var previousUser = user.DeepClone().AsObject();
+		try { return apply(); }
+		catch (Exception error)
+		{
+			info = previousInfo;
+			user = previousUser;
+			RuntimeRepair.LogException(error);
+			const string message = "操作未完成，已恢复本次修改";
+			return new JsonObject { ["code"] = 500, ["error"] = message, ["msg"] = message };
+		}
 	}
 }

@@ -31,7 +31,7 @@ internal static class DailyHandlerContract
 
 	private static JsonObject Rules(GameState s)
 	{
-		JsonObject jsonObject = (JsonObject)MarketplaceSpecialGrant.Table(s, "LocalDailyRules");
+		JsonObject jsonObject = s.Config.Game("LocalDailyRules");
 		if (N(jsonObject["version"]) != 1)
 		{
 			throw new InvalidOperationException("Daily rules version");
@@ -133,7 +133,7 @@ internal static class DailyHandlerContract
 		{
 			if (int.TryParse(s2, out var result) && result > 0 && !Passed(s, result))
 			{
-				JsonObject jsonObject = (JsonObject)MarketplaceSpecialGrant.Table(s, "Dungeon");
+				JsonObject jsonObject = s.Config.Game("Dungeon");
 				string text = S(jsonObject[result.ToString()]?["name"]);
 				return "需先通关：" + ((text != "") ? text : ("关卡 " + result));
 			}
@@ -730,7 +730,7 @@ internal static class DailyHandlerContract
 		JsonObject jsonObject = Stage(s, num);
 		if (jsonObject == null)
 		{
-			return (JsonObject)s.CreateSinglePlayerCopyBeforeLocalDaily(q);
+			return ActivityChallengeContract.Create(s, q);
 		}
 		string text = Gate(s);
 		if (text != null)
@@ -780,7 +780,7 @@ internal static class DailyHandlerContract
 		{
 			return Error("房间跳转记录不匹配，请重新挑战该层");
 		}
-		JsonObject jsonObject6 = (JsonObject)s.CreateSinglePlayerCopyBeforeLocalDaily(q);
+		JsonObject jsonObject6 = ActivityChallengeContract.Create(s, q);
 		if (N(jsonObject6?["code"]) != 200)
 		{
 			return jsonObject6;
@@ -851,7 +851,7 @@ internal static class DailyHandlerContract
 		JsonObject jsonObject2 = Stage(s, num);
 		if (jsonObject2 == null)
 		{
-			return (JsonObject)StageContract.FinishBeforeLocalDaily(s, q);
+			return ActivityChallengeContract.Finish(s, q);
 		}
 		if (!SessionMatches(s, q, jsonObject))
 		{
@@ -863,7 +863,7 @@ internal static class DailyHandlerContract
 		{
 			return Error("祝福积分无效，未结算");
 		}
-		JsonObject jsonObject3 = (JsonObject)StageContract.FinishBeforeLocalDaily(s, q);
+		JsonObject jsonObject3 = ActivityChallengeContract.Finish(s, q);
 		if (N(jsonObject3?["code"]) != 200)
 		{
 			return jsonObject3;

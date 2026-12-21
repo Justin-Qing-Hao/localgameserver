@@ -7,17 +7,25 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private enum ResolveKind
+	internal enum ResolveKind
 	{
 		Gem,
 		HaloItem,
 		SecretItem
 	}
 
-	private sealed record PetRelation(int Id, int Type, int SwitchId, int HetiId, int Roost, string Name, int ResourceId, int ResourceMale, int ResourceFemale);
+	internal sealed record PetRelation(int Id, int Type, int SwitchId, int HetiId, int Roost, string Name, int ResourceId, int ResourceMale, int ResourceFemale);
 
-	private sealed record PetSeed(int Id, string Name, int[] Skills, int Quality, int HpMax, int Atk, int PhyDef, int ReHp, int HpQualification, int ReHpQualification, int AtkQualification, int DefQualification, int TrainMax, int Grow);
+	internal sealed record PetSeed(int Id, string Name, int[] Skills, int Quality, int HpMax, int Atk, int PhyDef, int ReHp, int HpQualification, int ReHpQualification, int AtkQualification, int DefQualification, int TrainMax, int Grow);
 
+
+	internal ShopModule Shop { get; }
+	internal CharacterModule Character { get; }
+	internal EquipmentModule Equipment { get; }
+	internal StageModule Stages { get; }
+	internal PetModule Pets { get; }
+	internal QuestModule Quests { get; }
+	internal ItemModule Items { get; }
 
 	internal GameConfigService Config { get; }
 	internal SaveService Storage { get; }
@@ -51,7 +59,7 @@ internal sealed partial class GameState
 		"formationFlagBagMax", "petElfBagMax"
 	};
 
-	private static readonly string[] EquipmentAttributeNames = new string[22]
+	internal static readonly string[] EquipmentAttributeNames = new string[22]
 	{
 		"hpMax", "mpMax", "atk", "phyDef", "magRes", "reduceMagDef", "hit", "dodge", "critical", "toughness",
 		"lucky", "guardian", "reHP", "reMP", "lightResist", "darkResist", "waterResist", "fireResist", "woodResist", "soilResist",
@@ -106,7 +114,7 @@ internal sealed partial class GameState
 
 
 
-	private readonly ShopCatalog shopCatalog;
+	internal readonly ShopCatalog shopCatalog;
 
 	internal readonly FashionCatalog fashionCatalog;
 
@@ -116,9 +124,9 @@ internal sealed partial class GameState
 
 	internal readonly ExpCatalog expCatalog;
 
-	private readonly PetTrainingCatalog petTrainingCatalog;
+	internal readonly PetTrainingCatalog petTrainingCatalog;
 
-	private readonly EquipmentForgeCatalog equipmentForgeCatalog;
+	internal readonly EquipmentForgeCatalog equipmentForgeCatalog;
 
 	internal readonly WingCatalog wingCatalog;
 
@@ -126,12 +134,12 @@ internal sealed partial class GameState
 
 	internal readonly PowerAttributeCatalog powerAttributeCatalog;
 
-	private readonly TitleCatalog titleCatalog;
+	internal readonly TitleCatalog titleCatalog;
 
-	private readonly IReadOnlyDictionary<int, PetSeed> petDefinitions;
+	internal readonly IReadOnlyDictionary<int, PetSeed> petDefinitions;
 
 
-	private readonly IReadOnlyDictionary<int, PetRelation> petRelations;
+	internal readonly IReadOnlyDictionary<int, PetRelation> petRelations;
 
 	internal readonly object stateGate = new object();
 
@@ -145,13 +153,13 @@ internal sealed partial class GameState
 
 	internal string pendingMagicWeaponEntityId = string.Empty;
 
-	private JsonObject? pendingMagicWeapon;
+	internal JsonObject? pendingMagicWeapon;
 
-	private string pendingRuneEntityId = string.Empty;
+	internal string pendingRuneEntityId = string.Empty;
 
-	private JsonObject? pendingRune;
+	internal JsonObject? pendingRune;
 
-	private int MaxRoleLevel
+	internal int MaxRoleLevel
 	{
 		get
 		{
@@ -160,7 +168,7 @@ internal sealed partial class GameState
 		}
 	}
 
-	private JsonObject? FeatureRow(string table, int id) =>
+	internal JsonObject? FeatureRow(string table, int id) =>
 		Config.Server(table)[id.ToString(CultureInfo.InvariantCulture)] as JsonObject;
 
 	internal JsonObject FeatureTable(string table) => Config.Server(table);
@@ -173,6 +181,14 @@ internal sealed partial class GameState
 		Wallet = new CurrencyService(this);
 		Inventory = new InventoryService(this);
 		Rewards = new RewardService(this);
+		Shop = new ShopModule(this);
+		Character = new CharacterModule(this);
+		Equipment = new EquipmentModule(this);
+		Stages = new StageModule(this);
+		Pets = new PetModule(this);
+		Quests = new QuestModule(this);
+		Items = new ItemModule(this);
+		RegisterModules();
 		shopCatalog = new ShopCatalog(Path.Combine(Config.Root, "Shop.json"));
 		fashionCatalog = new FashionCatalog(Path.Combine(Config.Root, "Fashion.json"));
 		dungeonCatalog = new DungeonCatalog(Path.Combine(Config.Root, "Dungeon.json"));
@@ -192,8 +208,8 @@ internal sealed partial class GameState
 		NormalizeForgeEquipmentState();
 		NormalizeFashionExp();
 		RefreshEquippedFashionBaoZhu();
-		EnsureDailyTaskSpecial();
-		EnsureQuestState();
+		Quests.EnsureDailyTaskSpecial();
+		Quests.EnsureQuestState();
 		if (ReadInt(user, "recordCount", 0) > 0) Save();
 	}
 

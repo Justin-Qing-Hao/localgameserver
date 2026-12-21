@@ -14,7 +14,7 @@ internal sealed partial class GameState
 		JsonObject reply;
 		lock (stateGate)
 		{
-			if (CheckCopyAccess(route, payload) is JsonObject blocked) return blocked;
+			if (Stages.CheckCopyAccess(route, payload) is JsonObject blocked) return blocked;
 			var previousUser = user.DeepClone().AsObject();
 			var previousInfo = info.DeepClone().AsObject();
 			var snapshot = RuntimeStateGuard.Capture(this);
@@ -31,15 +31,15 @@ internal sealed partial class GameState
 					reply["power"] = power["power"].DeepClone();
 					reply["fightPower"] = power["fightPower"].DeepClone();
 				}
-				RuntimeStateGuard.Complete(this, route, reply, snapshot);
-				if (ReadInt(reply, "code", 0) == 200) CompleteStageRequest(route, stage, reply);
+				snapshot.Complete(this, route, reply);
+				if (ReadInt(reply, "code", 0) == 200) Stages.CompleteStageRequest(route, stage, reply);
 			}
 			catch (Exception error)
 			{
 				RuntimeRepair.LogException(error);
 				user = previousUser;
 				info = previousInfo;
-				RuntimeStateGuard.Restore(this, snapshot);
+				snapshot.Restore(this);
 				DiagnosticLog.Write("[state] rolled back route=" + route + ": " + error.Message);
 				try { Save(); }
 				catch (Exception saveError)
@@ -77,29 +77,9 @@ internal sealed partial class GameState
 		return null;
 	}
 
-	private JsonObject CheckCopyAccess(string route, JsonObject payload)
-	{
-		if (route is not ("scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy"))
-			return null;
-		int mid = ReadInt(payload, "mid", 0);
-		string reason;
-		if (mid is >= 900101 and <= 900112 or >= 1000101 and <= 1000816
-			or >= 1300101 and <= 1300115 or >= 1500101 and <= 1500160
-			or >= 1800101 and <= 1800130 or 50020 or 50030)
-			reason = "该活动已关闭";
-		else if (mid > 0 && !WildStage(mid) && ReadInt(FeatureRow("Dungeon", mid), "onlineCopy", 0) == 1)
-			reason = "单机版不支持联机副本";
-		else return null;
-
-		// 客户端预检读取 canEnter，正式进本则按错误码判断。
-		return route == "scene.copyHandler.canEnterCopy"
-			? new JsonObject { ["code"] = 200, ["canEnter"] = false, ["msg"] = reason }
-			: Error(400, reason);
-	}
-
 	private void PrepareEntryResponse(JsonObject entered)
 	{
-		RepairBagElves(entered);
+		Pets.RepairBagElves(entered);
 		foreach(var source in new[]{info,entered})
 		{
 			foreach(string key in new[]{"p1","p2"})
@@ -109,10 +89,9 @@ internal sealed partial class GameState
 		}
 		RefreshHalos();
 		entered["halo"] = info["halo"].DeepClone();
-		SyncPetBonuses(entered);
-		entered["everyDaySetting"] = WashDay().DeepClone();
-		FullMallContract.SyncLimits(this,entered);
-		entered["localMall"]=FullMallContract.Table(this,"Mall").DeepClone();
+		Pets.SyncPetBonuses(entered);
+		entered["everyDaySetting"] = Equipment.WashDay().DeepClone();
+		Shop.PrepareEntry(entered);
 		// 翅膀激活的被动加成与当前穿戴的翅膀无关。
 		var scores = GiftHandlerContract.Power(this);
 		entered["power"] = scores["power"].DeepClone();
@@ -126,22 +105,6 @@ internal sealed partial class GameState
 				if (passive != 0) player[key] = ReadDouble(role,key,0) + passive;
 			}
 		}
-	}
-
-	private void CompleteStageRequest(string route, int stage, JsonObject reply)
-	{
-		if (route is EntryRoute or "scene.copyHandler.createSinglePlayerCopy") stageCards = null;
-		if (route != "scene.copyHandler.finishSingleCopy" || stage <= 0) return;
-		PrepareStageCards(StageParent(stage), reply);
-		if (WildStage(stage) && ReadInt(reply, "win", 0) == 1)
-		{
-			int mapId = stage - 10000;
-			ProgressConsistency.RecordWin(this, mapId, Math.Max(1, ReadInt(reply, "star", 1)), ReadInt(reply, "starInfo", 1));
-			reply["dungeon"] = StageRecord(mapId).DeepClone();
-			StageCounters(reply);
-			Save();
-		}
-		if (Nightmare(stage)) StageCounters(reply);
 	}
 
 	private static bool IsOnlineRoute(string route)
@@ -167,134 +130,6 @@ internal sealed partial class GameState
 	private void SaveClientStore(JsonObject payload)
 	{
 		ProgressConsistency.SaveClientStore(this, payload);
-	}
-
-	private JsonObject CreateSinglePlayerCopy(JsonObject payload)
-	{
-		int mid = ReadInt(payload, "mid", 0);
-		bool isDaily = payload["localDailyToken"] != null || payload["localDailySession"] != null;
-		bool isActivity = payload["localActivitySession"] != null || payload["localActivityEntry"] != null;
-		if (mid > 0 && !isDaily && !isActivity)
-		{
-			string reason = CheckDungeonUnlock(mid);
-			if (reason != null)
-			{
-				return Error(400, reason);
-			}
-		}
-		return DailyHandlerContract.Create(this, payload);
-	}
-
-	// 副本解锁：needLevel + prevId 全部通关
-	private string? CheckDungeonUnlock(int mid)
-	{
-		JsonObject? dungeon = FeatureRow("Dungeon", mid);
-		if (dungeon == null)
-		{
-			return null;
-		}
-		int needLevel = ReadInt(dungeon, "needLevel", 1);
-		if (ReadInt(info["p1"] as JsonObject, "level", 1) < needLevel)
-		{
-			return "角色等级不足，需要" + needLevel + "级";
-		}
-		string prevId = ReadString(dungeon, "prevId", "-1");
-		foreach (string part in prevId.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-		{
-			if (!int.TryParse(part, out int prev) || prev <= 0)
-			{
-				continue;
-			}
-			if (!IsDungeonPassed(prev))
-			{
-				JsonObject? prevDungeon = FeatureRow("Dungeon", prev);
-				return "必须先通关" + (prevDungeon != null ? ReadString(prevDungeon, "name", prev.ToString()) : prev.ToString());
-			}
-		}
-		return null;
-	}
-
-	private JsonArray BuildCopyDrops(int mid, int rnd)
-	{
-		return BlessingRewards.BuildDrops(this, mid, rnd);
-	}
-
-	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed)
-	{
-		if (drop.Exp > 0)
-		{
-			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "exp", drop.Exp));
-		}
-		if (drop.Spirit > 0)
-		{
-			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "spirit", drop.Spirit));
-		}
-		int num = Math.Clamp(drop.ItemMaxNum, 0, 10);
-		for (int i = 0; i < num; i++)
-		{
-			int num2 = drop.SelectItem(seed + (uint)i);
-			if (num2 > 0)
-			{
-				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "item", num2.ToString(CultureInfo.InvariantCulture), 1));
-			}
-		}
-		int num3 = Math.Clamp(drop.EquipMaxNum, 0, 10);
-		for (int j = 0; j < num3; j++)
-		{
-			int num4 = drop.SelectEquipment(seed + 1000 + (uint)j);
-			if (num4 > 0)
-			{
-				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "equipment", num4.ToString(CultureInfo.InvariantCulture), 1));
-			}
-		}
-	}
-
-	internal static JsonObject CreateDrop(int dropIndex, int monsterId, int index, string type, string subType, int count)
-	{
-		return new JsonObject
-		{
-			["dropIndex"] = dropIndex,
-			["monsterId"] = monsterId,
-			["index"] = index,
-			["type"] = type,
-			["subType"] = subType,
-			["count"] = count
-		};
-	}
-
-	private JsonObject SyncDropInfo(JsonObject payload)
-	{
-		return StageContract.Sync(this, payload);
-	}
-
-	private static int DecodeDropIndex(JsonObject payload, JsonObject copy, int count)
-	{
-		int num = ReadInt(payload, "index", ReadInt(payload, "i", -1));
-		if (num < 0)
-		{
-			return -1;
-		}
-		if (payload["key"] == null)
-		{
-			if (num < 0 || num >= count)
-			{
-				return -1;
-			}
-			return num;
-		}
-		int num2 = ReadInt(payload, "key", 0);
-		int num3 = ReadInt(copy, "rnd", 0);
-		int num4 = ReadInt(copy, "serverRnd", num3);
-		int num5 = (num ^ (num4 ^ num3)) - (num2 ^ num3);
-		if (num5 >= 0 && num5 < count)
-		{
-			return num5;
-		}
-		if (num < 0 || num >= count)
-		{
-			return -1;
-		}
-		return num;
 	}
 
 	internal JsonObject ApplyDropGive(JsonObject drop) => Rewards.GrantDrop(drop);
@@ -370,8 +205,8 @@ internal sealed partial class GameState
 		StoryPrototype.OnEnter(this, jsonObject);
 		// 新角色的剧情初始化会重建货币和光环字段，必须在其完成后恢复整个账户钱包。
 		AccountWallet.Restore(this, wallet);
-		RestoreStageProgress();
-		RefreshStageDay();
+		Stages.RestoreStageProgress();
+		Stages.RefreshStageDay();
 		UpdateActiveRecordSummary(jsonObject);
 		info["sceneId"] = 1;
 		info["serverTime"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -387,7 +222,7 @@ internal sealed partial class GameState
 	{
 		JsonObject jsonObject = CollectionBonus.Entry(this);
 		FirstRecharge.Decorate(this, jsonObject);
-		StageCounters(jsonObject);
+		Stages.StageCounters(jsonObject);
 		jsonObject["sweepEnergy"]=ReadInt(info,"sweepEnergy",0);
 		return jsonObject;
 	}
@@ -466,9 +301,9 @@ internal sealed partial class GameState
 		return jsonObject2;
 	}
 
-	private bool ShouldBridgeLegacyWingTask()
+	internal bool ShouldBridgeLegacyWingTask()
 	{
-		if (FindQuest(1) != null)
+		if (Quests.FindQuest(1) != null)
 		{
 			return false;
 		}
@@ -645,7 +480,7 @@ internal sealed partial class GameState
 		return jsonObject;
 	}
 
-	private JsonObject BuildClientEquipmentBag(int capacity)
+	internal JsonObject BuildClientEquipmentBag(int capacity)
 	{
 		JsonArray jsonArray = new JsonArray();
 		JsonObject obj = info["p1"]?.AsObject();
@@ -698,7 +533,7 @@ internal sealed partial class GameState
 		return jsonArray;
 	}
 
-	private static JsonObject BuildClientWing(JsonObject source)
+	internal static JsonObject BuildClientWing(JsonObject source)
 	{
 		JsonObject jsonObject = source.DeepClone().AsObject();
 		int face = ReadInt(jsonObject, "face", ReadInt(jsonObject, "wingFacade", 0));
@@ -758,11 +593,6 @@ internal sealed partial class GameState
 			return null;
 		}
 		return jsonObject2.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>().FirstOrDefault((JsonObject wing) => ReadInt(wing, "status", 0) > 0);
-	}
-
-	private JsonObject FinishCopy(JsonObject payload)
-	{
-		return StageContract.Finish(this, payload);
 	}
 
 }

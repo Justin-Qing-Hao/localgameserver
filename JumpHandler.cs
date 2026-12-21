@@ -154,7 +154,7 @@ internal static class JumpHandlerContract
 
 	private static JsonObject Rules(GameState s)
 	{
-		JsonObject jsonObject = (JsonObject)MarketplaceSpecialGrant.Table(s, "LocalJumpRules");
+		JsonObject jsonObject = s.Config.Game("LocalJumpRules");
 		if (N(jsonObject["version"]) != 1 || N(jsonObject["jump"]?["freeNum"]) != 3 || N(jsonObject["jump"]?["freeResurrectionNum"]) != 3 || N(jsonObject["jump"]?["meterMax"]) != 200 || N(jsonObject["jump"]?["challengeAgainTicket"]) != 100)
 		{
 			throw new InvalidOperationException("Invalid jump rules");
@@ -413,7 +413,7 @@ internal static class JumpHandlerContract
 		{
 			throw new InvalidOperationException("Invalid jump reward");
 		}
-		JsonObject jsonObject3 = (JsonObject)MarketplaceSpecialGrant.Table(s, "Prop");
+		JsonObject jsonObject3 = s.Config.Game("Prop");
 		JsonArray jsonArray = new JsonArray();
 		if (num2 > 0)
 		{

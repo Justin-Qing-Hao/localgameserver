@@ -2,30 +2,14 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class MonthlySigninContract
 {
 
-	private static object Field(object s, string n)
+	private static JsonObject Info(GameState s)
 	{
-		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
-	}
-
-	private static void Set(object s, string n, object v)
-	{
-		s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, v);
-	}
-
-	private static object Call(object s, string n, object[] args)
-	{
-		return s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, args);
-	}
-
-	private static JsonObject Info(object s)
-	{
-		return (JsonObject)Field(s, "info");
+		return s.info;
 	}
 
 	private static string S(JsonNode n)
@@ -49,8 +33,8 @@ internal static class MonthlySigninContract
 		};
 	}
 
-	private static JsonObject Table(object s, string name) =>
-		((GameState)s).Config.Game(name);
+	private static JsonObject Table(GameState s, string name) =>
+		s.Config.Game(name);
 
 	private static DateTime Today()
 	{
@@ -83,9 +67,9 @@ internal static class MonthlySigninContract
 		return false;
 	}
 
-	private static bool Active(object s)
+	private static bool Active(GameState s)
 	{
-		JsonObject jsonObject = (JsonObject)Field(s, "user");
+		JsonObject jsonObject = s.user;
 		JsonArray jsonArray = jsonObject["records"] as JsonArray;
 		int num = N(jsonObject["__activeSlot"]);
 		return jsonArray != null && num >= 0 && num < jsonArray.Count && jsonArray[num] is JsonObject && N(jsonArray[num]["status"], 0) != 0 && Info(s)["p1"] is JsonObject;
@@ -231,7 +215,7 @@ internal static class MonthlySigninContract
 		return dictionary;
 	}
 
-	private static string Capacity(object s, JsonObject info, JsonArray give, int costItem, int costCount)
+	private static string Capacity(GameState s, JsonObject info, JsonArray give, int costItem, int costCount)
 	{
 		JsonObject jsonObject = Table(s, "Prop");
 		JsonObject jsonObject2 = (JsonObject)info["bag"];
@@ -297,7 +281,7 @@ internal static class MonthlySigninContract
 		return num;
 	}
 
-	private static JsonObject Execute(object s, string route, JsonObject request)
+	private static JsonObject Execute(GameState s, string route, JsonObject request)
 	{
 		if (!Active(s))
 		{
@@ -416,7 +400,7 @@ internal static class MonthlySigninContract
 				{
 					throw new InvalidDataException("Invalid resign item");
 				}
-				if (((GameState)s).Inventory.Count(num3) < num4)
+				if (s.Inventory.Count(num3) < num4)
 				{
 					return Error("补签卡不足，未扣费");
 				}
@@ -427,7 +411,7 @@ internal static class MonthlySigninContract
 				{
 					throw new InvalidDataException("Invalid resign price");
 				}
-				if (((GameState)s).Wallet.Get("ticket") < num5)
+				if (s.Wallet.Get("ticket") < num5)
 				{
 					return Error("点券不足，未补签或扣费");
 				}
@@ -442,14 +426,14 @@ internal static class MonthlySigninContract
 			return Error(text4);
 		}
 		JsonObject v = (JsonObject)jsonObject.DeepClone();
-		JsonObject v2 = (JsonObject)((JsonObject)Field(s, "user")).DeepClone();
+		JsonObject v2 = (JsonObject)(s.user).DeepClone();
 		try
 		{
 			Normalize(jsonObject, dateTime);
 			JsonObject jsonObject8 = (JsonObject)jsonObject["signinMonth"][text3];
 			if (num3 > 0)
 			{
-				((GameState)s).Inventory.Consume(num3, num4);
+				s.Inventory.Consume(num3, num4);
 				jsonArray2.Add(new JsonObject
 				{
 					["type"] = "item",
@@ -459,7 +443,7 @@ internal static class MonthlySigninContract
 			}
 			if (num5 > 0)
 			{
-				((GameState)s).Wallet.Set("ticket", checked(((GameState)s).Wallet.Get("ticket") - num5));
+				s.Wallet.Set("ticket", checked(s.Wallet.Get("ticket") - num5));
 				jsonArray2.Add(new JsonObject
 				{
 					["type"] = "coin",
@@ -469,10 +453,10 @@ internal static class MonthlySigninContract
 			}
 			foreach (JsonObject item in jsonArray)
 			{
-				((GameState)s).Rewards.Grant(item);
+				s.Rewards.Grant(item);
 			}
 			((JsonObject)jsonObject8[flag ? "totalReward" : "days"])[text2] = true;
-			((GameState)s).Save();
+			s.Save();
 			JsonObject jsonObject10 = new JsonObject
 			{
 				["code"] = 200,
@@ -484,8 +468,8 @@ internal static class MonthlySigninContract
 		}
 		catch
 		{
-			Set(s, "info", v);
-			Set(s, "user", v2);
+			s.info = v;
+			s.user = v2;
 			throw;
 		}
 	}

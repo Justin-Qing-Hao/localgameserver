@@ -2,32 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 
 internal static class StoryPrototype
 {
-
-	private static object Get(object s, string n)
-	{
-		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
-	}
-
-	private static void Set(object s, string n, object v)
-	{
-		s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, v);
-	}
-
-	private static void Invoke(object s, string n, object[] args)
-	{
-		s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, args);
-	}
-
-	private static object Call(object s, string n, object[] args)
-	{
-		return s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, args);
-	}
 
 	private static int Num(JsonNode n, int fallback = 0)
 	{
@@ -53,17 +32,17 @@ internal static class StoryPrototype
 		}
 	}
 
-	private static JsonObject User(object s)
+	private static JsonObject User(GameState s)
 	{
-		return (JsonObject)Get(s, "user");
+		return s.user;
 	}
 
-	private static JsonObject Info(object s)
+	private static JsonObject Info(GameState s)
 	{
-		return (JsonObject)Get(s, "info");
+		return s.info;
 	}
 
-	internal static JsonObject ActiveRecord(object s)
+	internal static JsonObject ActiveRecord(GameState s)
 	{
 		JsonObject jsonObject = User(s);
 		JsonArray jsonArray = jsonObject["records"] as JsonArray;
@@ -71,9 +50,9 @@ internal static class StoryPrototype
 		return (jsonArray != null && num >= 0 && num < jsonArray.Count) ? (jsonArray[num] as JsonObject) : null;
 	}
 
-	internal static bool IsStory(object s)
+	internal static bool IsStory(GameState s)
 	{
-		return Flag((Get(s, "info") is JsonObject jsonObject) ? jsonObject["__storyMode"] : null) || Flag(ActiveRecord(s)?["__storyMode"]);
+		return Flag((s.info is JsonObject jsonObject) ? jsonObject["__storyMode"] : null) || Flag(ActiveRecord(s)?["__storyMode"]);
 	}
 
 	internal static bool IsStoryInfo(JsonObject info)
@@ -81,21 +60,8 @@ internal static class StoryPrototype
 		return Flag(info?["__storyMode"]);
 	}
 
-	private static JsonObject GetConfig(object s, string file, string key) =>
-		((GameState)s).Config.Game(file)[key] as JsonObject;
-
-	private static bool IsMainCopy(object s, int mid)
-	{
-		JsonObject jsonObject = ((GameState)s).Config.Game("TaskType");
-		foreach (KeyValuePair<string, JsonNode> item in jsonObject)
-		{
-			if (item.Value is JsonObject jsonObject2 && Num(jsonObject2["label"], -1) == 0 && Num(jsonObject2["dungeonId"], -1) == mid)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
+	private static JsonObject GetConfig(GameState s, string file, string key) =>
+		s.Config.Game(file)[key] as JsonObject;
 
 	private static JsonObject Q(int id)
 	{
@@ -108,7 +74,7 @@ internal static class StoryPrototype
 		};
 	}
 
-	internal static JsonObject Route(JsonObject result, GameState s, string route, JsonObject payload)
+	internal static JsonObject PrepareRecord(JsonObject result, GameState s, string route, JsonObject payload)
 	{
 		if (route == "connector.roleHandler.createRecord" && result != null && Num(result["code"]) == 200)
 		{
@@ -125,175 +91,21 @@ internal static class StoryPrototype
 			s.Save();
 			return result;
 		}
-		if (result == null && route == "scene.skillHandler.skillUpgrade")
-		{
-			return UpgradeSkillStrict(s, payload);
-		}
-		if (result == null && route == "scene.localAdminHandler.save")
-		{
-			return ManualSave(s);
-		}
-		if (result == null && route == "scene.localAdminHandler.apply")
-		{
-			return Admin(s, payload);
-		}
-		if (result != null || !IsStory(s))
-		{
-			return result;
-		}
-		switch (route)
-		{
-		case "scene.questHandler.commitQuest":
-			return Commit(s, payload);
-		case "scene.copyHandler.finishSingleCopy":
-			return Finish(s, payload);
-		default:
-			if (!(route == "scene.copyHandler.createSinglePlayerCopy"))
-			{
-				break;
-			}
-			goto case "scene.copyHandler.canEnterCopy";
-		case "scene.copyHandler.canEnterCopy":
-		{
-			JsonObject config = GetConfig(s, "Dungeon", Num(payload["mid"], -1).ToString());
-			bool flag = config != null;
-			if (flag)
-			{
-				int num = Num(Info(s)["p1"]?["level"], 1);
-				flag = num >= Num(config["needLevel"], 1);
-				string text = config["prevId"]?.ToString() ?? "-1";
-				string[] array = text.Split(';');
-				foreach (string s2 in array)
-				{
-					if (!int.TryParse(s2, out var result2) || result2 <= 0)
-					{
-						continue;
-					}
-					bool flag2 = false;
-					foreach (JsonNode item in (JsonArray)Info(s)["dungeon"])
-					{
-						if (Num(item?["id"]) == result2 && Num(item?["passNum"]) > 0)
-						{
-							flag2 = true;
-						}
-					}
-					if (!flag2)
-					{
-						flag = false;
-					}
-				}
-			}
-			if (route == "scene.copyHandler.canEnterCopy")
-			{
-				return new JsonObject
-				{
-					["code"] = 200,
-					["canEnter"] = flag
-				};
-			}
-			if (!flag)
-			{
-				return new JsonObject
-				{
-					["code"] = 403,
-					["msg"] = "关卡尚未解锁"
-				};
-			}
-			break;
-		}
-		}
-		return null;
+		return result;
 	}
 
-	private static int Whole(JsonNode n, int fallback = -1)
-	{
-		if (n == null)
-		{
-			return fallback;
-		}
-		if (!decimal.TryParse(n.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var result) || result < -2147483648m || result > 2147483647m || decimal.Truncate(result) != result)
-		{
-			return fallback;
-		}
-		return (int)result;
-	}
-
-	private static JsonObject SkillError(string text)
-	{
-		return new JsonObject
-		{
-			["code"] = 500,
-			["error"] = text
-		};
-	}
-
-	private static JsonObject UpgradeSkillStrict(object s, JsonObject payload)
-	{
-		return SkillLifecycle.Upgrade(s, payload);
-	}
-
-	private static JsonObject ManualSave(object s)
+	internal static JsonObject ManualSave(GameState s)
 	{
 		if (ActiveRecord(s) == null || !(Info(s)["p1"] is JsonObject))
 		{
 			return Err("请先进入存档");
 		}
-		((GameState)s).Save();
+		s.Save();
 		return new JsonObject
 		{
 			["code"] = 200,
 			["saved"] = true
 		};
-	}
-
-	private static JsonObject Admin(object s, JsonObject payload)
-	{
-		if (ActiveRecord(s) == null || !(Info(s)["p1"] is JsonObject))
-		{
-			return Err("请先进入存档");
-		}
-		int num = Num(payload["vip"], -1);
-		int num2 = Num(payload["spirit"], -1);
-		int num3 = Num(payload["ticket"], -1);
-		if (num < 0 || num > 8 || num2 < 0 || num3 < 0 || num2 > 100000000 || num3 > 100000000)
-		{
-			return Err("输入数值超出范围");
-		}
-		int num4 = ((GameState)s).Wallet.Get("spirit");
-		int num5 = ((GameState)s).Wallet.Get("ticket");
-		if ((long)num4 + (long)num2 > 2000000000 || (long)num5 + (long)num3 > 2000000000)
-		{
-			return Err("余额超出范围");
-		}
-		JsonObject config = GetConfig(s, "VIP", num.ToString());
-		if (config == null)
-		{
-			return Err("VIP 配置不存在");
-		}
-		((GameState)s).Wallet.Set("spirit", num4 + num2);
-		((GameState)s).Wallet.Set("ticket", num5 + num3);
-		JsonObject jsonObject = new JsonObject
-		{
-			["level"] = num,
-			["exp"] = Num(config["vipExp"])
-		};
-		Info(s)["vip"] = jsonObject.DeepClone();
-		((GameState)s).Save();
-		JsonObject jsonObject2 = new JsonObject();
-		jsonObject2["code"] = 200;
-		jsonObject2["vip"] = jsonObject;
-		jsonObject2["give"] = new JsonArray(new JsonObject
-		{
-			["type"] = "coin",
-			["subType"] = "spirit",
-			["count"] = num2
-		}, new JsonObject
-		{
-			["type"] = "coin",
-			["subType"] = "ticket",
-			["count"] = num3
-		});
-		return jsonObject2;
 	}
 
 	private static JsonObject Err(string text)
@@ -305,7 +117,7 @@ internal static class StoryPrototype
 		};
 	}
 
-	private static JsonArray Quests(object s)
+	private static JsonArray Quests(GameState s)
 	{
 		JsonObject jsonObject = Info(s);
 		JsonObject jsonObject2 = jsonObject["task"] as JsonObject;
@@ -341,7 +153,7 @@ internal static class StoryPrototype
 		};
 	}
 
-	private static JsonObject Commit(object s, JsonObject payload)
+	internal static JsonObject Commit(GameState s, JsonObject payload)
 	{
 		int id = Num(payload["qId"], -1);
 		JsonArray jsonArray = Quests(s);
@@ -386,7 +198,7 @@ internal static class StoryPrototype
 						["subType"] = array4[j],
 						["count"] = result
 					};
-					JsonObject value = ((GameState)s).Rewards.GrantDrop(jsonObject2);
+					JsonObject value = s.Rewards.GrantDrop(jsonObject2);
 					jsonArray2.Add(value);
 				}
 			}
@@ -400,8 +212,8 @@ internal static class StoryPrototype
 			jsonArray.Add(jsonObject3);
 			jsonArray3.Add(jsonObject3.DeepClone());
 		}
-		Invoke(s, "SyncQuestAlias", Array.Empty<object>());
-		((GameState)s).Save();
+		s.Quests.SyncQuestAlias();
+		s.Save();
 		JsonObject jsonObject4 = new JsonObject
 		{
 			["code"] = 200,
@@ -414,11 +226,6 @@ internal static class StoryPrototype
 			jsonObject4["__storyEvents"] = new JsonArray(Event("onQuestNew", jsonArray3));
 		}
 		return jsonObject4;
-	}
-
-	private static JsonObject Finish(GameState s, JsonObject payload)
-	{
-		return StageContract.Finish(s, payload);
 	}
 
 	internal static void Push(Stream stream, JsonObject result)
@@ -449,7 +256,7 @@ internal static class StoryPrototype
 		result.Remove("__storyEvents");
 	}
 
-	private static void InitRole(object s, JsonObject role, int id)
+	private static void InitRole(GameState s, JsonObject role, int id)
 	{
 		role["__storyMode"] = true;
 		JsonObject config = GetConfig(s, "Role", id.ToString());
@@ -524,12 +331,12 @@ internal static class StoryPrototype
 			jsonObject2["skillXp"] = int.Parse(array2[5]);
 		}
 		role["keyboard"] = jsonObject2;
-		role["takeSkills"] = (JsonObject)s.GetType().GetMethod("BuildTakeSkillsSnapshot", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { jsonObject2 });
+		role["takeSkills"] = GameState.BuildTakeSkillsSnapshot(jsonObject2);
 		role["starterEquipmentRole"] = id;
 		SkillLifecycle.Initialize(s, role);
 	}
 
-	internal static void OnEnter(object s, JsonObject role)
+	internal static void OnEnter(GameState s, JsonObject role)
 	{
 		JsonObject jsonObject = ActiveRecord(s);
 		if (!Flag(jsonObject?["__storyMode"]))
@@ -583,114 +390,7 @@ internal static class StoryPrototype
 			}
 		}
 		jsonObject["__storySetup"] = true;
-		Invoke(s, "SaveActiveRoleLoadout", new object[1] { role });
+		s.SaveActiveRoleLoadout(role);
 	}
 
-	private static JsonObject FinishBeforeProgressFix(object P_0, JsonObject P_1)
-	{
-		if (!(Get(P_0, "activeCopy") is JsonObject jsonObject))
-		{
-			return Err("没有进行中的关卡");
-		}
-		int num = Num(jsonObject["mid"], -1);
-		bool flag = Flag(P_1["win"]) || Num(P_1["win"]) > 0;
-		if (!IsMainCopy(P_0, num))
-		{
-			JsonArray jsonArray = Quests(P_0);
-			JsonObject jsonObject2 = new JsonObject();
-			foreach (JsonNode item in jsonArray)
-			{
-				if (!(item is JsonObject jsonObject3))
-				{
-					continue;
-				}
-				JsonObject config = GetConfig(P_0, "TaskType", Num(jsonObject3["id"]).ToString());
-				if (config != null && Num(config["label"], -1) == 0)
-				{
-					jsonObject2[Num(jsonObject3["id"]).ToString()] = jsonObject3.DeepClone();
-					if (Num(jsonObject3["status"]) == 1)
-					{
-						jsonObject3["status"] = 0;
-					}
-				}
-			}
-			JsonObject result = (JsonObject)Call(P_0, "FinishCopy", new object[1] { P_1 });
-			foreach (JsonNode item2 in jsonArray)
-			{
-				if (item2 is JsonObject jsonObject4 && jsonObject2[Num(jsonObject4["id"]).ToString()] is JsonObject jsonObject5)
-				{
-					jsonObject4["status"] = jsonObject5["status"]?.DeepClone();
-					jsonObject4["progress"] = jsonObject5["progress"]?.DeepClone();
-				}
-			}
-			Invoke(P_0, "SyncQuestAlias", Array.Empty<object>());
-			((GameState)P_0).Save();
-			return result;
-		}
-		if (!flag)
-		{
-			Set(P_0, "activeCopy", null);
-			((GameState)P_0).Save();
-			return new JsonObject
-			{
-				["code"] = 200,
-				["isWin"] = false,
-				["win"] = 0,
-				["star"] = 0,
-				["exp"] = 0,
-				["money"] = 0,
-				["items"] = new JsonArray(),
-				["drops"] = new JsonArray()
-			};
-		}
-		JsonObject jsonObject6 = (JsonObject)Info(P_0)["task"];
-		JsonNode value = Quests(P_0).DeepClone();
-		jsonObject6["quest"] = new JsonArray();
-		JsonObject jsonObject7 = (JsonObject)Call(P_0, "FinishCopy", new object[1] { P_1 });
-		jsonObject6["quest"] = value;
-		JsonArray jsonArray2 = Info(P_0)["dungeon"] as JsonArray;
-		if (jsonArray2 == null)
-		{
-			jsonArray2 = new JsonArray();
-			Info(P_0)["dungeon"] = jsonArray2;
-		}
-		JsonObject jsonObject8 = Find(jsonArray2, num);
-		if (jsonObject8 == null)
-		{
-			jsonObject8 = new JsonObject
-			{
-				["id"] = num,
-				["passNum"] = 0,
-				["dailyCount"] = 0,
-				["allCount"] = 0,
-				["star"] = 0,
-				["starInfo"] = 0
-			};
-			jsonArray2.Add(jsonObject8);
-		}
-		jsonObject8["passNum"] = Num(jsonObject8["passNum"]) + 1;
-		jsonObject8["allCount"] = Num(jsonObject8["allCount"]) + 1;
-		jsonObject8["star"] = Math.Max(Num(jsonObject8["star"]), Num(P_1["star"]));
-		JsonArray jsonArray3 = new JsonArray();
-		foreach (JsonNode item3 in Quests(P_0))
-		{
-			if (item3 is JsonObject jsonObject9 && Num(jsonObject9["status"]) == 1)
-			{
-				JsonObject config2 = GetConfig(P_0, "TaskType", Num(jsonObject9["id"]).ToString());
-				if (config2 != null && Num(config2["label"], -1) == 0 && Num(config2["dungeonId"], -1) == num)
-				{
-					jsonObject9["status"] = 2;
-					jsonObject9["progress"] = new JsonObject { ["1"] = 1 };
-					jsonArray3.Add(jsonObject9.DeepClone());
-				}
-			}
-		}
-		Invoke(P_0, "SyncQuestAlias", Array.Empty<object>());
-		((GameState)P_0).Save();
-		if (jsonArray3.Count > 0)
-		{
-			jsonObject7["__storyEvents"] = new JsonArray(Event("onQuestFinish", jsonArray3));
-		}
-		return jsonObject7;
-	}
 }
