@@ -58,8 +58,7 @@ internal sealed partial class ItemModule
            !game.petDefinitions.TryGetValue(ReadInt(egg,"petId",0),out var seed))
             return Error(400,"宠物蛋配置缺失");
         string entity=Guid.NewGuid().ToString("N");
-        var pet=new JsonObject { ["level"]=1 };
-        game.MergePetDefaults(pet,seed,entity,0);
+        var pet = CreatePetBase(seed, entity, fightStatus: 0, level: 1);
         foreach(string field in new[]{"hpQualification","reHpQualification","atkQualification",
             "defQualification","physical","bone","capacity"})
         {

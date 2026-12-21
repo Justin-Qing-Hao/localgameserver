@@ -209,32 +209,18 @@ internal sealed partial class GameState
 	// 把当前宝珠等级同步到身上装备的时装上（脱下/背包里的清零）
 	internal void RefreshEquippedFashionBaoZhu()
 	{
-		string[] players = new string[2] { "p1", "p2" };
-		foreach (string key in players)
+		static void Apply(JsonObject items, int level)
 		{
-			int level = ReadInt(info[key]?["baoZhu"] as JsonObject, "lv", 0);
-			if (info[key]?["equipments"] is JsonObject equips)
-			{
-				foreach (KeyValuePair<string, JsonNode> pair in equips)
-				{
-					if (pair.Value is JsonObject item && ReadString(item, "type", string.Empty) == "fashion")
-					{
-						item["baoZhuLv"] = level;
-					}
-				}
-			}
+			if (items == null) return;
+			foreach (var item in items.Select(pair => pair.Value).OfType<JsonObject>())
+				if (item["type"]?.ToString() == "fashion") item["baoZhuLv"] = level;
 		}
-		if (info["bag"]?["fashion"] is JsonObject bagFashion)
+
+		foreach (string slot in new[] { "p1", "p2" })
 		{
-			int bagLevel = ReadInt(info["p1"]?["baoZhu"] as JsonObject, "lv", 0);
-			foreach (KeyValuePair<string, JsonNode> pair in bagFashion)
-			{
-				if (pair.Value is JsonObject item && ReadString(item, "type", string.Empty) == "fashion")
-				{
-					// 背包里的时装也要显示宝珠等级和属性加成
-					item["baoZhuLv"] = bagLevel;
-				}
-			}
+			int level = ReadInt(info[slot]?["baoZhu"] as JsonObject, "lv", 0);
+			Apply(info[slot]?["equipments"] as JsonObject, level);
+			if (slot == "p1") Apply(info["bag"]?["fashion"] as JsonObject, level);
 		}
 	}
 

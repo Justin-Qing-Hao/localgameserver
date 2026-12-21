@@ -630,7 +630,7 @@ internal static class PetTrialHandlerContract
 				if (!(text2 == "-1"))
 				{
 					JsonObject jsonObject3 = dictionary[text2];
-					num2 = checked(num2 + s.PetAttributePower(jsonObject3));
+					num2 = checked(num2 + s.Power.PetScore(jsonObject3));
 					num3 = Math.Max(num3, N(jsonObject3["level"]));
 				}
 			}

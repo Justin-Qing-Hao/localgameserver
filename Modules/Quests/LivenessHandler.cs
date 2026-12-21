@@ -185,10 +185,11 @@ internal static class LivenessHandlerContract
 				["level"] = N(jsonObject2["level"]),
 				["charId"] = N(jsonObject2["charId"])
 			};
-			string[] array2 = new string[5] { "hpMax", "mpMax", "atk", "phyDef", "magRes" };
+			var attributes = s.Power.RoleAttributes(jsonObject2);
+			string[] array2 = { "hpMax", "mpMax", "atk", "phyDef", "magRes" };
 			foreach (string text in array2)
 			{
-				double num = Convert.ToDouble(s.GetEffectiveRoleAttribute(jsonObject2, text), CultureInfo.InvariantCulture);
+				double num = attributes[text];
 				if (!double.IsFinite(num) || num < 0.0)
 				{
 					throw new InvalidOperationException("Invalid role attribute");

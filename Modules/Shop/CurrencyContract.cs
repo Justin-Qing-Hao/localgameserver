@@ -165,14 +165,14 @@ internal static class CurrencyContract
 		int money2 = s.Wallet.Get("ticket");
 		int num = CurrencyService.FairyBalance(jsonObject);
 		Dictionary<int, long> dictionary = Quantities(jsonObject);
-		dictionary.TryGetValue(101029001, out var value);
+		dictionary.TryGetValue(Jade, out var value);
 		if ((long)money + (long)n2 > 2000000000 || (long)money2 + (long)n3 > 2000000000 || (long)num + (long)n4 > 2000000000 || value + n5 > 2000000000)
 		{
 			return Error("增加后的数量超出上限");
 		}
 		if (n5 > 0)
 		{
-			Delta(dictionary, 101029001, n5);
+			Delta(dictionary, Jade, n5);
 			string text = Capacity(s, dictionary);
 			if (text != null)
 			{
@@ -202,7 +202,7 @@ internal static class CurrencyContract
 		}
 		if (n5 > 0)
 		{
-			JsonObject jsonObject3 = Item(101029001, n5);
+			JsonObject jsonObject3 = Item(Jade, n5);
 			s.Rewards.Grant(jsonObject3);
 			jsonArray.Add(jsonObject3);
 		}
@@ -218,7 +218,7 @@ internal static class CurrencyContract
 
 	private static bool Target(JsonObject row)
 	{
-		return row != null && N(row["type"]) == 8 && ((S(row["consume_type"]) == "coin" && S(row["consume_subType"]) == "fairyMoney") || (S(row["consume_type"]) == "item" && N(row["consume_subType"]) == 101029001));
+		return row != null && N(row["type"]) == 8 && ((S(row["consume_type"]) == "coin" && S(row["consume_subType"]) == "fairyMoney") || (S(row["consume_type"]) == "item" && N(row["consume_subType"]) == Jade));
 	}
 
 	private static DateTime Now()
@@ -348,12 +348,12 @@ internal static class CurrencyContract
 		}
 		else
 		{
-			dictionary.TryGetValue(101029001, out var value);
+			dictionary.TryGetValue(Jade, out var value);
 			if (value < num3)
 			{
 				return Error("乾金玉不足");
 			}
-			Delta(dictionary, 101029001, -num3);
+			Delta(dictionary, Jade, -num3);
 		}
 		Delta(dictionary, id, num4);
 		string text2 = Capacity(s, dictionary);
@@ -367,7 +367,7 @@ internal static class CurrencyContract
 		}
 		else
 		{
-			s.Inventory.Consume(101029001, (int)num3);
+			s.Inventory.Consume(Jade, (int)num3);
 		}
 		JsonObject jsonObject2 = Item(id, (int)num4);
 		s.Rewards.Grant(jsonObject2);
@@ -379,7 +379,7 @@ internal static class CurrencyContract
 			}
 		}
 		s.Save();
-		JsonObject jsonObject3 = (flag ? Coin("fairyMoney", (int)num3) : Item(101029001, (int)num3));
+		JsonObject jsonObject3 = (flag ? Coin("fairyMoney", (int)num3) : Item(Jade, (int)num3));
 		JsonObject jsonObject4 = new JsonObject();
 		jsonObject4["code"] = 200;
 		jsonObject4["consume"] = new JsonArray(jsonObject3);

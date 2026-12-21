@@ -11,33 +11,6 @@ internal sealed partial class PetModule
 {
     private (int Slot, string Entity, JsonObject Values)? pendingPetRoll;
 
-    internal void ApplyPetLevelGrowth(JsonObject pet)
-    {
-        int levels = Math.Clamp(ReadInt(pet,"level",1),1,game.MaxRoleLevel) - 1;
-        var common = game.FeatureRow("Common",1);
-        var previous = pet["localLevelBonus"] as JsonObject;
-        var growth = new JsonObject();
-        void Apply(string attribute, string qualification)
-        {
-            double factor = ReadDouble(common, qualification+"Index", 0);
-            int points = Math.Max(0,ReadInt(pet,qualification,0));
-            int amount = (int)Math.Floor(levels * points * factor + 1e-8);
-            growth[attribute] = amount;
-            // Only change the level component. Evolution and passives own their own deltas.
-            int delta = amount - ReadInt(previous,attribute,0);
-            if (delta == 0) return;
-            int old = ReadInt(pet,attribute,0);
-            pet[attribute] = old + delta;
-            if (attribute == "hpMax")
-                pet["hp"] = Math.Clamp(ReadInt(pet,"hp",old)+delta,0,old+delta);
-        }
-        Apply("hpMax","hpQualification");
-        Apply("reHP","reHpQualification");
-        Apply("atk","atkQualification");
-        Apply("phyDef","defQualification");
-        pet["localLevelBonus"] = growth;
-    }
-
     internal void ShareStageExperience(JsonArray give)
     {
         if (game.info["p1"] is not JsonObject owner || owner["equipments"]?["pet"] is not JsonObject pet)
@@ -70,7 +43,7 @@ internal sealed partial class PetModule
         pet["level"] = level;
         pet["petEXP"] = (int)remaining;
         pet["exp"] = (int)remaining;
-        game.RecalculatePetFightPower(pet);
+        game.Power.RefreshPet(pet);
         game.SaveActiveRoleLoadout(owner);
         give.Add(new JsonObject { ["type"]="petAttr", ["subType"]="petEXP", ["index"]=0,
             ["count"]=credited, ["pet"]=pet.DeepClone() });
@@ -240,7 +213,7 @@ internal sealed partial class PetModule
 				["pet"] = null
 			};
 		}
-		game.RecalculatePetFightPower(jsonObject);
+		game.Power.RefreshPet(jsonObject);
 		game.Save();
 		return new JsonObject
 		{
@@ -293,7 +266,7 @@ internal sealed partial class PetModule
 			["code"] = 200,
 			["pet"] = pet.DeepClone(),
 			["consume"] = PetCost(fruit.Id),
-			["give"] = new JsonArray { BasicAttributeGive(key, roll.Experience) }
+			["give"] = new JsonArray { new JsonObject { ["type"]="basic", ["subType"]=key, ["count"]=roll.Experience } }
 		};
 	}
 

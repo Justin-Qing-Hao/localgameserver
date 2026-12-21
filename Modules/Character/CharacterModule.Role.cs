@@ -113,7 +113,7 @@ internal sealed partial class CharacterModule
 				foreach (var role in roles) Upgrade(role.Value?["equipments"]?["title"] as JsonObject);
 			title = owned;
 		}
-		var result = GiftHandlerContract.Power(game);
+		var result = game.Power.Response();
 		result["id"] = id;
 		result["pNum"] = Math.Clamp(ReadInt(payload,"pNum",1),1,2);
 		result["title"] = title.DeepClone();
@@ -187,21 +187,6 @@ internal sealed partial class CharacterModule
 		game.Save();
 		return jsonObject4;
 	}
-	private JsonObject GetPower()
-	{
-		return BuildPowerResponse();
-	}
-
-	private JsonObject GetAtkPoint(JsonObject payload)
-	{
-		return BuildPowerResponse();
-	}
-
-	private JsonObject BuildPowerResponse()
-	{
-		return GiftHandlerContract.Power(game);
-	}
-
 
     private JsonObject ChangeSecretSkill(JsonObject request, bool upgrade)
     {
@@ -243,9 +228,8 @@ internal sealed partial class CharacterModule
                 return Error(400,"每个技能最多装备三个秘籍");
             book["equip"]=equip;
         }
-        var score = GiftHandlerContract.Power(game);
+        var score = game.Power.Refresh();
         game.Save();
-        return new JsonObject { ["code"]=200, ["consume"]=consume, ["secretSkill"]=role["secretSkill"].DeepClone(),
-            ["power"]=score["power"].DeepClone(), ["fightPower"]=score["p"+(index+1)].DeepClone() };
+        return score.Attach(new JsonObject { ["code"]=200, ["consume"]=consume, ["secretSkill"]=role["secretSkill"].DeepClone() }, index + 1);
     }
 }

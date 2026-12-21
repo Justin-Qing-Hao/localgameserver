@@ -95,7 +95,7 @@ internal sealed partial class PetModule
 
 	internal void SavePetState(JsonObject pet)
 	{
-		game.RecalculatePetFightPower(pet);
+		game.Power.RefreshPet(pet);
 		if (ReadInt(pet, "fightStatus", -1) >= 0)
 		{
 			JsonObject jsonObject = game.info["p1"]?.AsObject();
@@ -166,12 +166,7 @@ internal sealed partial class PetModule
 		jsonObject8["fightStatus"] = -1;
 		jsonObject2[propertyName] = jsonObject8;
 		jsonObject6["equip"] = jsonObject8.DeepClone();
-		game.RecalculatePetFightPower(jsonObject);
-		if (ReadInt(jsonObject, "fightStatus", -1) >= 0)
-		{
-			game.SaveActiveRoleLoadout(game.info["p1"]?.AsObject() ?? new JsonObject());
-		}
-		game.Save();
+		SavePetState(jsonObject);
 		return jsonObject6;
 	}
 
@@ -197,12 +192,7 @@ internal sealed partial class PetModule
 		JsonObject jsonObject4 = game.info["bag"]?.AsObject() ?? CreateBag();
 		game.info["bag"] = jsonObject4;
 		AddItemObjectToBag(jsonObject4, jsonObject3.DeepClone().AsObject());
-		game.RecalculatePetFightPower(jsonObject);
-		if (ReadInt(jsonObject, "fightStatus", -1) >= 0)
-		{
-			game.SaveActiveRoleLoadout(game.info["p1"]?.AsObject() ?? new JsonObject());
-		}
-		game.Save();
+		SavePetState(jsonObject);
 		return new JsonObject
 		{
 			["code"] = 200,
@@ -267,7 +257,7 @@ internal sealed partial class PetModule
 		{
 			jsonObject["fightStatus"] = 0;
 		}
-		game.RecalculatePetFightPower(jsonObject);
+		game.Power.RefreshPet(jsonObject);
 		if (num3)
 		{
 			game.SaveActiveRoleLoadout(game.info["p1"]?.AsObject() ?? new JsonObject());
@@ -425,10 +415,14 @@ internal sealed partial class PetModule
 				if(legacy.Count==0) pet["skill"].AsObject().Remove("aoyi");
 				if(client!=null) client["skill"]=pet["skill"].DeepClone();
 			}
-			game.RecalculatePetFightPower(pet);
+			game.Power.RefreshPet(pet);
 			if(client==null) return;
 			client["aoyiSkill"]=pet["aoyiSkill"]?.DeepClone();
-			client["fightPower"]=pet["fightPower"].DeepClone();
+			// 第二个角色的灵宠可能在生成入档副本后才补齐成长和潜能。同步同一次计算的属性。
+			foreach (string key in CombatPowerService.PetKeys)
+				if (pet[key] != null) client[key] = pet[key].DeepClone();
+			foreach (string key in new[] { "hp", "fightPower", "localLevelBonus", "localPerkBonus", "petPerks" })
+				if (pet[key] != null) client[key] = pet[key].DeepClone();
 		}
 		foreach(string p in new[]{"p1","p2"})
 			Sync(game.info[p]?["equipments"]?["pet"] as JsonObject,entered[p]?["equipments"]?["pet"] as JsonObject);

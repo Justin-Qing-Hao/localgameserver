@@ -235,7 +235,7 @@ internal static class ExchangeHandlerContract
 		int num7 = N(row["sell_subType"]);
 		string text = S(row["consume_type"]);
 		string text2 = S(row["consume_subType"]);
-		if (num2 != 980000000 + num3 || num4 < 9001 || num4 > 9003 || num5 < 1 || num6 < 1 || S(row["sell_type"]) != "item" || S(row["shelfTime"]) != "-1" || S(row["underTime"]) != "-1" || N(row["roleConditions"]) != 0)
+		if (num2 != BaseId + num3 || num4 < 9001 || num4 > 9003 || num5 < 1 || num6 < 1 || S(row["sell_type"]) != "item" || S(row["shelfTime"]) != "-1" || S(row["underTime"]) != "-1" || N(row["roleConditions"]) != 0)
 		{
 			return Error("此兑换配置暂不支持，未消耗物品");
 		}
@@ -352,15 +352,15 @@ internal static class ExchangeHandlerContract
 			int num = N(request["shopId"], -1);
 			JsonObject jsonObject = Table(s, "LocalExchangeShop");
 			JsonObject jsonObject2 = O(jsonObject[num.ToString()]);
-			if (jsonObject2 == null && num > 0 && num < 980000000)
+			if (jsonObject2 == null && num > 0 && num < BaseId)
 			{
-				jsonObject2 = O(jsonObject[(980000000 + num).ToString()]);
+				jsonObject2 = O(jsonObject[(BaseId + num).ToString()]);
 			}
 			if (jsonObject2 != null)
 			{
 				return Buy(s, request, jsonObject2, jsonObject);
 			}
-			if (num >= 980000000 && num < 981000000)
+			if (num >= BaseId && num < 981000000)
 			{
 				return Error("该商品不在当前本地兑换清单中");
 			}

@@ -252,8 +252,7 @@ internal static class DailyFourHandlerContract
 		{
 			return "出战角色等级不足";
 		}
-		JsonObject jsonObject3 = (JsonObject)GiftHandlerContract.Power(s);
-		return (N(jsonObject3["p" + actor]) < N(jsonObject2["powerMin2"])) ? "十绝阵需要48万战力" : null;
+		return (s.Power.Refresh().Player(actor) < N(jsonObject2["powerMin2"])) ? "十绝阵需要48万战力" : null;
 	}
 
 	private static bool Pending(JsonNode r)
@@ -316,7 +315,7 @@ internal static class DailyFourHandlerContract
 		s.Save();
 		JsonObject jsonObject3 = Snapshot(s, bag: true);
 		jsonObject3["localDailyFour"]["gateError"] = Gate(s) ?? "";
-		jsonObject3["localDailyFour"]["power"] = GiftHandlerContract.Power(s) as JsonObject;
+		jsonObject3["localDailyFour"]["power"] = s.Power.Response();
 		JsonObject jsonObject4 = (JsonObject)s.BuildClientEntryInfoBeforeLocalDailyFour();
 		jsonObject3["characters"] = new JsonObject
 		{

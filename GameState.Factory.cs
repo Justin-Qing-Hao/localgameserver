@@ -7,25 +7,6 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private static JsonObject? ParseObject(JsonNode? value)
-	{
-		if (value is JsonObject result)
-		{
-			return result;
-		}
-		if (!(value is JsonValue jsonValue))
-		{
-			return null;
-		}
-		try
-		{
-			return JsonNode.Parse(jsonValue.GetValue<string>())?.AsObject();
-		}
-		catch
-		{
-			return null;
-		}
-	}
 
 	internal static int ReadInt(JsonObject? obj, string key, int fallback)
 	{
@@ -186,34 +167,6 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static JsonObject CreateMagicWeapon(int id, string entityId, int index)
-	{
-		return new JsonObject
-		{
-			["id"] = id,
-			["entityId"] = entityId,
-			["type"] = "amulet",
-			["part"] = "amulet",
-			["index"] = index,
-			["count"] = 1,
-			["name"] = "九环圣经",
-			["level"] = 0,
-			["step"] = 1,
-			["quality"] = 1,
-			["exp"] = 0,
-			["hpMax"] = 1000,
-			["mpMax"] = 200,
-			["atk"] = 100,
-			["phyDef"] = 30,
-			["magRes"] = 30,
-			["growthRate"] = 1,
-			["fiveElements"] = "1",
-			["cd"] = 0,
-			["inlay"] = new JsonObject(),
-			["gemHole"] = new JsonObject()
-		};
-	}
-
 	private IReadOnlyDictionary<int, PetSeed> LoadPetCatalog(string configRoot)
 	{
 		Dictionary<int, PetSeed> dictionary = new Dictionary<int, PetSeed>();
@@ -318,15 +271,6 @@ internal sealed partial class GameState
 		return fallback;
 	}
 
-	private void AddOwnedPetName(JsonObject pet, ISet<string> names)
-	{
-		int key = ReadInt(pet, "id", 0);
-		if (petDefinitions.TryGetValue(key, out PetSeed value))
-		{
-			names.Add(value.Name);
-		}
-	}
-
 	internal void NormalizePetMountState()
 	{
 		JsonObject jsonObject = info["bag"]?.AsObject() ?? CreateBag();
@@ -359,198 +303,22 @@ internal sealed partial class GameState
 			if (ReadInt(pet, field, 0) <= ReadInt(progress, "level", 0))
 				pet[field] = 1 + ReadInt(progress, "level", 0);
 		}
-		int key = ReadInt(pet, "id", 0);
-		RecalculatePetFightPower(pet);
-		if (!petRelations.TryGetValue(key, out PetRelation value))
-		{
-			return;
-		}
-		Ensure(pet, "_isHeTi", false);
-		Ensure(pet, "isInHeti", false);
-		if (active)
-		{
-			pet["fightStatus"] = 0;
-			pet["_isHeTi"] = false;
-			pet["isInHeti"] = false;
-		}
-		else
-		{
-			pet["fightStatus"] = -1;
-			pet["isInHeti"] = false;
-			pet["_isHeTi"] = false;
-		}
-	}
-
-	private static bool ReadBool(JsonObject obj, string key, bool fallback)
-	{
-		JsonNode jsonNode = obj[key];
-		if (jsonNode == null)
-		{
-			return fallback;
-		}
-		try
-		{
-			return jsonNode.GetValue<bool>();
-		}
-		catch
-		{
-			return ReadInt(obj, key, fallback ? 1 : 0) != 0;
-		}
-	}
-
-	internal void MergePetDefaults(JsonObject pet, PetSeed seed, string entityId, int fightStatus)
-	{
-		Ensure(pet, "id", seed.Id);
-		Ensure(pet, "charId", seed.Id);
-		Ensure(pet, "entityId", entityId);
-		Ensure(pet, "type", 1);
-		Ensure(pet, "part", "pet");
-		Ensure(pet, "name", seed.Name);
-		Ensure(pet, "nickName", "");
-		if (IsPlaceholderName(ReadString(pet, "name", string.Empty)))
-		{
-			pet["name"] = seed.Name;
-		}
-		if (IsPlaceholderName(ReadString(pet, "nickName", string.Empty)))
-		{
-			pet["nickName"] = "";
-		}
-		Ensure(pet, "userName", "Local Player");
-		Ensure(pet, "level", 30);
-		Ensure(pet, "petEXP", 0);
-		Ensure(pet, "quality", seed.Quality);
-		Ensure(pet, "hp", seed.HpMax);
-		Ensure(pet, "hpMax", seed.HpMax);
-		Ensure(pet, "mp", 1000);
-		Ensure(pet, "mpMax", 1000);
-		Ensure(pet, "atk", seed.Atk);
-		Ensure(pet, "phyDef", seed.PhyDef);
-		Ensure(pet, "magRes", seed.PhyDef);
-		Ensure(pet, "reHP", seed.ReHp);
-		Ensure(pet, "reMP", 0);
-		Ensure(pet, "hit", 0);
-		Ensure(pet, "dodge", 0);
-		Ensure(pet, "critical", 0);
-		Ensure(pet, "toughness", 0);
-		Ensure(pet, "guardian", 0);
-		Ensure(pet, "lucky", 0);
-		Ensure(pet, "hpQualification", seed.HpQualification);
-		Ensure(pet, "reHpQualification", seed.ReHpQualification);
-		Ensure(pet, "atkQualification", seed.AtkQualification);
-		Ensure(pet, "defQualification", seed.DefQualification);
-		Ensure(pet, "physical", seed.TrainMax);
-		Ensure(pet, "bone", seed.TrainMax);
-		Ensure(pet, "capacity", seed.TrainMax);
-		EnsureObjectOn(pet, "physicalProgress");
-		EnsureObjectOn(pet, "boneProgress");
-		EnsureObjectOn(pet, "capacityProgress");
-		Ensure(pet, "sex", 1);
-		Ensure(pet, "roost", 2);
-		Ensure(pet, "grow", seed.Grow);
-		Ensure(pet, "character", 13);
-		Ensure(pet, "switchAble", 0);
-		Ensure(pet, "isInHeti", false);
-		Ensure(pet, "_isHeTi", false);
-		Ensure(pet, "facadeId", -1);
-		Ensure(pet, "showFace", 1);
-		EnsureObjectOn(pet, "facades");
-		EnsureObjectOn(pet, "equipments");
-		EnsureObjectOn(pet, "petPerks");
-		EnsureObjectOn(pet, "skill");
-		JsonObject jsonObject = pet["skill"].AsObject();
-		EnsureObjectOn(jsonObject, "pet");
-		EnsureObjectOn(jsonObject, "horse");
-		EnsureObjectOn(jsonObject, "passivity");
-		JsonObject jsonObject2 = jsonObject["pet"].AsObject();
-		int[] skills = seed.Skills;
-		for (int i = 0; i < skills.Length; i++)
-		{
-			int num = skills[i];
-			if (jsonObject2[num.ToString()] == null)
-			{
-				jsonObject2[num.ToString()] = 10;
-			}
-		}
-		EnsureObjectOn(pet, "aoyiSkill");
-		JsonObject obj = pet["aoyiSkill"].AsObject();
-		EnsureObjectOn(obj, "pet");
-		EnsureObjectOn(obj, "horse");
-		pet["fightStatus"] = fightStatus;
-		RecalculatePetFightPower(pet);
-	}
-
-	private static bool IsPlaceholderName(string value)
-	{
-		if (value.Length > 0)
-		{
-			return value.All((char character) => character == '?');
-		}
-		return false;
-	}
-
-	internal void RecalculatePetFightPower(JsonObject pet)
-	{
-		Pets.ApplyPetLevelGrowth(pet);
-		var previous = pet["localPerkBonus"] as JsonObject;
-		var bonus = new JsonObject();
-		if (pet["skill"]?["passivity"] is JsonObject learned)
-		{
-			var table = FeatureTable("PetPerks");
-			foreach (var pair in learned)
-			{
-				if (table[pair.Key + "_" + pair.Value] is not JsonObject row) continue;
-				string field = ReadString(row, "attributeT1", "");
-				if (field.Length == 0) continue;
-				bonus[field] = (int)Math.Floor(ReadDouble(row,"attributeV1",0) +
-					ReadDouble(row,"boneValue",0) * ReadInt(pet,"bone",0));
-			}
-		}
-		foreach (string key in PetPowerAttributes)
-		{
-			int added = ReadInt(bonus,key,0);
-			int delta = added - ReadInt(previous,key,0);
-			if (delta != 0) pet[key] = ReadInt(pet,key,0) + delta;
-			if (key=="hpMax" && delta!=0)
-				pet["hp"] = Math.Clamp(ReadInt(pet,"hp",0)+delta,0,ReadInt(pet,key,0));
-		}
-		pet["localPerkBonus"] = bonus;
-		pet["petPerks"] = bonus.DeepClone();
-		pet["fightPower"] = PetAttributePower(pet);
-	}
-
-	// Pet MP is a placeholder and does not appear on the pet panel.
-	internal static readonly string[] PetPowerAttributes =
-		{ "hpMax", "atk", "phyDef", "reHP", "critical", "hit", "dodge", "guardian", "lucky", "toughness" };
-
-	internal int PetAttributePower(JsonObject pet)
-	{
-		double total = 0;
-		foreach (string key in PetPowerAttributes)
-		{
-			// Passive bonuses have already been merged into the pet above.
-			double value = ReadDouble(pet, key, 0);
-			if (pet["equipments"] is JsonObject slots)
-			{
-				foreach (var slot in slots)
-				{
-					if (slot.Value is not JsonObject equipment) continue;
-					value += slot.Key=="petElf" ? ReadDouble(equipment,key,0) : GetEquipmentAttributeTotal(equipment,key);
-					if (slot.Key == "petElf" && equipment["petElfAtt"]?["special"] is JsonObject special)
-						value += ReadDouble(special, key, 0);
-				}
-			}
-			total += value * AttributePowerWeight(key);
-		}
-		return ClampPowerToInt(total);
-	}
-
-	internal double AttributePowerWeight(string key)
-	{
-		RolePowerWeightFallback.TryGetValue(key, out double fallback);
-		return Math.Max(0, powerAttributeCatalog.GetWeight(1, key, fallback));
+		Power.RefreshPet(pet);
+		if (!petRelations.ContainsKey(ReadInt(pet, "id", 0))) return;
+		pet["fightStatus"] = active ? 0 : -1;
+		pet["_isHeTi"] = false;
+		pet["isInHeti"] = false;
 	}
 
 	internal JsonObject CreateLocalPet(PetSeed seed, string entityId, int fightStatus)
+	{
+		var pet = CreatePetBase(seed, entityId, fightStatus, 30);
+		Power.RefreshPet(pet);
+		return pet;
+	}
+
+	// 孵蛋需要先随机生成资质、天赋和技能，填完后再计算等级和潜能。
+	internal static JsonObject CreatePetBase(PetSeed seed, string entityId, int fightStatus, int level)
 	{
 		JsonObject jsonObject = new JsonObject();
 		int[] skills = seed.Skills;
@@ -558,7 +326,7 @@ internal sealed partial class GameState
 		{
 			jsonObject[num.ToString()] = 10;
 		}
-		var pet = new JsonObject
+		return new JsonObject
 		{
 			["id"] = seed.Id,
 			["charId"] = seed.Id,
@@ -568,7 +336,7 @@ internal sealed partial class GameState
 			["name"] = seed.Name,
 			["nickName"] = "",
 			["userName"] = "Local Player",
-			["level"] = 30,
+			["level"] = level,
 			["petEXP"] = 0,
 			["quality"] = seed.Quality,
 			["fightStatus"] = fightStatus,
@@ -633,8 +401,6 @@ internal sealed partial class GameState
 				["horse"] = new JsonObject()
 			}
 		};
-		RecalculatePetFightPower(pet);
-		return pet;
 	}
 
 	private void Ensure(string key, JsonNode value)

@@ -459,14 +459,14 @@ internal sealed partial class EquipmentModule
 	private JsonObject HaloResult(JsonObject cost = null)
 	{
 		game.RefreshHalos();
-		var power = GiftHandlerContract.Power(game);
+		var power = game.Power.Refresh();
 		var consumed = cost == null ? new JsonArray() : game.ConsumeConfigured(cost,',');
 		game.Save();
-		return new JsonObject {
+		return power.Attach(new JsonObject {
 			["code"]=200, ["halo"]=game.info["halo"].DeepClone(), ["haloId"]=game.info["halo"]["body"].DeepClone(),
 			["consume"]=consumed,
-			["give"]=new JsonArray(), ["power"]=power["power"].DeepClone(), ["fightPower"]=power["fightPower"].DeepClone()
-		};
+			["give"]=new JsonArray()
+		});
 	}
 
 	private JsonObject ActivateHalo(JsonObject payload)

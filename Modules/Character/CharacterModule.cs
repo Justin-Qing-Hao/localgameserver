@@ -7,8 +7,8 @@ internal sealed partial class CharacterModule(GameState game)
 {
 	internal void Register(Dictionary<string, Func<JsonObject, JsonObject>> routes)
 	{
-		routes.Add("scene.characterHandler.getPower", _ => GetPower());
-		routes.Add("scene.playerHandler.getAtkPoint", GetAtkPoint);
+		routes.Add("scene.characterHandler.getPower", _ => game.Power.Response());
+		routes.Add("scene.playerHandler.getAtkPoint", _ => game.Power.Response());
 		routes.Add("scene.characterHandler.changeJob", payload => SkillLifecycle.ChangeProfession(game, payload));
 		routes.Add("scene.characterHandler.setShowTitle", SetShowTitle);
 		routes.Add("scene.titleHandler.activeTitle", ActivateTitle);

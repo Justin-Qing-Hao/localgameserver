@@ -128,12 +128,7 @@ internal sealed partial class EquipmentModule(GameState game)
 		{
 			var reply = ExtraEquipmentGrants.TryHandle(game, route, payload);
 			if (ReadInt(reply, "code", -1) != 200) return reply;
-			if (formation)
-			{
-				var power = GiftHandlerContract.Power(game);
-				reply["power"] = power["power"].DeepClone();
-				reply["fightPower"] = power["fightPower"].DeepClone();
-			}
+			if (formation) game.Power.Refresh().Attach(reply);
 			game.Save();
 			return reply;
 		});

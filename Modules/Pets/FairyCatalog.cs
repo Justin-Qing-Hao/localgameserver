@@ -38,11 +38,6 @@ internal sealed class FairyCatalog
 
 	internal FairyTrainHelperDefinition TrainHelper { get; }
 
-	internal IReadOnlyList<FairyDefinition> BaseDefinitions => (from value in definitions.Values
-		where value.Step == 1
-		orderby value.OriginalId
-		select value).ToArray();
-
 	internal FairyCatalog(string configRoot)
 	{
 		LoadFairies(Path.Combine(configRoot, "Fairy.json"));
@@ -58,11 +53,6 @@ internal sealed class FairyCatalog
 	internal bool TryGetDefinition(int id, int step, out FairyDefinition definition)
 	{
 		return definitions.TryGetValue((id, step), out definition);
-	}
-
-	internal FairyDefinition? GetDefinition(int id, int step)
-	{
-		return definitions.GetValueOrDefault((id, step));
 	}
 
 	internal FairyEvolveDefinition? GetEvolve(int id, int step)
@@ -160,7 +150,7 @@ internal sealed class FairyCatalog
 	private FairyTrainHelperDefinition LoadTrainHelper(string path)
 	{
 		JsonObject value = ReadRows(path).FirstOrDefault().Value;
-		return new FairyTrainHelperDefinition(ReadInt(value, "attribute_fix", 5), ReadInt(value, "attribute_random", 5), ReadInt(value, "subType_random", 101035002), ReadInt(value, "count_random", 1), ReadInt(value, "subType_fix_0", 101035002), ReadInt(value, "count_fix_0", 4), ReadInt(value, "subType_fix_1", 101035002), ReadInt(value, "count_fix_1", 2), ReadInt(value, "atkCoefficient", 5), ReadInt(value, "criticalCoefficient", 10), ReadInt(value, "hitCoefficient", 10), ReadInt(value, "luckyCoefficient", 10));
+		return new FairyTrainHelperDefinition(ReadInt(value, "attribute_fix", 5), ReadInt(value, "attribute_random", 5), ReadInt(value, "subType_random", 101035002), ReadInt(value, "count_random", 1), ReadInt(value, "subType_fix_0", 101035002), ReadInt(value, "count_fix_0", 4), ReadInt(value, "subType_fix_1", 101035002), ReadInt(value, "count_fix_1", 2));
 	}
 
 	private void LoadHalos(string path)

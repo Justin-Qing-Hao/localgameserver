@@ -393,7 +393,7 @@ internal sealed partial class EquipmentModule
 			int max;
 			if (useTicket)
 			{
-				int bonus = game.Pets.SoulBonus(soul,text2);
+				int bonus = game.Power.SoulBonus(soul,text2);
 				if (bonus != 0) jsonObject[text2] = ReadInt(jsonObject,text2,0)-bonus;
 				num4 = MapAttributeToTarget(jsonObject, value, value3, text2)+bonus;
 			}
@@ -407,7 +407,7 @@ internal sealed partial class EquipmentModule
 				{
 					continue;
 				}
-				num4 = Random.Shared.Next(min2, max2 + 1)+game.Pets.SoulBonus(soul,text2);
+				num4 = Random.Shared.Next(min2, max2 + 1)+game.Power.SoulBonus(soul,text2);
 			}
 			jsonObject[text2] = num4;
 		}
@@ -823,7 +823,7 @@ internal sealed partial class EquipmentModule
             if (replace)
                 foreach (var attr in attrs) current[attr] = preview[attr].DeepClone();
             game.info.Remove(pending);
-            var result = GiftHandlerContract.Power(game);
+            var result = game.Power.Response();
             result["formationFlag"] = current.DeepClone();
             game.Save();
             return result;

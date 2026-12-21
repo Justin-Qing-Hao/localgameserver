@@ -66,11 +66,6 @@ internal static class CardHouseContract
 		return StoryPrototype.ActiveRecord(s) as JsonObject;
 	}
 
-	private static JsonObject Reply()
-	{
-		return new JsonObject { ["code"] = 200 };
-	}
-
 	private static JsonObject Fields(JsonObject info)
 	{
 		return new JsonObject

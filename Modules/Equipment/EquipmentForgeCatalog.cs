@@ -182,15 +182,6 @@ internal sealed class EquipmentForgeCatalog
 		return ReadString(value, key, fallback);
 	}
 
-	internal int GetComposeLevelExp(int level)
-	{
-		if (!composeLevel.TryGetValue(level, out JsonObject value))
-		{
-			return 0;
-		}
-		return Math.Max(0, ReadInt(value, "exp", 0));
-	}
-
 	internal int GetComposeMaxLevel()
 	{
 		int num = (int.TryParse(GetCommon("composeLevelMax", "8"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? Math.Max(0, result) : 0);

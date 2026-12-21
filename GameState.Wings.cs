@@ -16,34 +16,6 @@ internal sealed partial class GameState
 			if (info[key]?["equipments"]?["wing"] is JsonObject worn) yield return worn;
 	}
 
-	private double WingActivationAttribute(string attribute)
-	{
-		double total = 0;
-		var seen = new HashSet<int>();
-		foreach (var wing in OwnedWings())
-		{
-			int id = ReadInt(wing,"originalWingId",ReadInt(wing,"id",0));
-			if (!seen.Add(id)) continue;
-			for (int level=1; level<=ReadInt(wing,"level",1); level++)
-			{
-				if (!wingCatalog.TryGetWing(id,level,out var config)) break;
-				if (ReadString(config,"attributeT","")==attribute)
-					total += ReadDouble(config,"attributeV",0);
-			}
-		}
-		return total;
-	}
-
-	private double WingAttribute(JsonObject role, string attribute)
-	{
-		double total = WingActivationAttribute(attribute);
-		if (role["equipments"]?["wing"] is JsonObject equipped &&
-			(equipped["inlayInfo"] ?? equipped["featherInfo"]) is JsonArray feathers)
-			foreach (var feather in feathers.OfType<JsonObject>())
-				total += ReadDouble(feather,attribute,0);
-		return total;
-	}
-
 	internal void NormalizeFeather(JsonObject feather)
 	{
 		JsonObject jsonObject = FeatureRow("Feather", ReadInt(feather, "id", 0));

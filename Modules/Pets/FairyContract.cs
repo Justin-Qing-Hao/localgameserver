@@ -271,7 +271,7 @@ internal static class FairyContract
 		}
 		JsonArray value = ConsumeFairyRequirements(s, requirements);
 		jsonObject["haloLevel"] = num;
-		var power = GiftHandlerContract.Power(s);
+		var power = s.Power.Response();
 		SaveFairyState(s, jsonObject);
 		power["fairy"] = jsonObject.DeepClone();
 		power["consume"] = value;

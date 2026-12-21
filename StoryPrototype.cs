@@ -55,11 +55,6 @@ internal static class StoryPrototype
 		return Flag((s.info is JsonObject jsonObject) ? jsonObject["__storyMode"] : null) || Flag(ActiveRecord(s)?["__storyMode"]);
 	}
 
-	internal static bool IsStoryInfo(JsonObject info)
-	{
-		return Flag(info?["__storyMode"]);
-	}
-
 	private static JsonObject GetConfig(GameState s, string file, string key) =>
 		s.Config.Game(file)[key] as JsonObject;
 

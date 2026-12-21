@@ -190,9 +190,7 @@ internal sealed partial class EquipmentModule
 			game.pendingRuneEntityId = "";
 			if (game.info["p1"] is JsonObject role) game.SaveActiveRoleLoadout(role);
 			game.Save();
-			var power = GiftHandlerContract.Power(game);
-			return new JsonObject { ["code"]=200, ["rune"]=rune.DeepClone(),
-				["power"]=power["power"]?.DeepClone(), ["fightPower"]=power["fightPower"]?.DeepClone() };
+			return game.Power.Refresh().Attach(new JsonObject { ["code"]=200, ["rune"]=rune.DeepClone() });
 		}
 		int mode = ReadInt(payload,"type",0);
 		var daily = WashDay();

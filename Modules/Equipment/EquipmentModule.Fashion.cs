@@ -643,26 +643,7 @@ internal sealed partial class EquipmentModule
 		{
 			stack["count"] = left;
 		}
-		if (p1["equipments"] is JsonObject equips)
-		{
-			foreach (KeyValuePair<string, JsonNode> pair in equips)
-			{
-				if (pair.Value is JsonObject fashion && ReadString(fashion, "type", string.Empty) == "fashion")
-				{
-					fashion["baoZhuLv"] = level;
-				}
-			}
-		}
-		if (game.info["bag"]?["fashion"] is JsonObject bagFashion)
-		{
-			foreach (KeyValuePair<string, JsonNode> pair in bagFashion)
-			{
-				if (pair.Value is JsonObject fashion && ReadString(fashion, "type", string.Empty) == "fashion")
-				{
-					fashion["baoZhuLv"] = level;
-				}
-			}
-		}
+		game.RefreshEquippedFashionBaoZhu();
 		game.SaveActiveRoleLoadout(p1);
 		game.Save();
 		DiagnosticLog.Write($"[fashion] baozhu item={itemId} num={num} exp={perExp * num} lv={level} exp={exp}");

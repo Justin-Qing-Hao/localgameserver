@@ -84,51 +84,9 @@ internal static class GiftHandlerContract
 		return jsonObject;
 	}
 
-	private static int RolePower(GameState s, JsonObject role)
-	{
-		if (role == null || N(role["charId"]) <= 0)
-		{
-			return 0;
-		}
-		int num = N(role["roleBaseId"], (int)GameState.GetBaseRoleId(N(role["charId"], 2001)));
-		int num2 = Math.Clamp(num - 2001, 0, ((Array)GameState.RoleSkills).Length - 1);
-		PowerAttributeCatalog s2 = s.powerAttributeCatalog;
-		double num3 = 0.0;
-		string[] array = (string[])GameState.PowerAttributeNames;
-		foreach (string text in array)
-		{
-			// UserVO rounds each panel attribute before it is displayed.
-			num3 += Math.Floor(s.GetEffectiveRoleAttribute(role, text) + 0.5) * s.AttributePowerWeight(text);
-		}
-		num3 *= (double)s2.GetRoleFactor(1, num2, 1.0);
-		return (int)GameState.ClampPowerToInt(num3);
-	}
-
 	private static int Level(GameState s)
 	{
 		return Math.Max(N(s.info["p1"]?["level"]), (s.info["p2"] is JsonObject jsonObject && N(jsonObject["charId"]) > 0) ? N(jsonObject["level"]) : 0);
-	}
-
-	internal static JsonObject Power(GameState s)
-	{
-		int num = RolePower(s, s.info["p1"] as JsonObject);
-		int num2 = RolePower(s, s.info["p2"] as JsonObject);
-		s.info["power"] = num;
-		JsonObject jsonObject = new JsonObject();
-		jsonObject["code"] = 200;
-		jsonObject["p1"] = num;
-		jsonObject["p2"] = num2;
-		jsonObject["power"] = num;
-		jsonObject["fightPower"] = num;
-		jsonObject["normalAtkpoint"] = num;
-		jsonObject["atkpoint"] = num;
-		jsonObject["localStrong"] = new JsonObject
-		{
-			["owner"] = Owner(s),
-			["formation"] = (s.info["formation"] as JsonObject)?.DeepClone() ?? new JsonObject(),
-			["halo"] = (s.info["halo"]?["bag"] as JsonObject)?.DeepClone() ?? new JsonObject()
-		};
-		return jsonObject;
 	}
 
 	private static JsonObject Rules(GameState s)
@@ -156,7 +114,7 @@ internal static class GiftHandlerContract
 				.Append(S(jsonObject2["icon"]))
 				.Append('\n');
 		}
-		if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stringBuilder.ToString()))).ToLowerInvariant() != "b94e55e68825c1c6a7dbef85e42418058017c194275ed9efd3b4cd32c4d65db5")
+		if (Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(stringBuilder.ToString()))).ToLowerInvariant() != ConfigPin)
 		{
 			throw new InvalidOperationException("LevelBag config differs from original client");
 		}
@@ -207,7 +165,7 @@ internal static class GiftHandlerContract
 
 	private static JsonObject Snapshot(GameState s)
 	{
-		JsonObject jsonObject = Power(s);
+		var scores = s.Power.Refresh();
 		JsonObject jsonObject2 = State(s);
 		JsonObject jsonObject3 = s.info["gift"] as JsonObject;
 		if (s.info["gift"] != null && jsonObject3 == null)
@@ -223,11 +181,11 @@ internal static class GiftHandlerContract
 				["record"] = S(Record(s)["_id"]),
 				["owner"] = Owner(s),
 				["token"] = S(jsonObject2["token"]),
-				["config"] = "b94e55e68825c1c6a7dbef85e42418058017c194275ed9efd3b4cd32c4d65db5",
+				["config"] = ConfigPin,
 				["level"] = Level(s),
-				["p1"] = N(jsonObject["p1"]),
-				["p2"] = N(jsonObject["p2"]),
-				["power"] = Math.Max(N(jsonObject["p1"]), N(jsonObject["p2"]))
+				["p1"] = scores.P1,
+				["p2"] = scores.P2,
+				["power"] = scores.Maximum
 			}
 		};
 	}
@@ -453,7 +411,7 @@ internal static class GiftHandlerContract
 		}
 		JsonObject jsonObject = Rules(s);
 		JsonObject jsonObject2 = State(s);
-		if (jsonObject2 == null || q == null || S(q["localRecord"]) != S(Record(s)["_id"]) || S(q["localOwner"]) != Owner(s) || S(q["localToken"]).Length != 32 || S(q["localToken"]) != S(jsonObject2["token"]) || S(q["localConfig"]) != "b94e55e68825c1c6a7dbef85e42418058017c194275ed9efd3b4cd32c4d65db5")
+		if (jsonObject2 == null || q == null || S(q["localRecord"]) != S(Record(s)["_id"]) || S(q["localOwner"]) != Owner(s) || S(q["localToken"]).Length != 32 || S(q["localToken"]) != S(jsonObject2["token"]) || S(q["localConfig"]) != ConfigPin)
 		{
 			return Error("存档或领取记录已变化，请重新打开等级礼包");
 		}
@@ -472,8 +430,8 @@ internal static class GiftHandlerContract
 		{
 			return Error("这个存档已经领取过该等级礼包");
 		}
-		JsonObject jsonObject5 = Power(s);
-		if (Level(s) < num || Math.Max(N(jsonObject5["p1"]), N(jsonObject5["p2"])) < N(jsonObject3["rolePower"]))
+		var scores = s.Power.Refresh();
+		if (Level(s) < num || scores.Maximum < N(jsonObject3["rolePower"]))
 		{
 			return Error("尚未达到礼包要求的等级或战力");
 		}

@@ -11,7 +11,7 @@ internal static class WingClientFix
 		}
 		// The client already receives all activation tiers in the role's base stats.
 		if (IsWing(wing))
-			foreach (string key in GameState.PowerAttributeNames) wing.Remove(key);
+			foreach (string key in CombatPowerService.RoleKeys) wing.Remove(key);
 		JsonArray jsonArray = (wing["inlayInfo"] as JsonArray) ?? (wing["featherInfo"] as JsonArray);
 		if (jsonArray == null && wing["inlay"] is JsonObject)
 		{
@@ -72,40 +72,29 @@ internal static class WingClientFix
 
 	internal static void SetFeatherPower(GameState game, JsonObject response)
 	{
-		var weights = game.powerAttributeCatalog;
-		int role = 0;
-		if (int.TryParse(game.info["p1"]?["charId"]?.ToString(), out var character))
-			role = System.Math.Clamp((int)GameState.GetBaseRoleId(character)-2001,0,GameState.RoleSkills.Length-1);
-
-		void Fill(JsonNode node)
+		var owner = game.info["p1"] as JsonObject;
+		void Fill(JsonNode node, JsonObject role = null)
 		{
 			if (node is JsonArray array)
 			{
-				foreach (var child in array) Fill(child);
+				foreach (var child in array) Fill(child, role);
 				return;
 			}
 			if (node is not JsonObject item) return;
 			if ((item["type"]?.ToString()=="feather" || item["part"]?.ToString()=="feather") && item["id"]!=null)
 			{
-				double score=0;
-				foreach (var key in GameState.PowerAttributeNames)
-				{
-					if (!int.TryParse(item[key]?.ToString(),out int amount) || amount<=0) continue;
-					GameState.RolePowerWeightFallback.TryGetValue(key,out double fallback);
-					score+=amount*System.Math.Max(0,weights.GetWeight(1,key,fallback));
-				}
-				item["power"]=GameState.ClampPowerToInt(score*weights.GetRoleFactor(1,role,1.0));
+				item["power"] = game.Power.FeatherScore(item, role ?? owner);
 				return;
 			}
 			foreach (var pair in item)
-				if (pair.Value is JsonObject or JsonArray) Fill(pair.Value);
+				if (pair.Value is JsonObject or JsonArray) Fill(pair.Value, role);
 		}
 
 		var entry=response["info"];
 		Fill(entry?["bag"]?["feather"]);
 		Fill(entry?["bag"]?["wing"]);
 		Fill(entry?["p1"]?["equipments"]?["wing"]);
-		Fill(entry?["p2"]?["equipments"]?["wing"]);
+		Fill(entry?["p2"]?["equipments"]?["wing"], game.info["p2"] as JsonObject);
 		foreach (string key in new[]{"wing","wing1","feather","give","equip","oldEquip","newFeather","oldFeather"})
 			Fill(response[key]);
 	}

@@ -18,7 +18,6 @@ internal sealed partial class GameState
 
 	internal sealed record PetSeed(int Id, string Name, int[] Skills, int Quality, int HpMax, int Atk, int PhyDef, int ReHp, int HpQualification, int ReHpQualification, int AtkQualification, int DefQualification, int TrainMax, int Grow);
 
-
 	internal ShopModule Shop { get; }
 	internal CharacterModule Character { get; }
 	internal EquipmentModule Equipment { get; }
@@ -32,26 +31,7 @@ internal sealed partial class GameState
 	internal CurrencyService Wallet { get; }
 	internal InventoryService Inventory { get; }
 	internal RewardService Rewards { get; }
-
-	private const int ForgeSchemaVersion = 2;
-
-	private const int ClientRoleLevelFallback = 168;
-
-	private const int MainBagMax = 500;
-
-	private const int WarehouseBagMax = 250;
-
-	private const int SuperWarehouseBagMax = 25;
-
-	private const int FeatherBagMax = 24;
-
-	private const int RuneBagMax = 96;
-
-	private const int FormationFlagBagMax = 120;
-
-	private const int PetElfBagMax = 20;
-
-	private const int TitleBagMax = 100;
+	internal CombatPowerService Power { get; }
 
 	private static readonly string[] BagCapacityKeys = new string[12]
 	{
@@ -64,28 +44,6 @@ internal sealed partial class GameState
 		"hpMax", "mpMax", "atk", "phyDef", "magRes", "reduceMagDef", "hit", "dodge", "critical", "toughness",
 		"lucky", "guardian", "reHP", "reMP", "lightResist", "darkResist", "waterResist", "fireResist", "woodResist", "soilResist",
 		"windResist", "rayResist"
-	};
-
-	internal static readonly string[] PowerAttributeNames = new string[12]
-	{
-		"hpMax", "mpMax", "atk", "phyDef", "hit", "dodge", "critical", "toughness", "lucky", "guardian",
-		"reHP", "reMP"
-	};
-
-	internal static readonly IReadOnlyDictionary<string, double> RolePowerWeightFallback = new Dictionary<string, double>(StringComparer.Ordinal)
-	{
-		["hpMax"] = 1.0,
-		["mpMax"] = 2.0,
-		["atk"] = 12.0,
-		["phyDef"] = 40.0,
-		["hit"] = 4.0,
-		["dodge"] = 6.0,
-		["critical"] = 6.0,
-		["toughness"] = 4.0,
-		["lucky"] = 6.0,
-		["guardian"] = 4.0,
-		["reHP"] = 180.0,
-		["reMP"] = 360.0
 	};
 
 	internal static readonly int[][] RoleSkills = new int[8][]
@@ -112,8 +70,6 @@ internal sealed partial class GameState
 		new PetSeed(170111201, "烈焰天马", new int[3] { 4100120, 4100220, 4100310 }, 1, 1547, 43, 9, 3, 550, 530, 460, 480, 4, 2)
 	};
 
-
-
 	internal readonly ShopCatalog shopCatalog;
 
 	internal readonly FashionCatalog fashionCatalog;
@@ -132,12 +88,9 @@ internal sealed partial class GameState
 
 	internal readonly FairyCatalog fairyCatalog;
 
-	internal readonly PowerAttributeCatalog powerAttributeCatalog;
-
 	internal readonly TitleCatalog titleCatalog;
 
 	internal readonly IReadOnlyDictionary<int, PetSeed> petDefinitions;
-
 
 	internal readonly IReadOnlyDictionary<int, PetRelation> petRelations;
 
@@ -196,7 +149,7 @@ internal sealed partial class GameState
 		expCatalog = new ExpCatalog(Path.Combine(Config.Root, "EXP.json"));
 		petTrainingCatalog = new PetTrainingCatalog(Config.Root);
 		equipmentForgeCatalog = new EquipmentForgeCatalog(Config);
-		powerAttributeCatalog = new PowerAttributeCatalog(Path.Combine(Config.Root, "PowerAttribute.json"));
+		Power = new CombatPowerService(this);
 		titleCatalog = new TitleCatalog(Config);
 		wingCatalog = new WingCatalog(Config.Root);
 		fairyCatalog = new FairyCatalog(Config.Root);

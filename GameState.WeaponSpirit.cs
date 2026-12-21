@@ -43,7 +43,7 @@ internal sealed partial class GameState
         string entity=owned?["entityId"]?.ToString() ?? $"local_ws_{Guid.NewGuid():N}";
         var item=owned ?? new JsonObject { ["entityId"]=entity, ["type"]="weaponSpirit",
             ["part"]="weaponSpirit", ["count"]=1, ["index"]=index };
-        foreach (string key in PowerAttributeNames)
+        foreach (string key in CombatPowerService.RoleKeys)
             item[key]=Convert.ToInt32(ReadDouble(target,key,0));
         foreach (string key in new[]{"id","originalId","quality","skillId","resourceId","buffSceneId","lv","series"})
             item[key]=Convert.ToInt32(ReadDouble(target,key,0));
@@ -61,7 +61,7 @@ internal sealed partial class GameState
             give.Add(reward);
         }
         if (ReferenceEquals(item,equipped)) SaveActiveRoleLoadout(role);
-        var result=GiftHandlerContract.Power(this);
+        var result=this.Power.Response();
         result["weaponSpirit"]=item.DeepClone();
         result["give"]=give;
         result["consume"]=new JsonArray(new JsonObject{["type"]="item",["subType"]=material,["count"]=cost});

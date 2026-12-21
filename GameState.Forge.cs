@@ -12,7 +12,7 @@ internal sealed partial class GameState
 	{
 		if (gear?.Parent?.Parent is JsonObject owner && owner["equipments"] == gear.Parent &&
 			gear["part"]?.ToString() is "armet" or "armour" or "glove" or "caliga")
-			RecalculatePetFightPower(owner);
+			Power.RefreshPet(owner);
 		if (info["p1"] is JsonObject p)
 		{
 			SaveActiveRoleLoadout(p);

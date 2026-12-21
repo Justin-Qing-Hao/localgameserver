@@ -172,7 +172,7 @@ internal static class MarketplaceSpecialGrant
 					jsonObject5[propertyName2] = Math.Clamp(N(jsonObject5[propertyName2], result), result, result2);
 				}
 			}
-			s.RecalculatePetFightPower(jsonObject5);
+			s.Power.RefreshPet(jsonObject5);
 			jsonObject["data"] = jsonObject5.DeepClone();
 			return jsonObject;
 		}
@@ -208,7 +208,7 @@ internal static class MarketplaceSpecialGrant
 				["fightStatus"] = -1,
 				["resourceId"] = N(jsonObject2["resourceId"])
 			};
-			foreach (string propertyName in PetModule.ElfAttributes)
+			foreach (string propertyName in CombatPowerService.PetKeys)
 			{
 				jsonObject3[propertyName] = 0;
 			}

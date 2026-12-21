@@ -181,7 +181,7 @@ internal static class FreeMazeHandlerContract
 
 	private static bool Supported(int id)
 	{
-		string[] array = "11000,12000,13000,21000,22000,23000,24000,31000,32000,33000,41000,42000,43000,44000,45000,46000,91000".Split(',');
+		string[] array = AvailableItems.Split(',');
 		foreach (string s in array)
 		{
 			if (int.Parse(s, CultureInfo.InvariantCulture) == id)

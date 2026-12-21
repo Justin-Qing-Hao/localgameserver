@@ -23,7 +23,7 @@ internal sealed partial class PetModule
             if(pet!=null)
             {
                 pet["equipments"]["petElf"]=PreparedElf(elf,pet);
-                game.RecalculatePetFightPower(pet);
+                game.Power.RefreshPet(pet);
             }
             changed=true;
         }
@@ -57,13 +57,6 @@ internal sealed partial class PetModule
             foreach(var entry in pets)
                 if(Locate(entry.Value as JsonObject) is JsonObject stored) return stored;
         return null;
-    }
-
-    // Sealing stores the soul contribution in the displayed equipment attributes.
-    internal int SoulBonus(JsonObject soul,string field)
-    {
-        if(soul==null || !PetPowerAttributes.Contains(field)) return 0;
-        return ReadInt(soul,field,0)+ReadInt(soul,"level",0)*ReadInt(SoulConfig(soul),field+"Add",0);
     }
 
     internal JsonObject PetSoul(JsonObject q)
@@ -101,8 +94,8 @@ internal sealed partial class PetModule
         void ApplyDelta(JsonObject equipment,JsonObject before,JsonObject after)
         {
             if(equipment==null) return;
-            foreach(string field in PetPowerAttributes)
-                equipment[field]=ReadInt(equipment,field,0)-SoulBonus(before,field)+SoulBonus(after,field);
+            foreach(string field in CombatPowerService.PetKeys)
+                equipment[field]=ReadInt(equipment,field,0)-game.Power.SoulBonus(before,field)+game.Power.SoulBonus(after,field);
             equipment.Remove("pendingResetAttr");
             equipment.Remove("attr");
         }
@@ -176,7 +169,7 @@ internal sealed partial class PetModule
                     var cost=action=="single"?single:action=="advanced"?advanced:PetRule("EquReset",soul["id"].ToString());
                     if(cost==null || !game.CanConsumeConfigured(cost,DetectConsumeSeparator(cost),out _)) return Error(400,"洗魂材料不足");
                     var preview=new JsonObject();
-                    foreach(string k in PetPowerAttributes)
+                    foreach(string k in CombatPowerService.PetKeys)
                         if((action!="single" || ReadString(q,"source","")==k) && TryReadRange(SoulConfig(soul),k,out int lo,out int hi) && hi>0)
                             preview[k]=Random.Shared.Next(lo,hi+1);
                     if(preview.Count==0) return Error(400,"无效洗魂属性");
@@ -186,7 +179,7 @@ internal sealed partial class PetModule
                 else if((action is "accept" or "keep") && soul["pendingResetAttr"] is JsonObject preview)
                 {
                     if(action=="accept")
-                        foreach(var field in preview.Where(e=>PetPowerAttributes.Contains(e.Key))) soul[field.Key]=field.Value.DeepClone();
+                        foreach(var field in preview.Where(e=>CombatPowerService.PetKeys.Contains(e.Key))) soul[field.Key]=field.Value.DeepClone();
                     soul.Remove("pendingResetAttr");
                     soul.Remove("attr");
                 }
@@ -216,7 +209,7 @@ internal sealed partial class PetModule
             return new JsonObject{
                 ["key"]=item["entityId"].ToString(),["item"]=item.DeepClone(),["worn"]=equipped,
                 ["name"]=cfg["name"].DeepClone(),["part"]=SPart(item),["level"]=Level(item),["attrs"]=attrs,
-                ["power"]=ClampPowerToInt(PetPowerAttributes.Sum(k=>SoulBonus(item,k)*game.AttributePowerWeight(k))),
+                ["power"]=game.Power.SoulScore(item),
                 ["current"]=Refine(item,Level(item))?["refineName"]?.ToString()??"残魂0",
                 ["next"]=up?["refineName"]?.ToString(),["stone"]=ParsePositiveInt(ids.Split('+')[0]),
                 ["have"]=ParseIdList(ids,'+').Sum(game.Inventory.Count),["need"]=ParsePositiveInt(ReadString(up,"consume_count","0").Split(';').Last()),

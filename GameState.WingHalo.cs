@@ -57,7 +57,7 @@ internal sealed partial class GameState
 			foreach (var skin in item["facades"].AsObject())
 				if (skins[skin.Key] is JsonObject skinRow && skinRow["haloId"].ToString()==key && skin.Value != null)
 					rows.Add(skinRow);
-			foreach (string attr in PowerAttributeNames)
+			foreach (string attr in CombatPowerService.RoleKeys)
 				item[attr] = rows.Sum(row => ReadInt(row,attr,0));
 		}
 	}

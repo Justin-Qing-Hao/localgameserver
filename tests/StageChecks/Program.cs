@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-internal static class StageChecks
+internal static partial class StageChecks
 {
     static void Check(bool ok, string text)
     {
@@ -13,7 +13,8 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        bool fresh = args.Any(arg => arg is "--modules" or "--services" or "--routing" or "--mall" or "--fairy" or "--titles" or "--spirit" or "--wing" or "--bag" or "--formation");
+        bool soulFixture = args is ["--soul"];
+        bool fresh = soulFixture || args.Any(arg => arg is "--power" or "--modules" or "--services" or "--routing" or "--mall" or "--fairy" or "--titles" or "--spirit" or "--wing" or "--bag" or "--formation");
         if (args.Length > 0 && !fresh) SaveFixture.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
@@ -39,6 +40,13 @@ internal static class StageChecks
         }
 
 
+        if (args.Contains("--power"))
+        {
+            Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
+            Enter();
+            CheckPower(game);
+            return;
+        }
         if (args.Contains("--modules"))
         {
             Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
@@ -257,7 +265,7 @@ internal static class StageChecks
             var hero=game.info["p1"].AsObject();
             hero.Remove("secretSkill");
             hero["skill"]["1107010"]=20;
-            int PowerNow()=>(int)GiftHandlerContract.Power(game)["p1"];
+            int PowerNow()=>game.Power.Refresh().P1;
             int baseScore=PowerNow();
             JsonObject Book(int n,int mode=-1,bool ok=true)=>Call("scene.skillHandler."+
                 (mode<0?"upgradeSecretSkill":"equipSecretSill"),new(){["index"]=0,["secretId"]=17010000+n,["type"]=mode},ok);
@@ -319,7 +327,7 @@ internal static class StageChecks
             Check(JsonNode.DeepEquals(preview,Call(mw+"confirmResetRuneAttr")["rune"]),"wash");
             var weapon=game.info["p1"]["equipments"]["amulet"];
             var socket=new JsonObject{["entityId"]=weapon["entityId"].DeepClone(),["i"]=0,["runeEntityId"]=towerRuneId};
-            int RunePower() => (int)GiftHandlerContract.Power(game)["p1"];
+            int RunePower() => game.Power.Refresh().P1;
             int unmounted=RunePower();
             Call(mw+"inlayRune",socket);
             Check(RunePower()>unmounted,"rune power");
@@ -369,7 +377,7 @@ internal static class StageChecks
             var state=game.info["halo"].AsObject();
             state["bag"]=new JsonObject();
             state["body"]=-1;
-            int Score()=>(int)GiftHandlerContract.Power(game)["p1"];
+            int Score()=>game.Power.Refresh().P1;
             int baselineHalo=Score();
             void GiveHalo(int id,int n)=>game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=n});
             JsonObject HaloCall(string action,string key,JsonNode value,bool ok=true)=>
@@ -405,13 +413,14 @@ internal static class StageChecks
         if(args.Contains("--audit"))
         {
             var auditEntry=Enter();
-            int ScoreRole() => (int)GiftHandlerContract.Power(game)["p1"];
+            int ScoreRole() => game.Power.Refresh().P1;
             int score=ScoreRole();
             var player=game.info["p1"].AsObject();
             var gear=player["equipments"].AsObject();
             Check((int)auditEntry["p1"]["fightPower"]==score,"auditEntry score");
-            foreach(var key in GameState.PowerAttributeNames)
-                Console.WriteLine($"{key} {Math.Round(game.GetEffectiveRoleAttribute(player,key),MidpointRounding.AwayFromZero)} auditEntry base {auditEntry["p1"][key]}");
+            var panel = game.Power.RoleAttributes(player);
+            foreach(var key in CombatPowerService.RoleKeys)
+                Console.WriteLine($"{key} {Math.Round(panel[key],MidpointRounding.AwayFromZero)} auditEntry base {auditEntry["p1"][key]}");
             Console.WriteLine($"power {score} pet {gear["pet"]?["fightPower"]}");
             if (gear["pet"] is JsonObject activePet)
             {
@@ -426,7 +435,7 @@ internal static class StageChecks
             gear.Remove("pet");
             Check(ScoreRole()==score,"resting pet affects role");
             var second=Enter();
-            Check(ScoreRole()==score && GameState.PowerAttributeNames.All(k=>auditEntry["p1"][k]?.ToString()==second["p1"][k]?.ToString()),"passive reload");
+            Check(ScoreRole()==score && CombatPowerService.RoleKeys.All(k=>auditEntry["p1"][k]?.ToString()==second["p1"][k]?.ToString()),"passive reload");
             return;
         }
         if (args.Contains("--forget"))
@@ -503,11 +512,11 @@ internal static class StageChecks
             Check((int)read["aoyiSkill"]["pet"]["4111410"]>=1,"legacy skill");
             var beast=game.info["p1"]["equipments"]["pet"].AsObject();
             var claw=beast["equipments"]["glove"].AsObject();
-            Check(game.GetEquipmentAttributeTotal(claw,"atk")==972,"gem and injection");
-            int withGems=game.PetAttributePower(beast);
+            Check(game.Power.EquipmentAttributes(claw)["atk"]==972,"gem and injection");
+            int withGems=game.Power.PetScore(beast);
             var gems=claw["inlay"].DeepClone();
             claw["inlay"]=new JsonObject();
-            Check(game.PetAttributePower(beast)<withGems,"gem power");
+            Check(game.Power.PetScore(beast)<withGems,"gem power");
             claw["inlay"]=gems;
             beast["aoyiSkill"]["pet"]=new JsonObject();
             game.AddGiveToBag(new(){["type"]="item",["subType"]=101712014,["count"]=2});
@@ -523,6 +532,16 @@ internal static class StageChecks
         }
         if(args.Contains("--soul"))
         {
+            // 可独立运行，原有传入存档副本的用法也保留。
+            if (soulFixture)
+            {
+                Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
+                Enter();
+                string subject = Add(170211101, "pet");
+                string helmet = Add(111101002);
+                Call("scene.animalHandler.fightPet", new() { ["entityId"]=subject });
+                Call("scene.petHandler.putOnEquip", new() { ["petEntityId"]=subject, ["entityId"]=helmet, ["type"]="equipment" });
+            }
             var loaded=Enter();
             var pet=loaded["p1"]["equipments"]["pet"];
             var helm=pet["equipments"]["armet"];
@@ -552,11 +571,13 @@ internal static class StageChecks
             key=Add(111191001);
             Act("inherit",source:from);
             Check(game.info["bag"]["equip"][from]==null,"inherit");
+            int initialPower = (int)pet["fightPower"];
             var sealedItem=Act("seal",gearId);
             Check((int)sealedItem["equip"]["hit"]>hit && game.info["bag"]["equip"][key]==null,"seal");
             Act("seal",gearId,false);
             var listing=Act("list");
             JsonNode Row(JsonObject response)=>response["rows"].AsArray().Single(x=>x["key"].ToString()==key);
+            Check((int)sealedItem["pet"]["fightPower"]==initialPower+(int)Row(listing)["power"],"soul counted once");
             Check((bool)Row(listing)["worn"] && (int)Row(listing)["washNeed"]==8 && (int)Row(listing)["need"]==20,"worn list");
             Check(listing["pets"].AsArray().Any(x=>x["slots"].AsArray().Any(k=>k.ToString()==key)),"owner");
             Add(101005201,"item",40);
@@ -583,15 +604,16 @@ internal static class StageChecks
             Enter();
             var removed=Act("remove",gearId);
             Check((int)removed["equip"]["hit"]==hit && (int)removed["returned"]["level"]==3,"remove");
+            Check((int)removed["pet"]["fightPower"]==initialPower,"unseal restores score");
             var activePet=game.info["p1"]["equipments"]["pet"].AsObject();
             var activeGear=activePet["equipments"]["armet"].AsObject();
             activeGear["injectLevel"]=0;
             activeGear["inlay"]=new JsonObject{["0"]=101201001};
-            int beforeHp=game.GetEquipmentAttributeTotal(activeGear,"hpMax");
+            double beforeHp=game.Power.EquipmentAttributes(activeGear)["hpMax"];
             Add(101006202,"item",1);
             Call("scene.equipHandler.inject",new(){["entityId"]=gearId});
-            Check(game.GetEquipmentAttributeTotal(activeGear,"hpMax")==beforeHp+430 &&
-                  (int)activePet["fightPower"]==game.PetAttributePower(activePet),"active pet life gem injection");
+            Check(game.Power.EquipmentAttributes(activeGear)["hpMax"]==beforeHp+430 &&
+                  (int)activePet["fightPower"]==game.Power.PetScore(activePet),"active pet life gem injection");
             Console.WriteLine("Soul OK");
             return;
         }
@@ -838,7 +860,7 @@ internal static class StageChecks
             Check((int)itemFeed["fairy"]["level"]>2 && game.GetBagItemCount(101035001)==0,"item feeding");
             var requirements=FairyContract.ParseFairyRequirements(game.fairyCatalog.GetHalo(190080001,1));
             foreach(var req in requirements) game.EnsureBagItemCountAtLeast(req.Id,req.Count);
-            int FairyPower() => (int)GiftHandlerContract.Power(game)["p1"];
+            int FairyPower() => game.Power.Refresh().P1;
             int beforeHalo=FairyPower();
             var haloReply=Call(fairyRoute+"upgradeHalo",trainRequest);
             Check((int)haloReply["fairy"]["haloLevel"]==1,"halo");
@@ -973,7 +995,7 @@ internal static class StageChecks
             Check(PowerWing()==startPower,"pet must not affect role");
             gear.Remove("pet");
             var sample=new JsonObject { ["equipments"]=new JsonObject(), ["baoZhu"]=new JsonObject { ["lv"]=25 } };
-            int SuitPower()=>GameState.PowerAttributeNames.Sum(k=>(int)(CollectionBonus.FashionSuit(game,sample,k)*game.AttributePowerWeight(k)));
+            int SuitPower() => game.Power.FashionSuit(sample).Sum(p => (int)p.Value * GameConfigService.Integer(game.Config.Server("PowerAttribute")["1"][p.Key], 0));
             sample["equipments"]["fashionWeapon"]=new JsonObject { ["id"]=120701118 };
             Check(SuitPower()==0,"one piece");
             sample["equipments"]["fashionArmor"]=new JsonObject { ["id"]=120702118 };
@@ -1287,7 +1309,7 @@ internal static class StageChecks
                 var infused=Call(forgePet+"inject",injectPet);
                 Check((int)infused["equip"]["injectLevel"]==1 && game.GetBagItemCount(101006202)==0 &&
                       (int)infused["consume"][0]["count"]==1,"pet injection cost and response");
-                Check(PowerPet()>gemPower && PowerPet()==game.PetAttributePower(Pet()),"pet injection power");
+                Check(PowerPet()>gemPower && PowerPet()==game.Power.PetScore(Pet()),"pet injection power");
                 Call(forgePet+"inject",injectPet,false);
                 Check((int)Helm()["injectLevel"]==1 && game.GetBagItemCount(101006202)==0,"pet injection shortfall");
                 Call(forgePet+"uninlay",socketPet);
@@ -1311,7 +1333,7 @@ internal static class StageChecks
                 Check((int)Helm()["hit"]==(int)washedPet["hit"]-bonusHit,"pet soul removed once");
                 game=new GameState(path,cfg);
                 Enter();
-                Check((int)Helm()["level"]==12 && (int)Helm()["injectLevel"]==1 && PowerPet()==game.PetAttributePower(Pet()),"pet gear reload");
+                Check((int)Helm()["level"]==12 && (int)Helm()["injectLevel"]==1 && PowerPet()==game.Power.PetScore(Pet()),"pet gear reload");
                 Call("scene.petHandler.takeOffEquip",wearPet);
                 Check(game.info["bag"]["equip"][helmet]!=null && PowerPet()==nakedPetPower,"pet gear return");
                 // An advanced helmet retains its original entity id.
@@ -1323,9 +1345,8 @@ internal static class StageChecks
                 advancedPet["reHP"]=26;
                 Call("scene.petHandler.putOnEquip",wearPet);
                 Call(forgePet+"refine",refinePet);
-                Check(game.GetEquipmentAttributeTotal(Helm().AsObject(),"hit")==910 &&
-                      game.GetEquipmentAttributeTotal(Helm().AsObject(),"lucky")==846 &&
-                      game.GetEquipmentAttributeTotal(Helm().AsObject(),"reHP")==27,"advanced helmet bonuses");
+                var helmStats = game.Power.EquipmentAttributes(Helm().AsObject());
+                Check(helmStats["hit"]==910 && helmStats["lucky"]==846 && helmStats["reHP"]==27,"advanced helmet bonuses");
                 Seed(101028003,1);
                 Call(forgePet+"upgradeHoleQuality",new(){["entityId"]=helmet,["i"]=0});
                 Check((int)Helm()["gemHole"]["0"]==6,"pet gem hole upgrade");
@@ -1453,7 +1474,7 @@ internal static class StageChecks
                 ["lucky"]=2950, ["guardian"]=2950,
                 ["equipments"]=new JsonObject { ["petElf"]=new JsonObject { ["toughness"]=213 } }
             };
-            Check(game.PetAttributePower(panel)==38651,"pet panel weighted power");
+            Check(game.Power.PetScore(panel)==38651,"pet panel weighted power");
             int fourBase=(int)Pet()["fightPower"];
             Wear("putOnEquip");
             Check((int)Pet()["fightPower"]==fourBase+852,"four star butterfly power");

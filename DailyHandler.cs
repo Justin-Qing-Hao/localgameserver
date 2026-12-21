@@ -646,8 +646,7 @@ internal static class DailyHandlerContract
 		if (s.info["bag"]?["magicWeapon"] is JsonObject bag)
 			foreach (var entry in bag) owned |= Matches(entry.Value);
 		if (required > 0 && !owned) return "请先获得对应法宝";
-		var power = GiftHandlerContract.Power(s);
-		if (Math.Max(N(power["p1"]),N(power["p2"])) < N(sweep["powerMin"])) return "战力不足";
+		if (s.Power.Refresh().Maximum < N(sweep["powerMin"])) return "战力不足";
 		var group = (JsonObject)Writable(s)["groups"][key];
 		var cfg = (JsonObject)Rules(s)["groups"][key];
 		paid = Used(group) >= Limit(s,cfg);

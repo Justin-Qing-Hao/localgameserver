@@ -268,8 +268,7 @@ internal static class RebirthTowerHandlerContract
 		{
 			return "出战角色等级不足20级";
 		}
-		JsonObject jsonObject4 = (JsonObject)GiftHandlerContract.Power(s);
-		if (N(jsonObject4["p" + actor]) < N(jsonObject3["powerMin2"]))
+		if (s.Power.Refresh().Player(actor) < N(jsonObject3["powerMin2"]))
 		{
 			return "需求战力：" + N(jsonObject3["powerMin2"]);
 		}
@@ -292,7 +291,7 @@ internal static class RebirthTowerHandlerContract
 		}
 		JsonObject jsonObject3 = BagResult(s);
 		jsonObject3["localCyclicTrial"]["gateError"] = Gate(s) ?? "";
-		jsonObject3["localCyclicTrial"]["power"] = GiftHandlerContract.Power(s) as JsonObject;
+		jsonObject3["localCyclicTrial"]["power"] = s.Power.Response();
 		return jsonObject3;
 	}
 

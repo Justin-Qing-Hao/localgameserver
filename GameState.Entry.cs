@@ -27,9 +27,7 @@ internal sealed partial class GameState
 				if (ReadInt(reply, "code", 0) == 200 && (route.StartsWith("scene.wingHandler.", StringComparison.Ordinal)
 					|| route.StartsWith("scene.equipSecondHandler.", StringComparison.Ordinal)))
 				{
-					var power = GiftHandlerContract.Power(this);
-					reply["power"] = power["power"].DeepClone();
-					reply["fightPower"] = power["fightPower"].DeepClone();
+					Power.Refresh().Attach(reply);
 				}
 				snapshot.Complete(this, route, reply);
 				if (ReadInt(reply, "code", 0) == 200) Stages.CompleteStageRequest(route, stage, reply);
@@ -92,19 +90,7 @@ internal sealed partial class GameState
 		Pets.SyncPetBonuses(entered);
 		entered["everyDaySetting"] = Equipment.WashDay().DeepClone();
 		Shop.PrepareEntry(entered);
-		// 翅膀激活的被动加成与当前穿戴的翅膀无关。
-		var scores = GiftHandlerContract.Power(this);
-		entered["power"] = scores["power"].DeepClone();
-		foreach (string slot in new[]{"p1","p2"})
-		{
-			if (entered[slot] is not JsonObject player || info[slot] is not JsonObject role) continue;
-			player["fightPower"] = scores[slot].DeepClone();
-			foreach (string key in PowerAttributeNames)
-			{
-				double passive = WingActivationAttribute(key) + FairyHaloBonus(role,key);
-				if (passive != 0) player[key] = ReadDouble(role,key,0) + passive;
-			}
-		}
+		Power.Refresh(entered);
 	}
 
 	private static bool IsOnlineRoute(string route)

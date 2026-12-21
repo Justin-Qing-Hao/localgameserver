@@ -307,8 +307,7 @@ internal static class DemonTowerHandlerContract
 		{
 			return "镇妖塔挑战参数无效";
 		}
-		JsonObject jsonObject3 = (JsonObject)GiftHandlerContract.Power(s);
-		if (N(jsonObject3["p" + num3]) <= N(Row(s, "DemonTowerChallenge", N(jsonObject["group"]))["needPower"]))
+		if (s.Power.Refresh().Player(num3) <= N(Row(s, "DemonTowerChallenge", N(jsonObject["group"]))["needPower"]))
 		{
 			return "当前角色战力尚未超过本组要求";
 		}

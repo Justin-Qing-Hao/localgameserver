@@ -6,8 +6,6 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class PetModule
 {
-	internal static readonly IReadOnlyList<string> ElfAttributes = [ "hpMax", "atk", "phyDef", "reHP", "hit", "dodge", "critical", "toughness", "lucky", "guardian" ];
-
 	private static string S(JsonNode n)
 	{
 		return (n == null) ? "" : n.ToString();
@@ -63,7 +61,7 @@ internal sealed partial class PetModule
 		int species = N(petConfig?["wearELfType"], -1);
 		JsonObject attributes = game.Config.Game("PetElfAtt");
 		JsonNode baseRow = attributes[N(elfConfig["baseId"]).ToString(CultureInfo.InvariantCulture)];
-		foreach (string propertyName in ElfAttributes)
+		foreach (string propertyName in CombatPowerService.PetKeys)
 		{
 			double basis = Attribute(S(baseRow?[propertyName]), quality, species);
 			prepared[propertyName] = basis==0 ? 0 : (int)(basis + N(item["level"])*N(baseRow?[propertyName+"Add"]));
@@ -72,7 +70,7 @@ internal sealed partial class PetModule
 		JsonNode specialRow = attributes[N(elfConfig["specialId"], -1).ToString(CultureInfo.InvariantCulture)];
 		if (specialRow != null)
 		{
-			foreach (string propertyName in ElfAttributes)
+			foreach (string propertyName in CombatPowerService.PetKeys)
 			{
 				special[propertyName] = Attribute(S(specialRow[propertyName]), quality, species);
 			}
