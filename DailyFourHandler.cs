@@ -736,7 +736,7 @@ internal static class DailyFourHandlerContract
 		return jsonObject;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		switch (route)
 		{
@@ -800,7 +800,7 @@ internal static class DailyFourHandlerContract
 							s.Save();
 						}
 					}
-					return (JsonObject)s.HandleCoreBeforeLocalDailyFour(route, q);
+					return null;
 				}
 				goto case "scene.haloHandler.getDungeonId";
 			case "scene.haloHandler.getDungeonId":

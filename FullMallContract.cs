@@ -739,81 +739,50 @@ internal static class FullMallContract
 		}
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject payload)
+	internal static void OnEntry(GameState s, JsonObject reply)
 	{
-		int num;
-		switch (route)
+		if (reply["info"] is not JsonObject info) return;
+		ExtraEquipmentGrants.Normalize(s);
+		ExtraEquipmentGrants.RepairBag(s);
+		if (info["bag"] is JsonObject bag && s.info["bag"]?["formationFlag"] is JsonObject flags)
+			bag["formationFlag"] = flags.DeepClone();
+		info["formation"] = s.info["formation"]?.DeepClone() ?? new JsonObject();
+	}
+
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject payload)
+	{
+		bool petElf = route switch
 		{
-		case "scene.petHandler.putOnEquip":
-		case "scene.petHandler.takeOffEquip":
-			if (payload != null)
+			"scene.petHandler.putOnEquip" or "scene.petHandler.takeOffEquip" => Str(payload?["type"]) == "petElf",
+			"scene.petHandler.refinePetElf" or "scene.petHandler.advancePetElf" or
+			"scene.petHandler.rebirthPetElf" or "scene.petHandler.freePetElf" => true,
+			_ => false
+		};
+		bool formation = route is "scene.formationHandler.equip" or "scene.formationHandler.unequip";
+		bool rune = route is "scene.magicWeaponHandler.inlayRune" or "scene.magicWeaponHandler.uninlayRune";
+		if (!petElf && !formation && !rune) return null;
+
+		var info = s.info.DeepClone().AsObject();
+		var user = s.user.DeepClone().AsObject();
+		try
+		{
+			if (petElf) return MarketplaceSpecialGrant.TryHandlePetElf(s, route, payload);
+			var reply = ExtraEquipmentGrants.TryHandle(s, route, payload);
+			if (Int(reply?["code"]) != 200) return reply;
+			if (formation)
 			{
-				num = ((Str(payload["type"]) == "petElf") ? 1 : 0);
-				break;
+				var power = GiftHandlerContract.Power(s);
+				reply["power"] = power["power"].DeepClone();
+				reply["fightPower"] = power["fightPower"].DeepClone();
 			}
-			goto default;
-		default:
-			num = 0;
-			break;
-		case "scene.petHandler.refinePetElf":
-		case "scene.petHandler.advancePetElf":
-		case "scene.petHandler.rebirthPetElf":
-		case "scene.petHandler.freePetElf":
-			num = 1;
-			break;
+			s.Save();
+			return reply;
 		}
-		bool flag = (byte)num != 0;
-		int num2;
-		switch (route)
+		catch
 		{
-		default:
-			num2 = ((route == "scene.magicWeaponHandler.uninlayRune") ? 1 : 0);
-			break;
-		case "scene.formationHandler.equip":
-		case "scene.formationHandler.unequip":
-		case "scene.magicWeaponHandler.inlayRune":
-			num2 = 1;
-			break;
-		}
-		bool flag2 = (byte)num2 != 0;
-		if (!flag && !flag2)
-		{
-			JsonObject jsonObject = (JsonObject)Call(s, "HandleCoreBeforeFullMall", new object[2] { route, payload });
-			if (route == "connector.entryHandler.entry" && Int(jsonObject["code"]) == 200 && jsonObject["info"] is JsonObject)
-			{
-				s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("Normalize", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { s });
-				ExtraEquipmentGrants.RepairBag(s);
-				if (jsonObject["info"]["bag"] is JsonObject bag && s.info["bag"]?["formationFlag"] is JsonObject flags)
-					bag["formationFlag"] = flags.DeepClone();
-				jsonObject["info"]["formation"] = ((Info(s)["formation"] == null) ? new JsonObject() : Info(s)["formation"].DeepClone());
-			}
-			return jsonObject;
-		}
-		lock (Field(s, "stateGate"))
-		{
-			JsonObject v = (JsonObject)Info(s).DeepClone();
-			JsonObject v2 = (JsonObject)User(s).DeepClone();
-			try
-			{
-				JsonObject jsonObject2 = (flag2 ? ((JsonObject)s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("TryHandle", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[3] { s, route, payload })) : MarketplaceSpecialGrant.TryHandlePetElf(s, route, payload));
-				if (flag2 && jsonObject2 != null && Int(jsonObject2["code"]) == 200)
-				{
-					if (route is "scene.formationHandler.equip" or "scene.formationHandler.unequip")
-					{
-						var updated = GiftHandlerContract.Power(s);
-						jsonObject2["power"] = updated["power"].DeepClone();
-						jsonObject2["fightPower"] = updated["fightPower"].DeepClone();
-					}
-					Call(s, "Save", Array.Empty<object>());
-				}
-				return jsonObject2 ?? ((JsonObject)Call(s, "HandleCoreBeforeFullMall", new object[2] { route, payload }));
-			}
-			catch
-			{
-				SetField(s, "info", v);
-				SetField(s, "user", v2);
-				return Error("操作未完成，已恢复本次修改");
-			}
+			s.info = info;
+			s.user = user;
+			return Error("操作未完成，已恢复本次修改");
 		}
 	}
 }

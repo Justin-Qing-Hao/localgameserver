@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../SaveFixture.cs" />
     <ProjectReference Include="../../LocalGameServer.csproj" />
   </ItemGroup>
 </Project>

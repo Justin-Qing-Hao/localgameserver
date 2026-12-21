@@ -355,7 +355,7 @@ internal static class ExchangeHandlerContract
 		return result;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		if (route == "scene.shopHandler.buy" && request != null)
 		{
@@ -375,14 +375,17 @@ internal static class ExchangeHandlerContract
 				return Error("该商品不在当前本地兑换清单中");
 			}
 		}
-		JsonObject jsonObject3 = (JsonObject)s.HandleCoreBeforeLocalExchange(route, request);
-		if (route == "connector.entryHandler.entry" && N(jsonObject3?["code"]) == 200 && O(jsonObject3["info"]) != null)
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply["info"]) != null)
 		{
 			JsonObject info = s.info;
 			Refresh(info, Table(s, "LocalExchangeShop"));
 			s.Save();
-			CopyCounts(info, O(jsonObject3["info"]));
+			CopyCounts(info, O(reply["info"]));
 		}
-		return jsonObject3;
 	}
 }

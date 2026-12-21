@@ -1037,7 +1037,7 @@ internal static class DemonTowerHandlerContract
 		return jsonObject3;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject Handle(GameState s, string route, JsonObject q, System.Func<JsonObject> next)
 	{
 		switch (route)
 		{
@@ -1074,7 +1074,7 @@ internal static class DemonTowerHandlerContract
 					return Error("请先退出正在进行的镇妖塔");
 				}
 			}
-			JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalDemonTower(route, q);
+			JsonObject jsonObject = next();
 			if (route == "scene.dailyHandler.getLocalDaily" && N(jsonObject?["code"]) == 200 && jsonObject["unsupported"] is JsonArray jsonArray)
 			{
 				for (int num2 = jsonArray.Count - 1; num2 >= 0; num2--)

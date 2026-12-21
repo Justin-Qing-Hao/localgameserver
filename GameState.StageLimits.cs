@@ -177,7 +177,7 @@ internal sealed partial class GameState
         return reply;
     }
 
-    private JsonObject StageRequest(string route, JsonObject payload)
+    private JsonObject TryStageRequest(string route, JsonObject payload)
     {
         int mid=StageParent(ReadInt(payload,"mid",0));
         if (route=="scene.copyHandler.sweep" && TowerFloor(mid))
@@ -198,7 +198,7 @@ internal sealed partial class GameState
             }
 
         }
-        return HandleCore(route,payload);
+        return null;
     }
 
     private static bool TowerFloor(int id) => id is >=100201 and <=100204 or >=100301 and <=100303

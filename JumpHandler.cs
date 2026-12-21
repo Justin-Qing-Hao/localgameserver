@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class JumpHandlerContract
@@ -491,75 +490,44 @@ internal static class JumpHandlerContract
 		return Ok(s, now);
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject p)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
-		lock (s.stateGate)
+		long now = Now();
+		switch (route)
 		{
-			long now = Now();
-			switch (route)
+		case "scene.activityHandler.getLocalJump":
+			string reason = Gate(s, now);
+			return reason == null ? Ok(s, now) : Error(reason);
+		case "scene.activityHandler.beginJump":
+		case "scene.activityHandler.beginJumpWithTicket":
+			return Begin(s, request, now);
+		case "scene.activityHandler.readyJump":
+			return Ready(s, request, now);
+		case "scene.activityHandler.reviveJump":
+			return Revive(s, request, now);
+		case "scene.activityHandler.endJump":
+			return End(s, request, now);
+		case "scene.activityHandler.abandonJump":
+			return Abandon(s, request, now);
+		default:
+			return null;
+		}
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply, long now)
+	{
+		if (Active(s))
+		{
+			JsonObject session = Session(s);
+			if (session != null && (S(session["status"]) == "active" || S(session["status"]) == "pending"))
 			{
-			default:
-				if (!(route == "scene.activityHandler.abandonJump"))
-				{
-					JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalJumpContract(route, p);
-					if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && Active(s))
-					{
-						JsonObject jsonObject2 = Session(s);
-						if (jsonObject2 != null && (S(jsonObject2["status"]) == "active" || S(jsonObject2["status"]) == "pending"))
-						{
-							jsonObject2["status"] = "abandoned";
-							s.Save();
-						}
-						((JsonObject)jsonObject["info"])["localJump"] = Snapshot(s, now);
-						if (jsonObject["info"]?["everyDaySetting"] is JsonObject jsonObject3)
-						{
-							jsonObject3["jumpFreeNum"] = Used(s, now);
-						}
-					}
-					return jsonObject;
-				}
-				goto case "scene.activityHandler.getLocalJump";
-			case "scene.activityHandler.getLocalJump":
-			case "scene.activityHandler.beginJump":
-			case "scene.activityHandler.beginJumpWithTicket":
-			case "scene.activityHandler.readyJump":
-			case "scene.activityHandler.reviveJump":
-			case "scene.activityHandler.endJump":
-			{
-				JsonNode value = s.info.DeepClone();
-				JsonNode value2 = ((JsonObject)s.user).DeepClone();
-				try
-				{
-					if (route.EndsWith("getLocalJump", StringComparison.Ordinal))
-					{
-						string text = Gate(s, now);
-						return (text == null) ? Ok(s, now) : Error(text);
-					}
-					if (route.EndsWith("beginJump", StringComparison.Ordinal) || route.EndsWith("beginJumpWithTicket", StringComparison.Ordinal))
-					{
-						return Begin(s, p, now);
-					}
-					if (route.EndsWith("readyJump", StringComparison.Ordinal))
-					{
-						return Ready(s, p, now);
-					}
-					if (route.EndsWith("reviveJump", StringComparison.Ordinal))
-					{
-						return Revive(s, p, now);
-					}
-					if (route.EndsWith("endJump", StringComparison.Ordinal))
-					{
-						return End(s, p, now);
-					}
-					return Abandon(s, p, now);
-				}
-				catch
-				{
-					s.GetType().GetField("info", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, value);
-					s.GetType().GetField("user", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, value2);
-					throw;
-				}
+				session["status"] = "abandoned";
+				s.Save();
 			}
+			((JsonObject)reply["info"])["localJump"] = Snapshot(s, now);
+			if (reply["info"]?["everyDaySetting"] is JsonObject daily)
+			{
+				daily["jumpFreeNum"] = Used(s, now);
 			}
 		}
 	}

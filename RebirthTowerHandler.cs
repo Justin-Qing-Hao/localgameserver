@@ -569,7 +569,7 @@ internal static class RebirthTowerHandlerContract
 		return jsonObject;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		switch (route)
 		{
@@ -601,7 +601,7 @@ internal static class RebirthTowerHandlerContract
 					return Error("请先返回轮回试炼原版面板结束本场挑战");
 				}
 			}
-			return (JsonObject)s.HandleCoreBeforeLocalCyclicTrial(route, q);
+			return null;
 		}
 	}
 }

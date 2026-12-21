@@ -7,34 +7,21 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private JsonObject HandleCoreBeforeQuestRecovery(string P_0, JsonObject P_1)
+	private JsonObject DispatchBase(string route, JsonObject payload)
 	{
-		JsonObject jsonObject = GiftNicknameContract.Route(this, P_0, P_1);
-		if (jsonObject != null)
-		{
-			return jsonObject;
-		}
-		JsonObject jsonObject2 = HeartLifecycle.Route(this, P_0, P_1);
-		if (jsonObject2 != null)
-		{
-			return jsonObject2;
-		}
-		JsonObject jsonObject3 = ProgressConsistency.Route(this, P_0, P_1);
-		if (jsonObject3 != null)
-		{
-			return jsonObject3;
-		}
-		JsonObject jsonObject4 = StoryPrototype.Route(ExtraRecords.TryRoute(this, P_0, P_1), this, P_0, P_1);
-		if (jsonObject4 != null)
-		{
-			return jsonObject4;
-		}
-		switch (P_0)
+		// 剧情可能加工 ExtraRecords 已生成的结果，不能将两者拆成互斥分支。
+		var handled = GiftNicknameContract.Route(this, route, payload)
+			?? HeartLifecycle.Route(this, route, payload)
+			?? ProgressConsistency.Route(this, route, payload)
+			?? StoryPrototype.Route(ExtraRecords.TryRoute(this, route, payload), this, route, payload);
+		if (handled != null) return handled;
+
+		switch (route)
 		{
 		case "scene.activityHandler.setActivityClose":
 		{
-			int id = ReadInt(P_1, "id", -1);
-			int state = ReadInt(P_1, "state", -1);
+			int id = ReadInt(payload, "id", -1);
+			int state = ReadInt(payload, "state", -1);
 			if (id < 1 || state is not (0 or 1))
 				return Error(400, "无效的提醒设置");
 			if (user["records"] is not JsonArray records || activeRecordIndex < 0 ||
@@ -47,7 +34,7 @@ internal sealed partial class GameState
 			return new JsonObject { ["code"] = 200, ["id"] = id, ["state"] = state };
 		}
 		case "scene.activityHandler.getRechargeActivityReward":
-			return FirstRecharge.Claim(this, P_1);
+			return FirstRecharge.Claim(this, payload);
 		case "gate.gateHandler.queryEntry":
 			return new JsonObject
 			{
@@ -68,15 +55,15 @@ internal sealed partial class GameState
 				["user"] = user.DeepClone()
 			};
 		case "connector.entryHandler.entry":
-			return EnterRecord(P_1);
+			return EnterRecord(payload);
 		case "scene.userHandler.saveClientStore":
-			SaveClientStore(P_1);
+			SaveClientStore(payload);
 			Save();
 			return new JsonObject { ["code"] = 200 };
 		case "scene.userHandler.enterScene":
-			return EnterScene(P_1);
+			return EnterScene(payload);
 		case "scene.playerHandler.enterScene":
-			return EnterScene(P_1);
+			return EnterScene(payload);
 		case "scene.userHandler.clientClick":
 			return new JsonObject { ["code"] = 200 };
 		case "scene.userHandler.getCurDateTime":
@@ -90,11 +77,11 @@ internal sealed partial class GameState
 			};
 		}
 		case "scene.copyHandler.createSinglePlayerCopy":
-			return CreateSinglePlayerCopy(P_1);
+			return CreateSinglePlayerCopy(payload);
 		case "scene.copyHandler.canEnterCopy":
 		{
-			int mid = ReadInt(P_1, "mid", 0);
-			string? reason = ((ReadInt(P_1, "mid", 0) > 0) ? CheckDungeonUnlock(mid) : null);
+			int mid = ReadInt(payload, "mid", 0);
+			string? reason = ((ReadInt(payload, "mid", 0) > 0) ? CheckDungeonUnlock(mid) : null);
 			return new JsonObject
 			{
 				["code"] = 200,
@@ -103,126 +90,126 @@ internal sealed partial class GameState
 			};
 		}
 		case "scene.copyHandler.copyBuyCount":
-			return BuyStageRuns(P_1, false);
+			return BuyStageRuns(payload, false);
 		case "scene.copyHandler.buyDungeonTreasureCnt":
-			return BuyStageRuns(P_1, true);
+			return BuyStageRuns(payload, true);
 		case "scene.copyHandler.getCard":
 			return StageCard(false);
 		case "scene.copyHandler.turnCard":
 			return StageCard(true);
 		case "scene.copyHandler.getDungeonTreasureDrop":
-			return NightmareTreasure(P_1, false);
+			return NightmareTreasure(payload, false);
 		case "scene.copyHandler.getDungeonTreasureReward":
-			return NightmareTreasure(P_1, true);
+			return NightmareTreasure(payload, true);
 		case "scene.copyHandler.syncDropInfo":
-			return SyncDropInfo(P_1);
+			return SyncDropInfo(payload);
 		case "scene.copyHandler.finishSingleCopy":
-			return FinishCopy(P_1);
+			return FinishCopy(payload);
 		case "scene.characterHandler.getPower":
 			return GetPower();
 		case "scene.playerHandler.getAtkPoint":
-			return GetAtkPoint(P_1);
+			return GetAtkPoint(payload);
 		case "scene.characterHandler.changeJob":
-			return ChangeJob(P_1);
+			return ChangeJob(payload);
 		case "scene.equipHandler.fashionRenew":
 		case "scene.fashionHandler.renew":
-			return RenewFashion(P_1);
+			return RenewFashion(payload);
 		case "scene.fashionHandler.discards":
-			return DiscardFashions(P_1);
+			return DiscardFashions(payload);
 		case "scene.fashionHandler.advance":
-			return FashionCompound(P_1);
+			return FashionCompound(payload);
 		case "scene.fashionHandler.advanceByItem":
-			return FashionBatchCompound(P_1);
+			return FashionBatchCompound(payload);
 		case "scene.fashionHandler.addBaoZhuExp":
-			return FashionAddBaoZhuExp(P_1);
+			return FashionAddBaoZhuExp(payload);
 		case "scene.fashionHandler.fashionInheritNew":
-			return FashionInherit(P_1);
+			return FashionInherit(payload);
 		case "scene.characterHandler.putOnEquip":
-			return PutOnEquip(P_1);
+			return PutOnEquip(payload);
 		case "scene.characterHandler.takeOffEquip":
-			return TakeOffEquip(P_1);
+			return TakeOffEquip(payload);
 		case "scene.characterHandler.setShowTitle":
-			return SetShowTitle(P_1);
+			return SetShowTitle(payload);
 		case "scene.titleHandler.activeTitle":
 		case "scene.equipHandler.activateTitle":
-			return ActivateTitle(P_1);
+			return ActivateTitle(payload);
 		case "scene.equipHandler.equipTitle1":
-			return EquipTitle(P_1);
+			return EquipTitle(payload);
 		case "scene.characterHandler.heartUpgrade":
-			return UpgradeHeart(P_1);
+			return UpgradeHeart(payload);
 		case "scene.characterHandler.useMedical":
-			return UseMedical(P_1);
+			return UseMedical(payload);
 		case "scene.characterHandler.resetAllSkill":
-			return ResetAllSkill(P_1);
+			return ResetAllSkill(payload);
 		case "scene.characterHandler.resetJob":
-			return ResetJob(P_1);
+			return ResetJob(payload);
 		case "scene.petHandler.rebirthWithSystem":
-			return SystemRebirth(P_1);
+			return SystemRebirth(payload);
 		case "scene.petHandler.putOnEquip":
-			return PutOnPetEquip(P_1);
+			return PutOnPetEquip(payload);
 		case "scene.petHandler.takeOffEquip":
-			return TakeOffPetEquip(P_1);
+			return TakeOffPetEquip(payload);
 		case "scene.petHandler.getPetFightPower":
-			return GetPetFightPower(P_1);
+			return GetPetFightPower(payload);
 		case "scene.petHandler.changeName":
-			return ChangePetName(P_1);
+			return ChangePetName(payload);
 		case "scene.petHandler.free":
-			return FreePet(P_1);
+			return FreePet(payload);
 		case "scene.petHandler.studySkill":
-			return StudyPetSkill(P_1, "pet");
+			return StudyPetSkill(payload, "pet");
 		case "scene.petHandler.studyAoyi":
-			return StudyPetSkill(P_1, "aoyi");
+			return StudyPetSkill(payload, "aoyi");
 		case "scene.petHandler.studyPassivitySkill":
-			return ChangePotential(P_1, false);
+			return ChangePotential(payload, false);
 		case "scene.petHandler.removePassivitySkill":
-			return ChangePotential(P_1, true);
+			return ChangePotential(payload, true);
 		case "scene.petHandler.upgradeSkill":
-			return UpgradePetSkill(P_1, "pet");
+			return UpgradePetSkill(payload, "pet");
 		case "scene.petHandler.upgradeAoyi":
-			return UpgradePetSkill(P_1, "aoyi");
+			return UpgradePetSkill(payload, "aoyi");
 		case "scene.petHandler.upgradePassivitySkill":
-			return UpgradePetSkill(P_1, "passivity");
+			return UpgradePetSkill(payload, "passivity");
 		case "scene.petHandler.enableSwitch":
-			return EnablePetSwitch(P_1);
+			return EnablePetSwitch(payload);
 		case "scene.petHandler.evolve":
-			return EvolvePet(P_1);
+			return EvolvePet(payload);
 		case "scene.petHandler.tryResetPetAttr":
-			return ResetPetAttribute(P_1, confirm: false);
+			return ResetPetAttribute(payload, confirm: false);
 		case "scene.petHandler.confirmResetPetAttr":
-			return ResetPetAttribute(P_1, confirm: true);
+			return ResetPetAttribute(payload, confirm: true);
 		case "scene.petHandler.activePetFacade":
-			return ChangePetFacade(P_1, "active");
+			return ChangePetFacade(payload, "active");
 		case "scene.petHandler.changePetFacade":
-			return ChangePetFacade(P_1, "use");
+			return ChangePetFacade(payload, "use");
 		case "scene.petHandler.setShowFace":
-			return ChangePetFacade(P_1, "show");
+			return ChangePetFacade(payload, "show");
 		case "scene.petHandler.changeSex":
-			return ChangePetSex(P_1);
+			return ChangePetSex(payload);
 		case "scene.petHandler.capture":
-			return CapturePet(P_1);
+			return CapturePet(payload);
 		case "scene.animalHandler.rideHorse":
-			return SetPetFightStatus(P_1, fight: true);
+			return SetPetFightStatus(payload, fight: true);
 		case "scene.animalHandler.downHorse":
-			return SetPetFightStatus(P_1, fight: false);
+			return SetPetFightStatus(payload, fight: false);
 		case "scene.animalHandler.fightPet":
-			return SetPetFightStatus(P_1, fight: true);
+			return SetPetFightStatus(payload, fight: true);
 		case "scene.animalHandler.restPet":
-			return SetPetFightStatus(P_1, fight: false);
+			return SetPetFightStatus(payload, fight: false);
 		case "scene.animalHandler.freePet":
 		case "scene.animalHandler.freeHorse":
-			return FreePet(P_1);
+			return FreePet(payload);
 		case "scene.fairyHandler.activeFairy":
-			return ActivateFairy(P_1);
+			return ActivateFairy(payload);
 		case "scene.fairyHandler.upgrade":
-			return UpgradeFairy(P_1);
+			return UpgradeFairy(payload);
 		case "scene.fairyHandler.evolve":
-			return EvolveFairy(P_1);
+			return EvolveFairy(payload);
 		case "scene.fairyHandler.fairyRandomTrain":
-			return TrainFairy(P_1, -1);
+			return TrainFairy(payload, -1);
 		case "scene.fairyHandler.fairyFixTrain":
-			return TrainFairy(P_1, ReadInt(P_1, "type", 0));
+			return TrainFairy(payload, ReadInt(payload, "type", 0));
 		case "scene.fairyHandler.upgradeHalo":
-			return UpgradeFairyHalo(P_1);
+			return UpgradeFairyHalo(payload);
 		case "scene.mailHandler.getAllMail":
 			return new JsonObject
 			{
@@ -231,191 +218,191 @@ internal sealed partial class GameState
 				["list"] = new JsonArray()
 			};
         case "scene.shopHandler.getMall":
-            return MallShelfContract.Handle(this, P_1);
+            return MallShelfContract.Handle(this, payload);
         case "scene.shopHandler.getMysteryShop":
 			return GetMysteryShop();
 		case "scene.shopHandler.buyMall":
-			return BuyMall(P_1);
+			return BuyMall(payload);
 		case "scene.shopHandler.batchBuyMall":
-			return BatchBuyMall(P_1);
+			return BatchBuyMall(payload);
 		case "scene.shopHandler.buy":
-			return BuyShop(P_1);
+			return BuyShop(payload);
 		case "scene.shopHandler.buyMysteryShop":
-			return BuyMysteryShop(P_1);
+			return BuyMysteryShop(payload);
 		case "scene.shopHandler.buyMysteryShopCount":
-			return BuyMysteryShopCount(P_1);
+			return BuyMysteryShopCount(payload);
 		case "scene.skillHandler.upgradeSecretSkill":
-			return ChangeSecretSkill(P_1,true);
+			return ChangeSecretSkill(payload,true);
 		case "scene.skillHandler.equipSecretSill":
-			return ChangeSecretSkill(P_1,false);
+			return ChangeSecretSkill(payload,false);
 		case "scene.skillHandler.skillUpgrade":
-			return UpgradeSkill(P_1);
+			return UpgradeSkill(payload);
 		case "scene.playerHandler.setPlayerkeyBoard":
-			return SaveKeyboard(P_1);
+			return SaveKeyboard(payload);
 		case "scene.itemHandler.useItem":
-			return UseItem(P_1);
+			return UseItem(payload);
 		case "scene.itemHandler.sellObject":
-			return SellItem(P_1);
+			return SellItem(payload);
 		case "scene.itemHandler.propExchange":
-			return ExchangeProp(P_1);
+			return ExchangeProp(payload);
 		case "scene.itemHandler.composeAll":
 		case "scene.itemHandler.compose":
-			return ComposeItem(P_1);
+			return ComposeItem(payload);
 		case "scene.itemHandler.updateComposeByTicket":
-			return AddComposeExp(P_1);
+			return AddComposeExp(payload);
 		case "scene.equipHandler.refine":
-			return RefineEquipment(P_1);
+			return RefineEquipment(payload);
 		case "scene.equipHandler.intensify":
-			return IntensifyEquipment(P_1);
+			return IntensifyEquipment(payload);
 		case "scene.equipHandler.reset":
-			return MutateEquipment(P_1, "reset");
+			return MutateEquipment(payload, "reset");
 		case "scene.equipHandler.resetAttr":
-			return MutateEquipment(P_1, "resetAttr");
+			return MutateEquipment(payload, "resetAttr");
 		case "scene.equipHandler.confirmReset":
-			return MutateEquipment(P_1, "confirmReset");
+			return MutateEquipment(payload, "confirmReset");
 		case "scene.equipHandler.advance":
-			return AdvanceEquipment(P_1, useTicket: false);
+			return AdvanceEquipment(payload, useTicket: false);
 		case "scene.equipHandler.advanceWithTicket":
-			return AdvanceEquipment(P_1, useTicket: true);
+			return AdvanceEquipment(payload, useTicket: true);
 		case "scene.equipHandler.inlay":
-			return InlayEquipment(P_1);
+			return InlayEquipment(payload);
 		case "scene.equipHandler.inlayEquip":
-			NormalizeLegacyInlayPayload(P_1);
-			return InlayEquipment(P_1);
+			NormalizeLegacyInlayPayload(payload);
+			return InlayEquipment(payload);
 		case "scene.equipHandler.uninlay":
-			return UninlayEquipment(P_1, all: false);
+			return UninlayEquipment(payload, all: false);
 		case "scene.equipHandler.peelInlayEquip":
-			NormalizeLegacyInlayPayload(P_1);
-			return UninlayEquipment(P_1, all: false);
+			NormalizeLegacyInlayPayload(payload);
+			return UninlayEquipment(payload, all: false);
 		case "scene.equipHandler.uninlayAll":
-			return UninlayEquipment(P_1, all: true);
+			return UninlayEquipment(payload, all: true);
 		case "scene.equipHandler.upgradeHoleQuality":
-			return UpgradeEquipmentHole(P_1);
+			return UpgradeEquipmentHole(payload);
 		case "scene.equipHandler.gemResolve":
-			return ResolveGem(P_1);
+			return ResolveGem(payload);
 		case "scene.equipHandler.dismantleEquip":
 		case "scene.equipHandler.dismantle":
-			return DismantleEquipment(P_1);
+			return DismantleEquipment(payload);
 		case "scene.equipHandler.inject":
-			return MutateEquipment(P_1, "inject");
+			return MutateEquipment(payload, "inject");
 		case "scene.equipHandler.equipRecast":
 		case "scene.equipHandler.recast":
-			return MutateEquipment(P_1, "recast");
+			return MutateEquipment(payload, "recast");
 		case "scene.equipHandler.recastSkill":
 		case "scene.equipHandler.equipRecastSkill":
-			return MutateEquipment(P_1, "recastSkill");
+			return MutateEquipment(payload, "recastSkill");
 		case "scene.equipHandler.extract":
-			return MutateEquipment(P_1, "extract");
+			return MutateEquipment(payload, "extract");
 		case "scene.equipHandler.inheritExtract":
-			return MutateEquipment(P_1, "inherit");
+			return MutateEquipment(payload, "inherit");
 		case "scene.equipHandler.lock":
-			return MutateEquipment(P_1, "lock");
+			return MutateEquipment(payload, "lock");
 		case "scene.magicWeaponHandler.compose":
-			return ComposeMagicWeapon(P_1);
+			return ComposeMagicWeapon(payload);
 		case "scene.magicWeaponHandler.upgrade":
-			return UpgradeMagicWeapon(P_1, advance: false);
+			return UpgradeMagicWeapon(payload, advance: false);
 		case "scene.magicWeaponHandler.advance":
-			return UpgradeMagicWeapon(P_1, advance: true);
+			return UpgradeMagicWeapon(payload, advance: true);
 		case "scene.magicWeaponHandler.tryResetAttr":
-			return ResetMagicAttribute(P_1, false);
+			return ResetMagicAttribute(payload, false);
 		case "scene.magicWeaponHandler.tryResetAttrFree":
 		case "scene.magicWeaponHandler.tryResetAttrFreeVIP":
-			return ResetMagicAttribute(P_1, false, immediate: true);
+			return ResetMagicAttribute(payload, false, immediate: true);
 		case "scene.magicWeaponHandler.confirmResetAttr":
-			return ResetMagicAttribute(P_1, confirm: true);
+			return ResetMagicAttribute(payload, confirm: true);
 		case "scene.magicWeaponHandler.inlayRune":
-			return InlayRune(P_1);
+			return InlayRune(payload);
 		case "scene.magicWeaponHandler.uninlayRune":
-			return UninlayRune(P_1);
+			return UninlayRune(payload);
 		case "scene.magicWeaponHandler.tryResetRuneAttr":
-			return ResetRuneAttribute(P_1, confirm: false);
+			return ResetRuneAttribute(payload, confirm: false);
 		case "scene.magicWeaponHandler.confirmResetRuneAttr":
-			return ResetRuneAttribute(P_1, confirm: true);
+			return ResetRuneAttribute(payload, confirm: true);
 		case "scene.magicWeaponHandler.inheritRune":
-			return InheritRune(P_1);
+			return InheritRune(payload);
 		case "scene.magicWeaponHandler.tryResetLuckyAttr":
-			return ResetMagicAttribute(P_1, confirm: false, luckyOnly: true);
+			return ResetMagicAttribute(payload, confirm: false, luckyOnly: true);
 		case "scene.magicWeaponHandler.confirmResetLuckyAttr":
-			return ResetMagicAttribute(P_1, confirm: true, luckyOnly: true);
+			return ResetMagicAttribute(payload, confirm: true, luckyOnly: true);
 		case "scene.haloHandler.haloItemResolve":
-			return ResolveHaloItem(P_1);
+			return ResolveHaloItem(payload);
 		case "scene.formationHandler.equip":
-			return EquipFormation(P_1);
+			return EquipFormation(payload);
 		case "scene.formationHandler.unequip":
 		case "scene.formationHandler.unEquip":
-			return UnequipFormation(P_1);
+			return UnequipFormation(payload);
 		case "scene.formationHandler.discardFormationFlag":
-			return DiscardFormation(P_1);
+			return DiscardFormation(payload);
 		case "scene.formationHandler.formationFlagRest":
-			return RestFormation(P_1, confirm: false);
+			return RestFormation(payload, confirm: false);
 		case "scene.formationHandler.formationFlagSureRest":
-			return RestFormation(P_1, confirm: true);
+			return RestFormation(payload, confirm: true);
 		case "scene.formationHandler.oneKeyDiscardFormationFlag":
-			return DiscardFormationBatch(P_1);
+			return DiscardFormationBatch(payload);
 		case "scene.wingHandler.upgrade":
-			return UpgradeWing(P_1);
+			return UpgradeWing(payload);
 		case "scene.wingHandler.activeFacade":
-			return RepairWingFacade(P_1, activate: true);
+			return RepairWingFacade(payload, activate: true);
 		case "scene.wingHandler.changeFacade":
-			return RepairWingFacade(P_1, activate: false);
+			return RepairWingFacade(payload, activate: false);
 		case "scene.wingHandler.inlay":
-			return RepairWingInlay(P_1, inlay: true);
+			return RepairWingInlay(payload, inlay: true);
 		case "scene.wingHandler.uninlay":
-			return RepairWingInlay(P_1, inlay: false);
+			return RepairWingInlay(payload, inlay: false);
 		case "scene.wingHandler.feathterAdvance":
-			return RepairFeatherAdvance(P_1);
+			return RepairFeatherAdvance(payload);
 		case "scene.wingHandler.upgradeWingSkill":
-			return RepairWingSkill(P_1);
+			return RepairWingSkill(payload);
 		case "scene.wingHandler.featherVIPRest":
-			return RepairFeatherWash(P_1, 0);
+			return RepairFeatherWash(payload, 0);
 		case "scene.wingHandler.featherRest":
-			return RepairFeatherWash(P_1, 1);
+			return RepairFeatherWash(payload, 1);
 		case "scene.wingHandler.featherTicketRest":
-			return RepairFeatherWash(P_1, 2);
+			return RepairFeatherWash(payload, 2);
 		case "scene.wingHandler.featherSureRest":
-			return RepairConfirmFeather(P_1);
+			return RepairConfirmFeather(payload);
 		case "scene.wingHandler.discard":
-			return RepairDiscardFeather(P_1, batch: false);
+			return RepairDiscardFeather(payload, batch: false);
 		case "scene.wingHandler.oneKeyDiscard":
-			return RepairDiscardFeather(P_1, batch: true);
+			return RepairDiscardFeather(payload, batch: true);
 		case "scene.characterHandler.setWingSkillInWar":
-			return RepairWingSkillEquip(P_1);
+			return RepairWingSkillEquip(payload);
 		case "scene.equipSecondHandler.activeWing":
-			return ActivateWing(P_1);
+			return ActivateWing(payload);
 		case "scene.equipSecondHandler.equipWing":
-			return EquipWing(P_1, equip: true);
+			return EquipWing(payload, equip: true);
 		case "scene.equipSecondHandler.unEquipWing":
-			return EquipWing(P_1, equip: false);
+			return EquipWing(payload, equip: false);
 		case "scene.equipSecondHandler.activeWingFace":
-			return UpdateWingFace(P_1, activate: true);
+			return UpdateWingFace(payload, activate: true);
 		case "scene.equipSecondHandler.changeWingFace":
-			return UpdateWingFace(P_1, activate: false);
+			return UpdateWingFace(payload, activate: false);
 		case "scene.equipSecondHandler.inlayFeather":
-			return RepairWingInlay(P_1, inlay: true);
+			return RepairWingInlay(payload, inlay: true);
 		case "scene.equipSecondHandler.peelInlayFeather":
-			return RepairWingInlay(P_1, inlay: false);
+			return RepairWingInlay(payload, inlay: false);
 		case "scene.equipSecondHandler.featherAdvance":
-			return RepairFeatherAdvance(P_1);
+			return RepairFeatherAdvance(payload);
 		case "scene.equipSecondHandler.changeWingQuality":
-			return ChangeWingQuality(P_1);
+			return ChangeWingQuality(payload);
 		case "scene.equipSecondHandler.tryResetFeather":
 		case "scene.equipSecondHandler.resetFeather":
 		case "scene.equipSecondHandler.featherLuckReset":
 		case "scene.equipSecondHandler.confirmResetFeather":
-			return EchoFeatureMutation(P_1, "feather");
+			return EchoFeatureMutation(payload, "feather");
 		case "scene.equipSecondHandler.disassembledFeather":
 		case "scene.equipSecondHandler.oneKeyDisassembledFeather":
-			return DisassembleWingFeather(P_1);
+			return DisassembleWingFeather(payload);
 		case "scene.haloHandler.activeHalo":
-			return ActivateHalo(P_1);
+			return ActivateHalo(payload);
 		case "scene.haloHandler.trainHalo":
-			return TrainHalo(P_1);
+			return TrainHalo(payload);
 		case "scene.haloHandler.equipHalo":
-			return EquipHalo(P_1);
+			return EquipHalo(payload);
 		case "scene.haloHandler.activeFacade":
-			return UpdateHaloFacade(P_1, active: true);
+			return UpdateHaloFacade(payload, active: true);
 		case "scene.haloHandler.changeFacade":
-			return UpdateHaloFacade(P_1, active: false);
+			return UpdateHaloFacade(payload, active: false);
 		case "scene.haloHandler.getDungeonId":
 			return new JsonObject
 			{
@@ -423,29 +410,29 @@ internal sealed partial class GameState
 				["dungeonId"] = 42
 			};
 		case "scene.haloHandler.buyHaloRewardCnt":
-			return BuyHaloReward(P_1);
+			return BuyHaloReward(payload);
 		case "scene.characterHandler.setShowWing":
-			return RepairWingVisibility(P_1);
+			return RepairWingVisibility(payload);
 		case "scene.playerHandler.setShowWing":
-			return RepairWingVisibility(P_1);
+			return RepairWingVisibility(payload);
 		case "scene.characterHandler.setShowHalo":
-			return SetFeatureVisibility(P_1, "showHalo");
+			return SetFeatureVisibility(payload, "showHalo");
 		case "scene.skillHandler.secretItemResolve":
-			return ResolveSecretItem(P_1);
+			return ResolveSecretItem(payload);
 		case "scene.petHandler.petHorseSwitch":
-			return SwitchPetForm(P_1);
+			return SwitchPetForm(payload);
 		case "scene.questHandler.acceptQuest":
-			return AcceptQuest(P_1);
+			return AcceptQuest(payload);
 		case "scene.dailyTaskHandler.dailyTaskSignIn":
-			return DailyTaskSignIn(P_1);
+			return DailyTaskSignIn(payload);
 		case "scene.dailyTaskHandler.getReward":
-			return DailyTaskReward(P_1);
+			return DailyTaskReward(payload);
 		case "scene.questHandler.commitQuest":
-			return CommitQuest(P_1);
+			return CommitQuest(payload);
 		case "scene.questHandler.giveUpQuest":
-			return GiveUpQuest(P_1);
+			return GiveUpQuest(payload);
 		case "scene.questHandler.activeAddQuestProgress":
-			return AddQuestProgress(P_1);
+			return AddQuestProgress(payload);
 		case "scene.questHandler.getWantedQuestList":
 			return GetWantedQuestList();
 		case "scene.activityHandler.getDouble11Data":
@@ -495,23 +482,8 @@ internal sealed partial class GameState
 		case "copy.copyHandler.ping":
 			return new JsonObject { ["code"] = 200 };
 		default:
-			return HandleLocalEntityRoute(P_0, P_1);
+			return HandleLocalEntityRoute(route, payload);
 		}
-	}
-
-	private JsonObject HandleCoreBeforeWardrobe(string P_0, JsonObject P_1)
-	{
-		return QuestRecovery.Handle(this, P_0, P_1);
-	}
-
-	private JsonObject HandleCoreBeforeVipGift(string P_0, JsonObject P_1)
-	{
-		return WardrobeContract.Handle(this, P_0, P_1);
-	}
-
-	private JsonObject HandleCoreBeforeCurrency(string P_0, JsonObject P_1)
-	{
-		return VipGiftContract.Handle(this, P_0, P_1);
 	}
 
 	private int GetMoneyBeforeCurrency(string P_0)
@@ -576,29 +548,9 @@ internal sealed partial class GameState
 		}
 	}
 
-	private JsonObject HandleCoreBeforeCardHouse(string P_0, JsonObject P_1)
-	{
-		return CurrencyContract.Handle(this, P_0, P_1);
-	}
-
-	private JsonObject HandleCoreBeforeFullMall(string P_0, JsonObject P_1)
-	{
-		return CardHouseContract.Handle(this, P_0, P_1);
-	}
-
-	private JsonObject HandleCoreBeforeFeatureAvailability(string P_0, JsonObject P_1)
-	{
-		return FullMallContract.Handle(this, P_0, P_1);
-	}
-
 	private JsonObject ComposeItem(JsonObject P_0)
 	{
 		return EconomySafety.ComposeItem(this, P_0);
-	}
-
-	private JsonObject HandleCore(string P_0, JsonObject P_1)
-	{
-		return RecordHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	private JsonObject CreateSinglePlayerCopyBeforeStarSeal(JsonObject P_0)
@@ -626,49 +578,9 @@ internal sealed partial class GameState
 		};
 	}
 
-	private JsonObject HandleCoreBeforeMonthlySignin(string P_0, JsonObject P_1)
-	{
-		return ExchangeHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	private JsonObject CreateSinglePlayerCopyBeforeActivityChallenge(JsonObject P_0)
 	{
 		return StarSealContract.Create(this, P_0);
-	}
-
-	private JsonObject HandleCoreBeforeActivityChallenge(string P_0, JsonObject P_1)
-	{
-		return MonthlySigninContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalStriveGifts(string P_0, JsonObject P_1)
-	{
-		return ActivityChallengeContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalMonthCard(string P_0, JsonObject P_1)
-	{
-		return StriveGiftHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalPetElfLottery(string P_0, JsonObject P_1)
-	{
-		return MonthCardHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalJumpContract(string P_0, JsonObject P_1)
-	{
-		return PetElfLotteryHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalDouble11(string P_0, JsonObject P_1)
-	{
-		return JumpHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalThreeHit(string P_0, JsonObject P_1)
-	{
-		return Double11HandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal int GetMoneyBeforeLocalThreeHit(string P_0)
@@ -681,16 +593,6 @@ internal sealed partial class GameState
 		CurrencyContract.SetMoney(this, P_0, P_1);
 	}
 
-	internal JsonObject HandleCoreBeforeLocalGrowth(string P_0, JsonObject P_1)
-	{
-		return DailyHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalAchievement(string P_0, JsonObject P_1)
-	{
-		return LivenessHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	internal void SaveBeforeLocalAchievement()
 	{
 		QuestRecovery.Normalize(this);
@@ -701,11 +603,6 @@ internal sealed partial class GameState
 	internal JsonObject CreateSinglePlayerCopyBeforeLocalDaily(JsonObject P_0)
 	{
 		return ActivityChallengeContract.Create(this, P_0);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalGrowthBeforeLocalDaily(string P_0, JsonObject P_1)
-	{
-		return ThreeHitHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal JsonArray BuildCopyDropsBeforeLocalBlessing(int P_0, int P_1)
@@ -741,16 +638,6 @@ internal sealed partial class GameState
 		return result;
 	}
 
-	internal JsonObject HandleCoreBeforeLocalLevelGift(string P_0, JsonObject P_1)
-	{
-		return AchievementHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalPetTrial(string P_0, JsonObject P_1)
-	{
-		return GiftHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	internal int GetMoneyBeforeLocalPetTrial(string P_0)
 	{
 		return ThreeHitHandlerContract.GetMoney(this, P_0);
@@ -759,16 +646,6 @@ internal sealed partial class GameState
 	internal void SetMoneyBeforeLocalPetTrial(string P_0, int P_1)
 	{
 		ThreeHitHandlerContract.SetMoney(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalDemonTower(string P_0, JsonObject P_1)
-	{
-		return PetTrialHandlerContract.Handle(this, P_0, P_1);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalBagCapacity(string P_0, JsonObject P_1)
-	{
-		return PetTrialHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal void NormalizeInfoBeforeLocalBagCapacity(JsonObject P_0)
@@ -996,19 +873,9 @@ internal sealed partial class GameState
 		};
 	}
 
-	internal JsonObject HandleCoreBeforeLocalCyclicTrial(string P_0, JsonObject P_1)
-	{
-		return RecordHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	internal JsonObject BuildClientEntryInfoBeforeLocalCyclicTrial()
 	{
 		return RecordHandlerContract.Entry(this);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalDailyFour(string P_0, JsonObject P_1)
-	{
-		return RebirthTowerHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal JsonObject BuildClientEntryInfoBeforeLocalDailyFour()
@@ -1016,29 +883,14 @@ internal sealed partial class GameState
 		return RebirthTowerHandlerContract.Entry(this);
 	}
 
-	internal JsonObject HandleCoreBeforeLocalHoliday(string P_0, JsonObject P_1)
-	{
-		return DailyFourHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	internal JsonObject BuildClientEntryInfoBeforeLocalHoliday()
 	{
 		return DailyFourHandlerContract.Entry(this);
 	}
 
-	internal JsonObject HandleCoreBeforeLocalStarMaze(string P_0, JsonObject P_1)
-	{
-		return HolidayHandlerContract.Handle(this, P_0, P_1);
-	}
-
 	internal JsonObject BuildClientEntryInfoBeforeLocalStarMaze()
 	{
 		return HolidayHandlerContract.Entry(this);
-	}
-
-	internal JsonObject HandleCoreBeforeLocalFreeMaze(string P_0, JsonObject P_1)
-	{
-		return StarMazeHandlerContract.Handle(this, P_0, P_1);
 	}
 
 	internal double GetEffectiveRoleAttributeBeforeLocalMaxCollection(JsonObject P_0, string P_1)

@@ -800,64 +800,51 @@ internal static class AchievementHandlerContract
 		return jsonObject8;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
-		lock (s.stateGate)
+		switch (route)
 		{
-			switch (route)
+		case "scene.questHandler.getLocalAchievement":
+		{
+			string text = Gate(s);
+			if (text != null)
 			{
-			case "scene.questHandler.getLocalAchievement":
-			{
-				string text = Gate(s);
-				if (text != null)
-				{
-					return Error(text);
-				}
-				JsonObject rules = Rules(s);
-				if (Observe(s))
-				{
-					s.Save();
-				}
-				return Result(s, rules);
+				return Error(text);
 			}
-			case "scene.questHandler.commitQuest":
-				if (N(q?["qId"]) < 8800000 || N(q?["qId"]) >= 8900000)
-				{
-					break;
-				}
-				goto case "scene.questHandler.commitLocalAchievement";
-			case "scene.questHandler.commitLocalAchievement":
-				return Claim(s, q, tier: false);
-			}
-			switch (route)
+			JsonObject rules = Rules(s);
+			if (Observe(s))
 			{
-			case "scene.questHandler.getAchievementReward":
-				return Claim(s, q, tier: true);
-			case "scene.rankHandler.getRank":
-				if (!(S(q?["type"]) == "achieve"))
-				{
-					break;
-				}
-				goto case "scene.rankHandler.getMyAchievementRank";
-			case "scene.rankHandler.getMyAchievementRank":
-				return Error("本地成就暂不提供全服排名");
-			}
-			JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalAchievement(route, q);
-			if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && O(jsonObject?["info"]) != null && Active(s))
-			{
-				JsonObject rules2 = Rules(s);
-				Observe(s);
-				JsonObject jsonObject2 = State(s, rules2);
-				jsonObject2["revision"] = checked(N(jsonObject2["revision"]) + 1);
 				s.Save();
-				JsonObject jsonObject3 = Snapshot(s, rules2);
-				JsonObject jsonObject4 = (JsonObject)jsonObject["info"];
-				jsonObject4["localAchievement"] = jsonObject3;
-				jsonObject4["achievementPoints"] = jsonObject3["achievementPoints"].DeepClone();
-				jsonObject4.Remove("achieveReward");
-				jsonObject4["achievement"] = (s.info["achievement"] ?? new JsonObject { ["reward"] = jsonObject3["achieveReward"].DeepClone() }).DeepClone();
 			}
-			return jsonObject;
+			return Result(s, rules);
+		}
+		case "scene.questHandler.commitQuest" when N(q?["qId"]) is >= 8800000 and < 8900000:
+		case "scene.questHandler.commitLocalAchievement":
+			return Claim(s, q, tier: false);
+		case "scene.questHandler.getAchievementReward":
+			return Claim(s, q, tier: true);
+		case "scene.rankHandler.getRank" when S(q?["type"]) == "achieve":
+		case "scene.rankHandler.getMyAchievementRank":
+			return Error("本地成就暂不提供全服排名");
+		}
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply?["info"]) != null && Active(s))
+		{
+			JsonObject rules = Rules(s);
+			Observe(s);
+			JsonObject progress = State(s, rules);
+			progress["revision"] = checked(N(progress["revision"]) + 1);
+			s.Save();
+			JsonObject snapshot = Snapshot(s, rules);
+			JsonObject info = (JsonObject)reply["info"];
+			info["localAchievement"] = snapshot;
+			info["achievementPoints"] = snapshot["achievementPoints"].DeepClone();
+			info.Remove("achieveReward");
+			info["achievement"] = (s.info["achievement"] ?? new JsonObject { ["reward"] = snapshot["achieveReward"].DeepClone() }).DeepClone();
 		}
 	}
 }

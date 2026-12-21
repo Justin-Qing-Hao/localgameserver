@@ -209,7 +209,7 @@ internal static class RecordHandlerContract
 		return bag;
 	}
 
-	private static void Normalize(GameState s, JsonObject info)
+	internal static void Normalize(GameState s, JsonObject info)
 	{
 		CollectionBonus.NormalizeBag(s, info);
 	}
@@ -510,33 +510,23 @@ internal static class RecordHandlerContract
 		};
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
-		Normalize(s, s.info);
 		switch (route)
 		{
 		case "scene.recordHandler.getLocalBag":
 			if (Owner(s) == "" || q == null || S(q["localRecord"]) != S(Record(s)["_id"]))
-			{
 				return Error("请先进入当前存档");
-			}
 			return Snapshot(s);
-		default:
-			if (!(route == "scene.recordHandler.superWarehouseToBag"))
-			{
-				if (route == "scene.recordHandler.openPack")
-				{
-					return (Owner(s) == "") ? Error("请先进入当前存档") : Expand(s, q);
-				}
-				JsonObject result = (JsonObject)s.HandleCoreBeforeLocalBagCapacity(route, q);
-				Normalize(s, s.info);
-				return result;
-			}
-			goto case "scene.recordHandler.bagToWarehouse";
+		case "scene.recordHandler.openPack":
+			return Owner(s) == "" ? Error("请先进入当前存档") : Expand(s, q);
+		case "scene.recordHandler.superWarehouseToBag":
 		case "scene.recordHandler.bagToWarehouse":
 		case "scene.recordHandler.warehouseToBag":
 		case "scene.recordHandler.bagToSuperWarehouse":
-			return Transfer(s, route.Substring("scene.recordHandler.".Length), q);
+			return Transfer(s, route["scene.recordHandler.".Length..], q);
+		default:
+			return null;
 		}
 	}
 

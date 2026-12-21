@@ -883,8 +883,9 @@ internal static class DailyHandlerContract
 		return jsonObject3;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q, out int? abandonedStage)
 	{
+		abandonedStage = null;
 		switch (route)
 		{
 		case "scene.dailyHandler.getLocalDaily":
@@ -904,69 +905,54 @@ internal static class DailyHandlerContract
 			return Exchange(s, q);
 		case "scene.dailyHandler.claimLocalTimeGift":
 			return ClaimGift(s, q);
-		default:
-			if (!(route == "scene.copyHandler.getTimeGift"))
-			{
-				if (route == "scene.copyHandler.canEnterCopy" && BlockedForest(s, N(q?["mid"])))
-				{
-					return Error("万象古树分支暂不可用");
-				}
-				if (route == "scene.copyHandler.canEnterCopy")
-				{
-					JsonObject jsonObject = Stage(s, N(q?["mid"]));
-					if (jsonObject != null && Entry(jsonObject))
-					{
-						string text = Gate(s) ?? Eligible(s, jsonObject);
-						if (text != null)
-						{
-							return Error(text);
-						}
-					}
-				}
-				JsonObject jsonObject2 = s.activeCopy as JsonObject;
-				int num = N(jsonObject2?["mid"]);
-				if (route == "scene.petHandler.capture" && num >= 300101 && num <= 300113)
-				{
-					return Error("本关为神兽装备材料副本，没有可捕捉灵宠");
-				}
-				bool flag = route == "scene.copyHandler.abandonSingleCopy" && Stage(s, num) != null;
-				if (flag && !SessionMatches(s, q, jsonObject2))
-				{
-					return Error("当前挑战记录不匹配");
-				}
-				JsonObject jsonObject3 = (JsonObject)s.HandleCoreBeforeLocalGrowthBeforeLocalDaily(route, q);
-				if (N(jsonObject3?["code"]) == 200)
-				{
-					if (flag)
-					{
-						EndSession(s, q, num, win: false);
-						s.Save();
-					}
-					if (Owner(s) != "" && Gate(s) == null && (route == "connector.entryHandler.entry" || (State(s) != null && S(State(s)["lastDay"]) != Day())))
-					{
-						Writable(s);
-						SyncDaily(s);
-						if (route == "connector.entryHandler.entry")
-						{
-							State(s).Remove("session");
-						}
-						s.Save();
-					}
-				}
-				if (N(jsonObject3?["code"]) == 200 && Owner(s) != "" && BlessingRewards.Sync(s))
-				{
-					if (jsonObject3["info"] is JsonObject jsonObject4)
-					{
-						jsonObject4["buffs"] = s.info["buffs"].DeepClone();
-					}
-					s.Save();
-				}
-				return jsonObject3;
-			}
-			goto case "scene.activityHandler.copyBuyCountByEnergy";
+		case "scene.copyHandler.getTimeGift":
 		case "scene.activityHandler.copyBuyCountByEnergy":
 		case "scene.activityHandler.getTimeGift":
 			return Error("请通过本地时光之舟领取或兑换");
+		case "scene.copyHandler.canEnterCopy":
+			int mid = N(q?["mid"]);
+			if (BlockedForest(s, mid)) return Error("万象古树分支暂不可用");
+			var stage = Stage(s, mid);
+			if (stage != null && Entry(stage))
+			{
+				string reason = Gate(s) ?? Eligible(s, stage);
+				if (reason != null) return Error(reason);
+			}
+			break;
+		case "scene.petHandler.capture":
+			if (N(s.activeCopy?["mid"]) is >= 300101 and <= 300113)
+				return Error("本关为神兽装备材料副本，没有可捕捉灵宠");
+			break;
+		case "scene.copyHandler.abandonSingleCopy":
+			int active = N(s.activeCopy?["mid"]);
+			if (Stage(s, active) == null) break;
+			if (!SessionMatches(s, q, s.activeCopy)) return Error("当前挑战记录不匹配");
+			abandonedStage = active;
+			break;
+		}
+		return null;
+	}
+
+	// 放弃关卡会清空 activeCopy，因此在请求前记录关卡，确认成功后再结束日常会话。
+	internal static void Complete(GameState s, string route, JsonObject request, JsonObject reply, int? abandonedStage)
+	{
+		if (abandonedStage is int mid)
+		{
+			EndSession(s, request, mid, win: false);
+			s.Save();
+		}
+		bool entering = route == "connector.entryHandler.entry";
+		if (Owner(s) != "" && Gate(s) == null && (entering || (State(s) != null && S(State(s)["lastDay"]) != Day())))
+		{
+			Writable(s);
+			SyncDaily(s);
+			if (entering) State(s).Remove("session");
+			s.Save();
+		}
+		if (Owner(s) != "" && BlessingRewards.Sync(s))
+		{
+			if (reply["info"] is JsonObject info) info["buffs"] = s.info["buffs"].DeepClone();
+			s.Save();
 		}
 	}
 

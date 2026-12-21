@@ -8,8 +8,6 @@ using System.Text.Json.Nodes;
 internal static class MonthlySigninContract
 {
 
-	private const string Before = "HandleCoreBeforeMonthlySignin";
-
 	private static object Field(object s, string n)
 	{
 		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
@@ -509,44 +507,25 @@ internal static class MonthlySigninContract
 		}
 	}
 
-	internal static JsonObject Handle(object s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		switch (route)
 		{
-		default:
-			if (!(route == "scene.activityHandler.openSigninMonthZhizun"))
-			{
-				JsonObject jsonObject = (JsonObject)Call(s, "HandleCoreBeforeMonthlySignin", new object[2] { route, request });
-				if (route == "connector.entryHandler.entry" && N(jsonObject["code"]) == 200 && jsonObject["info"] is JsonObject && Active(s))
-				{
-					DateTime today = Today();
-					JsonObject v = (JsonObject)Info(s).DeepClone();
-					JsonObject v2 = (JsonObject)((JsonObject)Field(s, "user")).DeepClone();
-					try
-					{
-						if (Normalize(Info(s), today))
-						{
-							Call(s, "Save", Array.Empty<object>());
-						}
-						Attach((JsonObject)jsonObject["info"], Info(s), today);
-					}
-					catch
-					{
-						Set(s, "info", v);
-						Set(s, "user", v2);
-						throw;
-					}
-				}
-				return jsonObject;
-			}
-			goto case "scene.activityHandler.getSigninMonthDayReward";
+		default: return null;
+		case "scene.activityHandler.openSigninMonthZhizun":
 		case "scene.activityHandler.getSigninMonthDayReward":
 		case "scene.activityHandler.resigninMonthDayReward":
 		case "scene.activityHandler.getSigninMonthTotalReward":
-			lock (Field(s, "stateGate"))
-			{
-				return Execute(s, route, request);
-			}
+			return Execute(s, route, request);
 		}
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (reply["info"] is not JsonObject info || !Active(s)) return;
+		// 由外层 GameState.Handle 统一保护入档事务，异常时恢复整个请求前的状态。
+		var today = Today();
+		if (Normalize(s.info, today)) s.Save();
+		Attach(info, s.info, today);
 	}
 }

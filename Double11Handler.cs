@@ -331,7 +331,7 @@ internal static class Double11HandlerContract
 		return jsonObject6;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		string day = DateTime.UtcNow.AddHours(8.0).ToString("yyyyMMdd", CultureInfo.InvariantCulture);
 		switch (route)
@@ -349,6 +349,6 @@ internal static class Double11HandlerContract
 			}
 			break;
 		}
-		return (JsonObject)s.HandleCoreBeforeLocalDouble11(route, q);
+		return null;
 	}
 }

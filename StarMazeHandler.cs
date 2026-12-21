@@ -1474,7 +1474,7 @@ internal static class StarMazeHandlerContract
 		return jsonObject;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		if (route == "scene.localStarMazeHandler.info")
 		{
@@ -1488,6 +1488,6 @@ internal static class StarMazeHandlerContract
 		{
 			return Error("请从本地星斗幻境入口操作，旧接口暂不接受交易");
 		}
-		return (JsonObject)s.HandleCoreBeforeLocalStarMaze(route, q);
+		return null;
 	}
 }

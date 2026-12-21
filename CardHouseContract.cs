@@ -670,7 +670,7 @@ internal static class CardHouseContract
 		}
 	}
 
-	internal static JsonObject Handle(object s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		if (route.StartsWith("scene.cardHandler.", StringComparison.Ordinal))
 		{
@@ -696,16 +696,19 @@ internal static class CardHouseContract
 				_ => Error("本地版暂不支持此藏宝洞联网功能"), 
 			};
 		}
-		JsonObject jsonObject = (JsonObject)Call(s, "HandleCoreBeforeCardHouse", new object[2] { route, request });
-		if (route == "connector.entryHandler.entry" && N(jsonObject["code"]) == 200 && O(jsonObject["info"]) != null)
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply["info"]) != null)
 		{
-			JsonObject jsonObject2 = O(jsonObject["info"]);
-			foreach (KeyValuePair<string, JsonNode> item in Fields(Info(s)))
+			JsonObject info = O(reply["info"]);
+			foreach (KeyValuePair<string, JsonNode> item in Fields(s.info))
 			{
-				jsonObject2[item.Key] = item.Value.DeepClone();
+				info[item.Key] = item.Value.DeepClone();
 			}
-			ProjectCardItems(s, jsonObject2);
+			ProjectCardItems(s, info);
 		}
-		return jsonObject;
 	}
 }

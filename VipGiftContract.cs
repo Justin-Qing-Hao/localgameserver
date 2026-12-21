@@ -249,26 +249,10 @@ internal static class VipGiftContract
 		return (num4 > N(jsonObject["itemBagMax"], 500) || num5 > N(jsonObject["consumablesBagMax"], 500)) ? "材料或消耗品背包空间不足，礼包尚未领取" : null;
 	}
 
-	internal static JsonObject Handle(object state, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState state, string route, JsonObject request)
 	{
 		if (route != "scene.giftHandler.getGift")
-		{
-			JsonObject jsonObject = (JsonObject)Call(state, "HandleCoreBeforeVipGift", new object[2] { route, request });
-			if (route == "connector.entryHandler.entry" && N(jsonObject["code"]) == 200)
-			{
-				JsonObject info = (JsonObject)Field(state, "info");
-				if (RefreshDay(info))
-				{
-					Call(state, "Save", Array.Empty<object>());
-				}
-				JsonObject jsonObject2 = Obj(jsonObject, "info");
-				if (jsonObject2 != null)
-				{
-					Status(jsonObject2, info);
-				}
-			}
-			return jsonObject;
-		}
+			return null;
 		JsonObject jsonObject3 = (JsonObject)Field(state, "info");
 		int num = N(request["giftId"]);
 		int num2 = N(Obj(jsonObject3, "vip")?["level"]);
@@ -356,5 +340,19 @@ internal static class VipGiftContract
 		};
 		Status(jsonObject11, jsonObject3);
 		return jsonObject11;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		JsonObject info = s.info;
+		if (RefreshDay(info))
+		{
+			s.Save();
+		}
+		JsonObject entered = Obj(reply, "info");
+		if (entered != null)
+		{
+			Status(entered, info);
+		}
 	}
 }

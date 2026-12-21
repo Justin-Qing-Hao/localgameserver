@@ -8,6 +8,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../SaveFixture.cs" />
     <Compile Include="../../*.cs" Exclude="../../Program.cs" />
   </ItemGroup>
 </Project>

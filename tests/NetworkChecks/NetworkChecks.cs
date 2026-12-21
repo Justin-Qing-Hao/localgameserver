@@ -23,7 +23,7 @@ internal static class NetworkChecks
         {
             // 可选的第二个参数只作为只读来源，所有写入都落在新建的测试目录。
             bool copySave = args.Length > 1;
-            if (copySave) File.Copy(args[1], Path.Combine(data.FullName, "savegame.json"));
+            if (copySave) SaveFixture.Copy(args[1], Path.Combine(data.FullName, "savegame.json"));
             using var pomelo = new TcpListener(IPAddress.Loopback, 0);
             using var policy = new TcpListener(IPAddress.Loopback, 0);
             pomelo.Start();
@@ -89,10 +89,17 @@ internal static class NetworkChecks
                 return obj;
             }
             Check((int)(await Request("gate.gateHandler.queryEntry"))["port"]==3010,"game port");
-            await Request("connector.entryHandler.auth");
+            var initial = await Request("connector.entryHandler.auth");
             if (!copySave) await Request("connector.roleHandler.createRecord", """{"index":0,"roleId1":2001}""");
             var entered = await Request("connector.entryHandler.entry", """{"index":0}""");
             Check(entered["info"]?["localMall"]?["3"] != null, "entry");
+            if (copySave && initial["user"]?["__activeSlot"] is JsonValue slot && slot.GetValue<int>() > 0)
+            {
+                // 先切到第一档，再返回原来的存档，检查每次入档都重新生成模块数据。
+                var previous = await Request("connector.entryHandler.entry", new JsonObject { ["index"]=slot.GetValue<int>() }.ToJsonString());
+                Check(previous["info"]?["petDungeonSetting"] != null, "switch record");
+                Console.WriteLine("PASS switch save and return");
+            }
             Console.WriteLine("PASS policy, handshake, heartbeat, login, entry (" + (copySave ? "save copy" : "new record") + ")");
 
             async Task<JsonNode> Pay(string body)

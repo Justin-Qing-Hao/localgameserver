@@ -501,7 +501,7 @@ internal static class FreeMazeHandlerContract
 		return Seal(s, q, op);
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		if (route.StartsWith("scene.localFreeMazeHandler.", StringComparison.Ordinal))
 		{
@@ -519,6 +519,6 @@ internal static class FreeMazeHandlerContract
 		{
 			return Error("斗宠擂台缺少赛程、报名对手编队与比赛结果服务，暂不可用");
 		}
-		return (JsonObject)s.HandleCoreBeforeLocalFreeMaze(route, q);
+		return null;
 	}
 }

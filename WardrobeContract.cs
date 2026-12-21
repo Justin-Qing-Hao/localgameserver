@@ -101,20 +101,13 @@ internal static class WardrobeContract
 		return new JsonObject { ["code"]=200, ["wardRobe"]=info["wardRobe"].DeepClone(), ["consume"]=consume };
 	}
 
-	internal static JsonObject Handle(GameState state, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState state, string route, JsonObject request)
 	{
 		bool flag = route == "scene.equipHandler.activeWardRobe";
 		bool flag2 = route == "scene.characterHandler.putOnEquip";
 		bool flag3 = route == "scene.characterHandler.takeOffEquip";
 		if (!flag && (!(flag2 | flag3) || S(request["type"]) != "wardrobe"))
-		{
-			JsonObject jsonObject = (JsonObject)Call(state, "HandleCoreBeforeWardrobe", new object[2] { route, request });
-			if (route == "connector.entryHandler.entry" && N(jsonObject["code"]) == 200 && jsonObject["info"] is JsonObject jsonObject2 && jsonObject2["wardRobe"] == null)
-			{
-				jsonObject2["wardRobe"] = new JsonObject();
-			}
-			return jsonObject;
-		}
+			return null;
 		JsonObject jsonObject3 = (JsonObject)Field(state, "info");
 		int num = ((request["index"] != null) ? N(request["index"]) : 0);
 		if (num < 0 || num > 1)
@@ -181,5 +174,13 @@ internal static class WardrobeContract
 			["index"] = num,
 			["ps"] = num + 1
 		};
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (reply["info"] is JsonObject info && info["wardRobe"] == null)
+		{
+			info["wardRobe"] = new JsonObject();
+		}
 	}
 }

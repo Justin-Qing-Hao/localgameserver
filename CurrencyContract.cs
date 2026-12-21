@@ -449,7 +449,7 @@ internal static class CurrencyContract
 		return jsonObject5;
 	}
 
-	internal static JsonObject Handle(object s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		if (route == "scene.localAdminHandler.apply")
 		{
@@ -464,24 +464,24 @@ internal static class CurrencyContract
 				return Buy(s, request, row, jsonObject);
 			}
 		}
-		JsonObject jsonObject2 = (JsonObject)Call(s, "HandleCoreBeforeCurrency", new object[2] { route, request });
-		if (route == "connector.entryHandler.entry" && N(jsonObject2["code"]) == 200)
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		JsonObject info = s.info;
+		bool changed = Normalize(info);
+		if (RefreshLimits(info, Table(s, "Shop")) || changed)
 		{
-			JsonObject jsonObject3 = Info(s);
-			bool flag = Normalize(jsonObject3);
-			if (RefreshLimits(jsonObject3, Table(s, "Shop")) | flag)
-			{
-				Call(s, "Save", Array.Empty<object>());
-			}
-			JsonObject jsonObject4 = Obj(jsonObject2, "info");
-			if (jsonObject4 != null)
-			{
-				jsonObject4["fairyMoney"] = Fairy(jsonObject3);
-				jsonObject4["everyDaySetting"] = (Obj(jsonObject3, "everyDaySetting") ?? new JsonObject()).DeepClone();
-				jsonObject4["everyWeekSetting"] = (Obj(jsonObject3, "everyWeekSetting") ?? new JsonObject()).DeepClone();
-				jsonObject4["shop"] = (Obj(jsonObject3, "shop") ?? new JsonObject()).DeepClone();
-			}
+			s.Save();
 		}
-		return jsonObject2;
+		JsonObject entered = Obj(reply, "info");
+		if (entered != null)
+		{
+			entered["fairyMoney"] = Fairy(info);
+			entered["everyDaySetting"] = (Obj(info, "everyDaySetting") ?? new JsonObject()).DeepClone();
+			entered["everyWeekSetting"] = (Obj(info, "everyWeekSetting") ?? new JsonObject()).DeepClone();
+			entered["shop"] = (Obj(info, "shop") ?? new JsonObject()).DeepClone();
+		}
 	}
 }

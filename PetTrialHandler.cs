@@ -846,7 +846,7 @@ internal static class PetTrialHandlerContract
 			};
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		switch (route)
 		{
@@ -864,67 +864,54 @@ internal static class PetTrialHandlerContract
 			return Team(s, q);
 		case "scene.petHandler.beginChallengeDungeon":
 			return Begin(s, q);
-		default:
-			if (!(route == "scene.petHandler.finishLocalPetTrial"))
-			{
-				switch (route)
-				{
-				case "scene.petHandler.abandonLocalPetTrial":
-					return Finish(s, q, abandon: true);
-				case "scene.petHandler.resetPetChallengeDungeon":
-					return Reset(s, q);
-				case "scene.petHandler.toNextLayer":
-					return Move(s, q, previous: false);
-				case "scene.petHandler.resetPreLayer":
-					return Move(s, q, previous: true);
-				case "scene.shopHandler.buy":
-				case "scene.shopHandler.buyMall":
-					if (N(q?["shopId"]) >= 24001 && N(q?["shopId"]) <= 24024)
-					{
-						return Buy(s, q);
-					}
-					break;
-				}
-				if (route == "scene.copyHandler.createSinglePlayerCopy" || route == "scene.copyHandler.canEnterCopy")
-				{
-					int num = N(q?["mid"]);
-					if (num >= 900101 && num <= 900112)
-					{
-						return Error("请从宠物试练原版入口开始挑战");
-					}
-					if (S(State(s)?["session"]?["status"]) == "active")
-					{
-						return Error("请先退出正在进行的宠物试练");
-					}
-				}
-				JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalPetTrial(route, q);
-				if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && Owner(s) != "")
-				{
-					Rules(s);
-					JsonObject jsonObject2 = Writable(s);
-					jsonObject2.Remove("session");
-					SyncShopLimits(s);
-					jsonObject2.Remove("receipt");
-					Rotate(jsonObject2);
-					Sync(s);
-					s.Save();
-					if (jsonObject["info"] is JsonObject jsonObject3)
-					{
-						jsonObject3["everyWeekSetting"] = s.info["everyWeekSetting"].DeepClone();
-						jsonObject3["petDungeonTeam"] = jsonObject2["team"].DeepClone();
-						jsonObject3["petDungeonSetting"] = Setting(s);
-						if (!(jsonObject3["everyDaySetting"] is JsonObject))
-						{
-							jsonObject3["everyDaySetting"] = new JsonObject();
-						}
-						jsonObject3["everyDaySetting"]["petDungeonResetCnt"] = N(jsonObject2["resetCnt"]);
-					}
-				}
-				return jsonObject;
-			}
-			goto case "scene.petHandler.endChallengeDugeon";
-		case "scene.petHandler.endChallengeDugeon":
+		case "scene.petHandler.abandonLocalPetTrial":
+			return Finish(s, q, abandon: true);
+		case "scene.petHandler.finishLocalPetTrial":
+		case "scene.petHandler.endChallengeDugeon": // 原客户端协议拼写
 			return Finish(s, q, abandon: false);
+		case "scene.petHandler.resetPetChallengeDungeon":
+			return Reset(s, q);
+		case "scene.petHandler.toNextLayer":
+			return Move(s, q, previous: false);
+		case "scene.petHandler.resetPreLayer":
+			return Move(s, q, previous: true);
+		case "scene.shopHandler.buy" or "scene.shopHandler.buyMall"
+			when N(q?["shopId"]) is >= 24001 and <= 24024:
+			return Buy(s, q);
+		case "scene.copyHandler.createSinglePlayerCopy":
+		case "scene.copyHandler.canEnterCopy":
+			if (N(q?["mid"]) is >= 900101 and <= 900112)
+				return Error("请从宠物试练原版入口开始挑战");
+			if (S(State(s)?["session"]?["status"]) == "active")
+				return Error("请先退出正在进行的宠物试练");
+			break;
+		}
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (Owner(s) != "")
+		{
+			Rules(s);
+			JsonObject trial = Writable(s);
+			trial.Remove("session");
+			SyncShopLimits(s);
+			trial.Remove("receipt");
+			Rotate(trial);
+			Sync(s);
+			s.Save();
+			if (reply["info"] is JsonObject info)
+			{
+				info["everyWeekSetting"] = s.info["everyWeekSetting"].DeepClone();
+				info["petDungeonTeam"] = trial["team"].DeepClone();
+				info["petDungeonSetting"] = Setting(s);
+				if (!(info["everyDaySetting"] is JsonObject))
+				{
+					info["everyDaySetting"] = new JsonObject();
+				}
+				info["everyDaySetting"]["petDungeonResetCnt"] = N(trial["resetCnt"]);
+			}
 		}
 	}
 }

@@ -14,7 +14,8 @@ internal static class StageChecks
         var dir = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
         var path = Path.Combine(dir.FullName, "savegame.json");
         var cfg = Path.Combine(root,"config");
-        if (args.Length > 0 && !args.Contains("--mall") && !args.Contains("--fairy") && !args.Contains("--titles") && !args.Contains("--spirit") && !args.Contains("--wing") && !args.Contains("--bag") && !args.Contains("--formation")) File.Copy(args[0], path);
+        bool fresh = args.Any(arg => arg is "--routing" or "--mall" or "--fairy" or "--titles" or "--spirit" or "--wing" or "--bag" or "--formation");
+        if (args.Length > 0 && !fresh) SaveFixture.Copy(args[0], path);
         var game = new GameState(path, cfg);
         JsonObject Call(string route, JsonObject data = null, bool success = true)
         {
@@ -36,6 +37,46 @@ internal static class StageChecks
             int item=int.Parse(reward["give"][0]["subType"].ToString());
             Check(before.ContainsKey(item) && game.GetBagItemCount(item)==before[item]+1,"draw not delivered");
             Call("turnCard",null,false);
+        }
+        if (args.Contains("--routing"))
+        {
+            Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+            var entered = Enter();
+            Console.WriteLine("entry " + string.Join(",", entered.Select(p=>p.Key).OrderBy(x=>x,StringComparer.Ordinal)));
+            foreach (var field in new[]{"wardRobe","shop","landform","formation","localSigninMonth","localActivityChallenge",
+                "monthCard","petElfLottery","localJump","eliminateAct","localAchievement","petDungeonSetting","localMall"})
+                Check(entered[field] != null, "missing entry field " + field);
+            void Probe(string route, JsonObject payload = null, int expected = 400, string reason = null)
+            {
+                var result = game.Handle(route, payload ?? new());
+                Console.WriteLine($"{route} {payload} {result["code"]} {result["error"]} {result["msg"]} " +
+                    string.Join(",",result.Select(p=>p.Key).OrderBy(x=>x,StringComparer.Ordinal)));
+                Check((int)result["code"] == expected, route);
+                if (reason != null) Check((result["msg"] ?? result["error"])?.ToString().Contains(reason) == true, route + " priority");
+            }
+            Probe("scene.recordHandler.getLocalBag");
+            Probe("scene.activityHandler.calendarSignIn");
+            Probe("scene.mailHandler.changeMailStatus");
+            Probe("scene.giftHandler.getGift",new(){["giftId"]=-1});
+            Probe("scene.characterHandler.putOnEquip",new(){["type"]="wardrobe",["index"]=9});
+            Probe("scene.petHandler.putOnEquip",new(){["type"]="petElf",["petEntityId"]="missing"});
+            Probe("scene.formationHandler.equip",new(){["entityId"]="missing"});
+            Probe("scene.questHandler.commitQuest",new(){["qId"]=990001},reason:"成长之路");
+            Probe("scene.questHandler.commitQuest",new(){["qId"]=8800001},reason:"成就");
+            Probe("scene.shopHandler.buy",new(){["shopId"]=980999999,["count"]=1},reason:"兑换");
+            Probe("scene.shopHandler.buyMall",new(){["shopId"]=24001,["count"]=1});
+            Probe("scene.shopHandler.buy",new(){["shopId"]=44001,["count"]=1},reason:"三打白骨精");
+            Probe("scene.copyHandler.canEnterCopy",new(){["mid"]=900101},200,"已关闭");
+            Probe("scene.demonTowerHandler.endChallenge");
+            Probe("scene.arenaHandler.rank");
+            Probe("scene.activityHandler.unknown",expected:200);
+            Probe("scene.unknownHandler.unknown",expected:200);
+            Probe("scene.dailyHandler.getLocalDaily",expected:200);
+            Probe("scene.petHandler.getLocalPetTrial");
+            game = new GameState(path,cfg);
+            Check(Enter()["localMall"] != null, "routing reload");
+            Console.WriteLine("PASS routing");
+            return;
         }
         if(args.Contains("--secret"))
         {

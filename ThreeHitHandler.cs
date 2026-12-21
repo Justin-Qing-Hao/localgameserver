@@ -829,7 +829,7 @@ internal static class ThreeHitHandlerContract
 		return jsonObject5;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		if (route == "scene.shopHandler.buy" && N(q?["shopId"]) >= 44001 && N(q?["shopId"]) <= 44045)
 		{
@@ -856,38 +856,8 @@ internal static class ThreeHitHandlerContract
 				["localStatus"] = Projection(jsonObject5, now3)
 			};
 		}
-		default:
-			if (!(route == "scene.activityHandler.getMyRankEliminate"))
-			{
-				JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalThreeHit(route, q);
-				if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && O(jsonObject["info"]) != null && Active(s))
-				{
-					long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-					JsonObject jsonObject2 = Prepared(s, now);
-					if (s.info["__localThreeHit"] == null)
-					{
-						s.info["__localThreeHit"] = jsonObject2;
-						s.Save();
-					}
-					JsonObject jsonObject3 = (JsonObject)jsonObject["info"];
-					jsonObject3["eliminateAct"] = Projection(jsonObject2, now);
-					jsonObject3["gutou"] = GetMoney(s, "gutou");
-					JsonObject jsonObject4 = O(jsonObject3["shop"]);
-					if (jsonObject4 == null)
-					{
-						jsonObject4 = (JsonObject)(jsonObject3["shop"] = new JsonObject());
-					}
-					for (int i = 44037; i <= 44045; i++)
-					{
-						if (i != 44040 && i != 44041)
-						{
-							jsonObject4[K(i)] = new JsonObject { ["buyCount"] = N(s.info["shop"]?[K(i)]?["buyCount"]) };
-						}
-					}
-				}
-				return jsonObject;
-			}
-			goto case "scene.activityHandler.startEliminate";
+		default: return null;
+		case "scene.activityHandler.getMyRankEliminate":
 		case "scene.activityHandler.startEliminate":
 		case "scene.activityHandler.useBallEliminate":
 		case "scene.activityHandler.getEliminateReward":
@@ -908,6 +878,35 @@ internal static class ThreeHitHandlerContract
 				_ => Rank(s, route, now2), 
 			};
 		}
+		}
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply["info"]) != null && Active(s))
+		{
+			long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+			JsonObject eventState = Prepared(s, now);
+			if (s.info["__localThreeHit"] == null)
+			{
+				s.info["__localThreeHit"] = eventState;
+				s.Save();
+			}
+			JsonObject info = (JsonObject)reply["info"];
+			info["eliminateAct"] = Projection(eventState, now);
+			info["gutou"] = GetMoney(s, "gutou");
+			JsonObject shop = O(info["shop"]);
+			if (shop == null)
+			{
+				shop = (JsonObject)(info["shop"] = new JsonObject());
+			}
+			for (int i = 44037; i <= 44045; i++)
+			{
+				if (i != 44040 && i != 44041)
+				{
+					shop[K(i)] = new JsonObject { ["buyCount"] = N(s.info["shop"]?[K(i)]?["buyCount"]) };
+				}
+			}
 		}
 	}
 }

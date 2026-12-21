@@ -562,7 +562,7 @@ internal static class GiftHandlerContract
 		return jsonObject16;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		if (route == "scene.giftHandler.getLocalLevelBag")
 		{
@@ -580,16 +580,19 @@ internal static class GiftHandlerContract
 		{
 			return Claim(s, q);
 		}
-		JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalLevelGift(route, q);
-		if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && Active(s))
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (Active(s))
 		{
-			JsonObject jsonObject2 = State(s);
-			if (jsonObject2 != null)
+			JsonObject gift = State(s);
+			if (gift != null)
 			{
-				jsonObject2["token"] = Guid.NewGuid().ToString("N");
+				gift["token"] = Guid.NewGuid().ToString("N");
 				s.Save();
 			}
 		}
-		return jsonObject;
 	}
 }

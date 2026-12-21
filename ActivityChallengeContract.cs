@@ -411,7 +411,7 @@ internal static class ActivityChallengeContract
 		return jsonObject5;
 	}
 
-	internal static JsonObject Handle(object s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		if (route == "scene.activityHandler.getLocalActivityChallenge")
 		{
@@ -427,11 +427,14 @@ internal static class ActivityChallengeContract
 			Attach(s, result);
 			return result;
 		}
-		JsonObject jsonObject = (JsonObject)Call(s, "HandleCoreBeforeActivityChallenge", new object[2] { route, request });
-		if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && jsonObject["info"] is JsonObject jsonObject2 && Active(s))
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (reply["info"] is JsonObject info && Active(s))
 		{
-			jsonObject2["localActivityChallenge"] = Snapshot(s);
+			info["localActivityChallenge"] = Snapshot(s);
 		}
-		return jsonObject;
 	}
 }

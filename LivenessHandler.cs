@@ -463,11 +463,14 @@ internal static class LivenessHandlerContract
 		return text != jsonObject.ToJsonString();
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal readonly record struct Observation(string Owner, int Ticket, int Spirit, int Mid, int Passes,
+		string Day, string Week);
+
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q, out Observation before)
 	{
-		DateTime now = DateTime.UtcNow.AddHours(8.0);
-		string day = Day(now);
-		string week = Week(now);
+		before = default;
+		DateTime now = DateTime.UtcNow.AddHours(8);
+		string day = Day(now), week = Week(now);
 		switch (route)
 		{
 		case "scene.livenessHandler.getLocalGrowth":
@@ -476,71 +479,43 @@ internal static class LivenessHandlerContract
 			return Claim(s, q, day, week, reward: false);
 		case "scene.livenessHandler.claimLocalReward":
 			return Claim(s, q, day, week, reward: true);
-		default:
+		case "scene.questHandler.commitQuest" or "scene.questHandler.activeAddQuestProgress"
+			when N(q?["qId"], N(q?["id"])) is >= 990001 and <= 990032:
+		case "scene.livenessHandler.getReward":
+			return Error("请通过成长之路基础版领取；旧接口不能改写本地活跃记录");
+		}
+
+		// 结算会清理关卡，消费会改变余额。先记录归属与基数，成功后再统计差额。
+		string owner = Owner(s);
+		bool active = owner != "";
+		bool finish = active && route == "scene.copyHandler.finishSingleCopy" && s.activeCopy != null;
+		int mid = finish ? N(s.activeCopy["mid"]) : 0;
+		before = new Observation(owner, active ? s.GetMoney("ticket") : 0, active ? s.GetMoney("spirit") : 0,
+			mid, finish ? Pass(s, mid) : 0, day, week);
+		return null;
+	}
+
+	internal static void Complete(GameState s, string route, JsonObject reply, Observation before)
+	{
+		if (N(reply?["code"]) != 200) return;
+		if (route is not ("connector.entryHandler.entry" or "scene.copyHandler.finishSingleCopy")
+			&& Consume(reply, "ticket") == 0 && Consume(reply, "spirit") == 0) return;
+
+		var previous = s.info["__localGrowth"]?.DeepClone();
+		bool changed;
+		try
 		{
-			int num = N(q?["qId"], N(q?["id"]));
-			switch (route)
-			{
-			case "scene.questHandler.commitQuest":
-			case "scene.questHandler.activeAddQuestProgress":
-				if (num < 990001 || num > 990032)
-				{
-					break;
-				}
-				goto case "scene.livenessHandler.getReward";
-			case "scene.livenessHandler.getReward":
-				return Error("请通过成长之路基础版领取；旧接口不能改写本地活跃记录");
-			}
-			string text = Owner(s);
-			int ticket = 0;
-			int spirit = 0;
-			int mid = 0;
-			int passes = 0;
-			if (text != "")
-			{
-				ticket = (int)s.GetMoney("ticket");
-				spirit = (int)s.GetMoney("spirit");
-				if (route == "scene.copyHandler.finishSingleCopy" && s.activeCopy is JsonObject jsonObject)
-				{
-					mid = N(jsonObject["mid"]);
-					passes = Pass(s, mid);
-				}
-			}
-			JsonObject jsonObject2 = (JsonObject)s.HandleCoreBeforeLocalGrowth(route, q);
-			if (N(jsonObject2?["code"]) != 200 || (route != "connector.entryHandler.entry" && route != "scene.copyHandler.finishSingleCopy" && Consume(jsonObject2, "ticket") == 0 && Consume(jsonObject2, "spirit") == 0))
-			{
-				return jsonObject2;
-			}
-			bool flag = false;
-			JsonNode jsonNode = s.info["__localGrowth"]?.DeepClone();
-			try
-			{
-				flag = Observe(s, route, jsonObject2, text, ticket, spirit, mid, passes, day, week);
-			}
-			catch (Exception ex)
-			{
-				if (jsonNode == null)
-				{
-					s.info.Remove("__localGrowth");
-				}
-				else
-				{
-					s.info["__localGrowth"] = jsonNode;
-				}
-				try
-				{
-					DiagnosticLog.Write("[growth] observation skipped: " + ex.GetType().Name);
-				}
-				catch
-				{
-				}
-			}
-			if (flag)
-			{
-				s.Save();
-			}
-			return jsonObject2;
+			changed = Observe(s, route, reply, before.Owner, before.Ticket, before.Spirit,
+				before.Mid, before.Passes, before.Day, before.Week);
 		}
+		catch (Exception ex)
+		{
+			// 成长统计是附加操作，失败时只还原统计，不撤销已完成的消费或结算。
+			if (previous == null) s.info.Remove("__localGrowth");
+			else s.info["__localGrowth"] = previous;
+			DiagnosticLog.Write("[growth] observation failed: " + ex.GetType().Name);
+			return;
 		}
+		if (changed) s.Save();
 	}
 }

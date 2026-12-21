@@ -889,11 +889,11 @@ internal static class HolidayHandlerContract
 		return jsonObject;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject Handle(GameState s, string route, JsonObject q, System.Func<JsonObject> next)
 	{
 		if (!ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalHolidayRules.json")))
 			return route.StartsWith("scene.localHolidayHandler.", StringComparison.Ordinal)
-				? GameState.Error(400, "本地节日活动配置缺失") : s.HandleCoreBeforeLocalHoliday(route, q);
+				? GameState.Error(400, "本地节日活动配置缺失") : next();
 		switch (route)
 		{
 		case "scene.localHolidayHandler.info":
@@ -964,7 +964,7 @@ internal static class HolidayHandlerContract
 					flag = false;
 				}
 			}
-			JsonObject jsonObject2 = (JsonObject)s.HandleCoreBeforeLocalHoliday(route, q);
+			JsonObject jsonObject2 = next();
 			if (route == "connector.entryHandler.entry" && N(jsonObject2?["code"]) == 200 && Owner(s) != "")
 			{
 				try

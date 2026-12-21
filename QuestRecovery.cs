@@ -343,56 +343,35 @@ internal static class QuestRecovery
 		}
 	}
 
-	internal static JsonObject Handle(object state, string route, JsonObject payload)
+	internal readonly record struct Observation(string Owner, JsonArray Quests);
+
+	internal static JsonObject Prepare(GameState state, string route, JsonObject payload, out Observation before)
 	{
-		string text = ActiveIdentity(state);
-		JsonArray before = Quests(state)?.DeepClone() as JsonArray;
-		JsonObject jsonObject = null;
-		if (text != null && (route == "scene.questHandler.acceptQuest" || route == "scene.questHandler.commitQuest"))
+		before = new Observation(ActiveIdentity(state), Quests(state)?.DeepClone() as JsonArray);
+		if (before.Owner == null || route is not ("scene.questHandler.acceptQuest" or "scene.questHandler.commitQuest"))
+			return null;
+
+		if (Reconcile(state) > 0) state.Save();
+		var quest = Find(Quests(state), N(payload?["qId"], 2));
+		if (Eligible(Config(state), quest) == null) return null;
+		int status = N(quest["status"]);
+		if (route == "scene.questHandler.acceptQuest")
 		{
-			if (Reconcile(state) > 0)
-			{
-				Call(state, "Save", Array.Empty<object>());
-			}
-			JsonObject jsonObject2 = Find(Quests(state), N(payload?["qId"], 2));
-			if (Eligible(Config(state), jsonObject2) != null)
-			{
-				int num = N(jsonObject2["status"]);
-				if (route == "scene.questHandler.acceptQuest" && num == 3)
-				{
-					return Error("该任务已领取奖励，无需重复接取");
-				}
-				if (route == "scene.questHandler.acceptQuest" && (num == 1 || num == 2))
-				{
-					jsonObject = new JsonObject
-					{
-						["code"] = 200,
-						["quest"] = jsonObject2.DeepClone()
-					};
-				}
-				if (route == "scene.questHandler.commitQuest" && num != 2)
-				{
-					return Error((num == 3) ? "该任务奖励已领取" : "任务尚未完成");
-				}
-			}
+			if (status == 3) return Error("该任务已领取奖励，无需重复接取");
+			if (status is 1 or 2)
+				return new JsonObject { ["code"] = 200, ["quest"] = quest.DeepClone() };
 		}
-		if (jsonObject == null)
-		{
-			jsonObject = (JsonObject)Call(state, "HandleCoreBeforeQuestRecovery", new object[2] { route, payload });
-		}
-		if (jsonObject == null || N(jsonObject["code"]) != 200 || ActiveIdentity(state) == null)
-		{
-			return jsonObject;
-		}
-		if (Reconcile(state) > 0)
-		{
-			Call(state, "Save", Array.Empty<object>());
-		}
-		RefreshResponse(state, jsonObject);
-		if (text != null && text == ActiveIdentity(state) && route != "connector.entryHandler.entry")
-		{
-			AppendChanges(state, jsonObject, before);
-		}
-		return jsonObject;
+		else if (status != 2)
+			return Error(status == 3 ? "该任务奖励已领取" : "任务尚未完成");
+		return null;
+	}
+
+	internal static void Complete(GameState state, string route, JsonObject reply, Observation before)
+	{
+		if (N(reply?["code"]) != 200 || ActiveIdentity(state) == null) return;
+		if (Reconcile(state) > 0) state.Save();
+		RefreshResponse(state, reply);
+		if (before.Owner != null && before.Owner == ActiveIdentity(state) && route != "connector.entryHandler.entry")
+			AppendChanges(state, reply, before.Quests);
 	}
 }

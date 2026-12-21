@@ -8,8 +8,6 @@ using System.Text.Json.Nodes;
 internal static class StriveGiftHandlerContract
 {
 
-	private const string Before = "HandleCoreBeforeLocalStriveGifts";
-
 	private static string S(JsonNode value)
 	{
 		return (value == null) ? "" : value.ToString();
@@ -473,33 +471,33 @@ internal static class StriveGiftHandlerContract
 		};
 	}
 
-	internal static JsonObject Handle(GameState state, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState state, string route, JsonObject request)
 	{
-		lock (state.stateGate)
+		if (route == "scene.shopHandler.buy" && request != null && IsShop(N(request["shopId"])))
 		{
-			if (route == "scene.shopHandler.buy" && request != null && IsShop(N(request["shopId"])))
+			return Error("奋进礼包已改为每档永久免费领取一次，不再提供付费购买；未扣费");
+		}
+		if (route == "scene.activityHandler.getActivityReward" && request != null)
+		{
+			int id = N(request["activeId"], -1);
+			if (IsGroup(id))
 			{
-				return Error("奋进礼包已改为每档永久免费领取一次，不再提供付费购买；未扣费");
+				return Claim(state, request, id);
 			}
-			if (route == "scene.activityHandler.getActivityReward" && request != null)
+		}
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply["info"]) != null && Active(s))
+		{
+			JsonObject info = s.info;
+			if (NormalizeLegacy(info))
 			{
-				int id = N(request["activeId"], -1);
-				if (IsGroup(id))
-				{
-					return Claim(state, request, id);
-				}
+				s.Save();
 			}
-			JsonObject jsonObject = (JsonObject)state.HandleCoreBeforeLocalStriveGifts(route, request);
-			if (route == "connector.entryHandler.entry" && jsonObject != null && N(jsonObject["code"]) == 200 && O(jsonObject["info"]) != null && Active(state))
-			{
-				JsonObject jsonObject2 = state.info;
-				if (NormalizeLegacy(jsonObject2))
-				{
-					state.Save();
-				}
-				((JsonObject)jsonObject["info"])["activity"] = (O(jsonObject2["activity"]) ?? new JsonObject()).DeepClone();
-			}
-			return jsonObject;
+			((JsonObject)reply["info"])["activity"] = (O(info["activity"]) ?? new JsonObject()).DeepClone();
 		}
 	}
 }

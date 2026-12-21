@@ -8,8 +8,6 @@ using System.Text.Json.Nodes;
 internal static class MonthCardHandlerContract
 {
 
-	private const string Before = "HandleCoreBeforeLocalMonthCard";
-
 	private const string StateKey = "__localMonthCards";
 
 	private static JsonObject O(JsonNode n)
@@ -402,24 +400,27 @@ internal static class MonthCardHandlerContract
 		};
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject request)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject request)
 	{
 		if (route == "scene.shopHandler.buyMonthCard" || route == "scene.activityHandler.getMonthCardReward" || route == "scene.activityHandler.getLocalMonthCards")
 		{
 			return Execute(s, route, request);
 		}
-		JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalMonthCard(route, request);
-		if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && O(jsonObject["info"]) != null && Active(s))
+		return null;
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply)
+	{
+		if (O(reply["info"]) != null && Active(s))
 		{
-			JsonObject jsonObject2 = s.info;
-			JsonObject jsonObject3 = Prepared(s);
-			if (jsonObject2["__localMonthCards"] == null)
+			JsonObject info = s.info;
+			JsonObject cards = Prepared(s);
+			if (info["__localMonthCards"] == null)
 			{
-				jsonObject2["__localMonthCards"] = jsonObject3;
+				info["__localMonthCards"] = cards;
 				s.Save();
 			}
-			((JsonObject)jsonObject["info"])["monthCard"] = Snapshot(s, jsonObject3, Today());
+			((JsonObject)reply["info"])["monthCard"] = Snapshot(s, cards, Today());
 		}
-		return jsonObject;
 	}
 }

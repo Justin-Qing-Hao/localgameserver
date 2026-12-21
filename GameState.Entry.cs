@@ -7,7 +7,56 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
+	/// <summary>所有游戏请求共用的访问检查、状态锁、异常回滚和响应修正。</summary>
 	internal JsonObject Handle(string route, JsonObject payload)
+	{
+		if (CheckRouteAccess(route) is JsonObject unavailable) return unavailable;
+		JsonObject reply;
+		lock (stateGate)
+		{
+			if (CheckCopyAccess(route, payload) is JsonObject blocked) return blocked;
+			var previousUser = user.DeepClone().AsObject();
+			var previousInfo = info.DeepClone().AsObject();
+			var snapshot = RuntimeStateGuard.Capture(this);
+			try
+			{
+				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
+				reply = DispatchRequest(route, payload);
+				if (route == EntryRoute && reply["info"] is JsonObject entered)
+					PrepareEntryResponse(entered);
+				if (ReadInt(reply, "code", 0) == 200 && (route.StartsWith("scene.wingHandler.", StringComparison.Ordinal)
+					|| route.StartsWith("scene.equipSecondHandler.", StringComparison.Ordinal)))
+				{
+					var power = GiftHandlerContract.Power(this);
+					reply["power"] = power["power"].DeepClone();
+					reply["fightPower"] = power["fightPower"].DeepClone();
+				}
+				RuntimeStateGuard.Complete(this, route, reply, snapshot);
+				if (ReadInt(reply, "code", 0) == 200) CompleteStageRequest(route, stage, reply);
+			}
+			catch (Exception error)
+			{
+				RuntimeRepair.LogException(error);
+				user = previousUser;
+				info = previousInfo;
+				RuntimeStateGuard.Restore(this, snapshot);
+				DiagnosticLog.Write("[state] rolled back route=" + route + ": " + error.Message);
+				try { Save(); }
+				catch (Exception saveError)
+				{
+					RuntimeRepair.LogException(saveError);
+					DiagnosticLog.Write("[state] rollback save failed: " + saveError.Message);
+				}
+				reply = Error(500, "请求失败，未完成本次操作。详情已记录到本地诊断日志。");
+			}
+		}
+		var response = WingClientFix.Prepare(reply);
+		if (response?["code"]?.ToString() == "200")
+			WingClientFix.SetFeatherPower(this, response);
+		return response;
+	}
+
+	private static JsonObject CheckRouteAccess(string route)
 	{
 		if (route is not ("scene.localAdminHandler.save" or "scene.dailyHandler.getLocalDaily"
              or "scene.petHandler.getLocalPetTrial" or "scene.petHandler.finishLocalPetTrial" or "scene.petHandler.abandonLocalPetTrial") &&
@@ -25,118 +74,74 @@ internal sealed partial class GameState
 			const string message = "单机版不支持联机玩法";
 			return new JsonObject { ["code"] = 400, ["error"] = message, ["msg"] = message };
 		}
-		JsonObject jsonObject3;
-		lock (stateGate)
+		return null;
+	}
+
+	private JsonObject CheckCopyAccess(string route, JsonObject payload)
+	{
+		if (route is not ("scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy"))
+			return null;
+		int mid = ReadInt(payload, "mid", 0);
+		string reason;
+		if (mid is >= 900101 and <= 900112 or >= 1000101 and <= 1000816
+			or >= 1300101 and <= 1300115 or >= 1500101 and <= 1500160
+			or >= 1800101 and <= 1800130 or 50020 or 50030)
+			reason = "该活动已关闭";
+		else if (mid > 0 && !WildStage(mid) && ReadInt(FeatureRow("Dungeon", mid), "onlineCopy", 0) == 1)
+			reason = "单机版不支持联机副本";
+		else return null;
+
+		// 客户端预检读取 canEnter，正式进本则按错误码判断。
+		return route == "scene.copyHandler.canEnterCopy"
+			? new JsonObject { ["code"] = 200, ["canEnter"] = false, ["msg"] = reason }
+			: Error(400, reason);
+	}
+
+	private void PrepareEntryResponse(JsonObject entered)
+	{
+		RepairBagElves(entered);
+		foreach(var source in new[]{info,entered})
 		{
-			if (route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy")
+			foreach(string key in new[]{"p1","p2"})
+				if(source[key]?["equipments"]?["amulet"] is JsonObject relic) RelicLifecycle.Refresh(this,relic);
+			if(source["bag"]?["magicWeapon"] is JsonObject relics)
+				foreach(var pair in relics) RelicLifecycle.Refresh(this,pair.Value as JsonObject);
+		}
+		RefreshHalos();
+		entered["halo"] = info["halo"].DeepClone();
+		SyncPetBonuses(entered);
+		entered["everyDaySetting"] = WashDay().DeepClone();
+		FullMallContract.SyncLimits(this,entered);
+		entered["localMall"]=FullMallContract.Table(this,"Mall").DeepClone();
+		// 翅膀激活的被动加成与当前穿戴的翅膀无关。
+		var scores = GiftHandlerContract.Power(this);
+		entered["power"] = scores["power"].DeepClone();
+		foreach (string slot in new[]{"p1","p2"})
+		{
+			if (entered[slot] is not JsonObject player || info[slot] is not JsonObject role) continue;
+			player["fightPower"] = scores[slot].DeepClone();
+			foreach (string key in PowerAttributeNames)
 			{
-				int mid = ReadInt(payload, "mid", 0);
-				if (mid is >= 900101 and <= 900112 or >= 1000101 and <= 1000816
-					or >= 1300101 and <= 1300115 or >= 1500101 and <= 1500160
-					or >= 1800101 and <= 1800130 or 50020 or 50030)
-					return route == "scene.copyHandler.canEnterCopy"
-						? new JsonObject { ["code"] = 200, ["canEnter"] = false, ["msg"] = "该活动已关闭" }
-						: Error(400, "该活动已关闭");
-				if (mid > 0 && !WildStage(mid) && ReadInt(FeatureRow("Dungeon", mid), "onlineCopy", 0) == 1)
-				{
-					string message = "单机版不支持联机副本";
-					return route == "scene.copyHandler.canEnterCopy"
-						? new JsonObject { ["code"] = 200, ["canEnter"] = false, ["msg"] = message }
-						: Error(400, message);
-				}
-			}
-			JsonObject jsonObject = user.DeepClone().AsObject();
-			JsonObject jsonObject2 = info.DeepClone().AsObject();
-			JsonObject snapshot = RuntimeStateGuard.Capture(this);
-			try
-			{
-				int stage = activeCopy == null ? 0 : ReadInt(activeCopy, "mid", 0);
-				jsonObject3 = route=="scene.characterHandler.setShowFashion" ? SetFashionVisibility(payload) :
-					route=="scene.petHandler.soul" ? PetSoul(payload) :
-					route is "scene.copyHandler.canEnterCopy" or "scene.copyHandler.createSinglePlayerCopy" or "scene.copyHandler.sweep"
-					? StageRequest(route,payload) : HandleCore(route,payload);
-				if (route=="connector.entryHandler.entry" && jsonObject3["info"] is JsonObject entered)
-				{
-					RepairBagElves(entered);
-					foreach(var source in new[]{info,entered})
-					{
-						foreach(string key in new[]{"p1","p2"})
-							if(source[key]?["equipments"]?["amulet"] is JsonObject relic) RelicLifecycle.Refresh(this,relic);
-						if(source["bag"]?["magicWeapon"] is JsonObject relics)
-							foreach(var pair in relics) RelicLifecycle.Refresh(this,pair.Value as JsonObject);
-					}
-					RefreshHalos();
-					entered["halo"] = info["halo"].DeepClone();
-					SyncPetBonuses(entered);
-					entered["everyDaySetting"] = WashDay().DeepClone();
-					FullMallContract.SyncLimits(this,entered);
-					entered["localMall"]=FullMallContract.Table(this,"Mall").DeepClone();
-					// Activation bonuses belong to the player, independent of the worn wing.
-					var scores = GiftHandlerContract.Power(this);
-					entered["power"] = scores["power"].DeepClone();
-					foreach (string slot in new[]{"p1","p2"})
-					{
-						if (entered[slot] is not JsonObject player || info[slot] is not JsonObject role) continue;
-						player["fightPower"] = scores[slot].DeepClone();
-						foreach (string key in PowerAttributeNames)
-						{
-							double passive = WingActivationAttribute(key) + FairyHaloBonus(role,key);
-							if (passive != 0) player[key] = ReadDouble(role,key,0) + passive;
-						}
-					}
-				}
-				if (ReadInt(jsonObject3,"code",0)==200 && (route.StartsWith("scene.wingHandler.",StringComparison.Ordinal)
-					|| route.StartsWith("scene.equipSecondHandler.",StringComparison.Ordinal)))
-				{
-					var power = GiftHandlerContract.Power(this);
-					jsonObject3["power"] = power["power"].DeepClone();
-					jsonObject3["fightPower"] = power["fightPower"].DeepClone();
-				}
-				RuntimeStateGuard.Complete(this, route, jsonObject3, snapshot);
-				if (ReadInt(jsonObject3, "code", 0) == 200)
-				{
-					if (route == "scene.copyHandler.finishSingleCopy" && stage > 0)
-						{
-						PrepareStageCards(StageParent(stage), jsonObject3);
-						if (WildStage(stage) && ReadInt(jsonObject3,"win",0)==1)
-						{
-							int mapId=stage-10000;
-							ProgressConsistency.RecordWin(this,mapId,Math.Max(1,ReadInt(jsonObject3,"star",1)),ReadInt(jsonObject3,"starInfo",1));
-							jsonObject3["dungeon"]=StageRecord(mapId).DeepClone();
-							StageCounters(jsonObject3);
-							Save();
-						}
-						if (Nightmare(stage)) StageCounters(jsonObject3);
-					}
-					else if (route is "connector.entryHandler.entry" or "scene.copyHandler.createSinglePlayerCopy")
-						stageCards = null;
-				}
-			}
-			catch (Exception ex)
-			{
-				RuntimeRepair.LogException(ex);
-				Exception ex2 = ex;
-				user = jsonObject;
-				info = jsonObject2;
-				RuntimeStateGuard.Restore(this, snapshot);
-				DiagnosticLog.Write("[state] rolled back route=" + route + ": " + ex2.Message);
-				try
-				{
-					Save();
-				}
-				catch (Exception ex3)
-				{
-					RuntimeRepair.LogException(ex3);
-					Exception ex4 = ex3;
-					DiagnosticLog.Write("[state] rollback save failed: " + ex4.Message);
-				}
-				jsonObject3 = Error(500, "请求失败，未完成本次操作。详情已记录到本地诊断日志。");
+				double passive = WingActivationAttribute(key) + FairyHaloBonus(role,key);
+				if (passive != 0) player[key] = ReadDouble(role,key,0) + passive;
 			}
 		}
-		var response = WingClientFix.Prepare(jsonObject3);
-		if (response != null && response["code"]?.ToString()=="200")
-			WingClientFix.SetFeatherPower(this, response);
-		return response;
+	}
+
+	private void CompleteStageRequest(string route, int stage, JsonObject reply)
+	{
+		if (route is EntryRoute or "scene.copyHandler.createSinglePlayerCopy") stageCards = null;
+		if (route != "scene.copyHandler.finishSingleCopy" || stage <= 0) return;
+		PrepareStageCards(StageParent(stage), reply);
+		if (WildStage(stage) && ReadInt(reply, "win", 0) == 1)
+		{
+			int mapId = stage - 10000;
+			ProgressConsistency.RecordWin(this, mapId, Math.Max(1, ReadInt(reply, "star", 1)), ReadInt(reply, "starInfo", 1));
+			reply["dungeon"] = StageRecord(mapId).DeepClone();
+			StageCounters(reply);
+			Save();
+		}
+		if (Nightmare(stage)) StageCounters(reply);
 	}
 
 	private static bool IsOnlineRoute(string route)
@@ -152,11 +157,6 @@ internal sealed partial class GameState
 			|| route is "scene.copyHandler.enterArena" or "scene.gardenHandler.getFriendGardenInfo"
 				or "scene.petHandler.cancelMateApply" or "scene.petHandler.finishMate"
 				or "scene.petHandler.getRecommendMate" or "scene.petHandler.mateApply";
-	}
-
-	internal JsonObject HandleCoreBeforeLocalExchange(string route, JsonObject payload)
-	{
-		return FeatureAvailabilityContract.Handle(this, route, payload);
 	}
 
 	private JsonObject EnterScene(JsonObject payload)

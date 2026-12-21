@@ -649,7 +649,7 @@ internal static class PetElfLotteryHandlerContract
 		return jsonObject9;
 	}
 
-	internal static JsonObject Handle(GameState s, string route, JsonObject q)
+	internal static JsonObject TryHandle(GameState s, string route, JsonObject q)
 	{
 		string dayKey = Day();
 		switch (route)
@@ -660,18 +660,18 @@ internal static class PetElfLotteryHandlerContract
 			return Select(s, q, dayKey);
 		case "scene.petHandler.petElfLottery":
 			return Draw(s, q, dayKey);
-		default:
-		{
-			JsonObject jsonObject = (JsonObject)s.HandleCoreBeforeLocalPetElfLottery(route, q);
-			if (route == "connector.entryHandler.entry" && N(jsonObject?["code"]) == 200 && jsonObject["info"] is JsonObject jsonObject2 && Active(s))
-			{
-				JsonObject jsonObject3 = Snapshot(s, dayKey);
-				jsonObject2["petElfLottery"] = jsonObject3["petElfLottery"].DeepClone();
-				JsonObject jsonObject4 = Obj(jsonObject2, "everyDaySetting");
-				jsonObject4["petElfLottery"] = jsonObject3["everyDaySetting"]["petElfLottery"].DeepClone();
-			}
-			return jsonObject;
+		default: return null;
 		}
+	}
+
+	internal static void OnEntry(GameState s, JsonObject reply, string dayKey)
+	{
+		if (reply["info"] is JsonObject info && Active(s))
+		{
+			JsonObject snapshot = Snapshot(s, dayKey);
+			info["petElfLottery"] = snapshot["petElfLottery"].DeepClone();
+			JsonObject daily = Obj(info, "everyDaySetting");
+			daily["petElfLottery"] = snapshot["everyDaySetting"]["petElfLottery"].DeepClone();
 		}
 	}
 }
