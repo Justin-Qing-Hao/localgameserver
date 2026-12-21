@@ -523,7 +523,9 @@ internal static class StageChecks
                 var row=pair.Value.AsObject();
                 if(row.ContainsKey("localOriginalLevel") || (row["shelfTime"].ToString()=="-1" && row["underTime"].ToString()=="-1")) continue;
                 var listed=visibleMall[pair.Key];
-                Check(listed["shelfTime"].ToString()=="-1" && listed["underTime"].ToString()=="-1","timed listing "+pair.Key);
+                bool scheduled=(bool?)row["localSchedule"]==true;
+                foreach(var field in new[]{"shelfTime","underTime"})
+                    Check(listed[field].ToString()==(scheduled?row[field].ToString():"-1"),"timed listing "+pair.Key);
                 timedRows++;
             }
             Console.WriteLine("Timed listings "+timedRows);
@@ -539,6 +541,25 @@ internal static class StageChecks
             int beforePotion=game.GetBagItemCount(101012001);
             Call("scene.shopHandler.buyMall",new(){["shopId"]=1,["count"]=1,["money"]=20});
             Check(game.GetBagItemCount(101012001)==beforePotion+1 && game.GetMoney("ticket")==80,"timed purchase");
+            var edited=FullMallContract.Table(game,"Mall")["3"].AsObject();
+            edited["consume_count"]="17";
+            edited["shelfTime"]="2098/1/1-00:00:00";
+            edited["underTime"]="2099/1/1-00:00:00";
+            void BuyEdited(bool ok)=>Call("scene.shopHandler.buyMall",new(){["shopId"]=3,["count"]=1,["money"]=17},ok);
+            BuyEdited(false);
+            edited["shelfTime"]="2000/1/1-00:00:00";
+            edited["underTime"]="2001/1/1-00:00:00";
+            BuyEdited(false);
+            edited["underTime"]="2099/1/1-00:00:00";
+            edited["weekPurchaseMaxNum"]=1;
+            BuyEdited(true);
+            BuyEdited(false);
+            edited["weekPurchaseMaxNum"]=-1;
+            edited["dayPurchaseMaxNum"]=2;
+            BuyEdited(true);
+            var changed=Enter();
+            Check(changed["everyWeekSetting"]["mallBuyCount"]["3"]==null && (int)changed["everyDaySetting"]["mallBuyCount"]["3"]["buyCount"]==1,"changed period");
+            Check(game.GetMoney("ticket")==46,"edited price and schedule");
             game.SetMoney("ticket",priorTickets);
             JsonObject BuyWood(int count,bool ok=true)=>Call("scene.shopHandler.buyMall",new(){["shopId"]=100122,["count"]=count,["money"]=120},ok);
             BuyWood(2);

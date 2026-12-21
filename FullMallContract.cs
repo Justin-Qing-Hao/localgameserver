@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
 
@@ -86,6 +87,10 @@ internal static class FullMallContract
 					crane["id"]="91990";
 					crane["sell_subType"]="101030005";
 					crane["purchaseMaxNum"]=1;
+					crane["dayPurchaseMaxNum"]=-1;
+					crane["weekPurchaseMaxNum"]=-1;
+					crane.Remove("localSchedule");
+					crane.Remove("localTimes");
 					crane["consume_count"]="480";
 					crane["tabType"]=1;
 					crane["showLevel"]=1;
@@ -94,7 +99,8 @@ internal static class FullMallContract
 				}
 				foreach (var pair in jsonObject)
 				{
-					if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel")) continue;
+					// Only explicitly scheduled listings use dates. Legacy event items remain available.
+					if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel") || row["localSchedule"]?.GetValue<bool>() == true) continue;
 					row["shelfTime"] = "-1";
 					row["underTime"] = "-1";
 				}
@@ -559,6 +565,15 @@ internal static class FullMallContract
 	internal static void SyncLimits(GameState s, JsonObject reply)
 	{
 		var limits = Limits(s);
+		// Flash reads the first matching counter even when the listing changed period.
+		// Filter the cloned response only, so switching back retains the original quota.
+		var mall = Table(s, "Mall");
+		foreach (var (period,field) in new[]{("daily","dayPurchaseMaxNum"),("weekly","weekPurchaseMaxNum"),("forever","purchaseMaxNum")})
+		{
+			var counts = limits[period].AsObject();
+			foreach (var id in counts.Select(p => p.Key).ToArray())
+				if (Int(mall[id]?[field]) <= 0) counts.Remove(id);
+		}
 		reply["everyDaySetting"] ??= new JsonObject();
 		reply["everyWeekSetting"] ??= new JsonObject();
 		reply["everyDaySetting"]["mallBuyCount"] = limits["daily"].DeepClone();

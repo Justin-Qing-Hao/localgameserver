@@ -58,6 +58,46 @@ function catalog(){
 function shelf(){
  return Object.values(read(tables[1])).map(r=>({...r,local:Number(r.id)>=91001&&Number(r.id)<100000,off:Object.hasOwn(r,'localOriginalLevel')}))
 }
+function saleDate(value){
+ const parts=typeof value==='string'&&/^([1-9]\d{3})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?$/.exec(value)
+ check(parts,'请填写完整的起止时间')
+ const [,y,m,d,h,min,sec='00']=parts
+ const stamp=y+'-'+m+'-'+d+'T'+h+':'+min+':'+sec
+ const date=new Date(stamp+'Z')
+ check(Number.isFinite(+date)&&date.toISOString().slice(0,19)===stamp,'销售日期无效')
+ return {stamp,text:y+'/'+Number(m)+'/'+Number(d)+'-'+stamp.slice(11)}
+}
+function edit({id,price,schedule,...limits},test=false){
+ check(typeof id==='string'&&/^\d+$/.test(id),'无效商品编号')
+ check(Number.isInteger(price)&&price>=1&&price<=1000000,'价格必须为 1 至 1000000 的整数')
+ const fields=['dayPurchaseMaxNum','weekPurchaseMaxNum','purchaseMaxNum']
+ for(const field of fields){
+   const n=limits[field]
+   check(n===-1||(Number.isInteger(n)&&n>=1&&n<=2147483647),'限购次数请留空或填写正整数')
+ }
+ check(fields.filter(k=>limits[k]>0).length<=1,'每件商品只能选择一种限购周期')
+ check(schedule===null||Array.isArray(schedule)&&schedule.length===2,'销售时间设置无效')
+ const dates=schedule?.map(saleDate)
+ if(dates)check(dates[0].stamp<dates[1].stamp,'结束时间必须晚于开始时间')
+ const docs=tables.map(read),base=docs[1][id]
+ for(const doc of docs){
+   const r=doc[id]
+   check(r&&base&&String(r.id)===id&&['sell_type','sell_subType','consume_subType'].every(k=>r[k]===base[k]),'商品配置不一致 '+id)
+   r.consume_count=String(price)
+   for(const field of fields)r[field]=limits[field]
+   if(dates){
+     r.shelfTime=dates[0].text
+     r.underTime=dates[1].text
+     r.localSchedule=true
+     delete r.localTimes
+   }else if(r.localSchedule){
+     r.localTimes=[r.shelfTime,r.underTime]
+     r.shelfTime=r.underTime='-1'
+     delete r.localSchedule
+   }
+ }
+ return build(serialize(docs),'已修改 1',test)
+}
 function change(ids,off,test=false,mode=''){
  check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&typeof off==='boolean','请选择商品')
  const docs=tables.map(read)
@@ -70,10 +110,12 @@ function change(ids,off,test=false,mode=''){
        if(mode==='openTime'){
          check(!r.localTimes&&(r.shelfTime!='-1'||r.underTime!='-1'),'非限时商品 '+id)
          r.localTimes=[r.shelfTime,r.underTime]
+         delete r.localSchedule
          r.shelfTime=r.underTime='-1'
        }else{
          check(Array.isArray(r.localTimes)&&r.localTimes.length===2,'没有原时间 '+id)
          ;[r.shelfTime,r.underTime]=r.localTimes
+         r.localSchedule=true
          delete r.localTimes
        }
        continue
@@ -88,8 +130,10 @@ function change(ids,off,test=false,mode=''){
      }
    }
  }
- const data=docs.map(d=>'{\n'+Object.entries(d).map(([k,v])=>JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n')
- return build(data,(mode==='openTime'?'已开放限时商品 ':mode==='restoreTime'?'已恢复销售时间 ':off?'已下架 ':'已恢复 ')+ids.length,test)
+ return build(serialize(docs),(mode==='openTime'?'已开放限时商品 ':mode==='restoreTime'?'已恢复销售时间 ':off?'已下架 ':'已恢复 ')+ids.length,test)
+}
+function serialize(docs){
+ return docs.map(d=>'{\n'+Object.entries(d).map(([k,v])=>JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n')
 }
 function publish(items,test=false){
  check(Array.isArray(items)&&items.length,'请先选择物品')
@@ -111,6 +155,10 @@ function publish(items,test=false){
    while(docs.some(d=>d[next]))next++
    const r={...mall[3],id:String(next++),sell_subType:id,name:props.get(id).name,consume_count:String(price),order:++order,recommend:0,recommendOrder:9999,label:0}
    if(Object.hasOwn(r,'localOriginalLevel')){r.showLevel=r.localOriginalLevel;delete r.localOriginalLevel}
+   delete r.localTimes
+   delete r.localSchedule
+   r.shelfTime=r.underTime='-1'
+   r.purchaseMaxNum=r.dayPurchaseMaxNum=r.weekPurchaseMaxNum=-1
    additions.push(r)
  }
  const lines=additions.map(r=>',\n"'+r.id+'": '+JSON.stringify(r)).join('')
@@ -147,7 +195,7 @@ function build(configs,message,test){
 }
  check(catalog().some(p=>p.valid),'Prop.json 中没有与游戏匹配的物品')
  shelf()
- return {catalog,shelf,publish,change,paths:{prop,tables:tables.map(destFor)}}
+ return {catalog,shelf,publish,change,edit,paths:{prop,tables:tables.map(destFor)}}
 }
 function selfTest(){
  const release=path.resolve(__dirname,'../../bin/x64/Release')
@@ -211,7 +259,7 @@ if(require.main===module){
      res.setHeader('Content-Type','text/html; charset=utf-8')
      return res.end(fs.readFileSync(path.join(__dirname,'manage.html')))
    }
-   if(req.method==='POST'&&['/publish','/shelf','/pick','/open','/auto'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+   if(req.method==='POST'&&['/publish','/edit','/shelf','/pick','/open','/auto'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
      req.setEncoding('utf8')
      let body=''
      for await(const chunk of req){body+=chunk;check(body.length<1000000,'数据过大')}
@@ -224,6 +272,7 @@ if(require.main===module){
        return res.end(JSON.stringify({id,...selected.paths}))
      }
      check(editor,'请重新选择商城文件')
+     if(req.url==='/edit')return res.end(editor.edit(data))
      return res.end(req.url==='/publish'?editor.publish(data):editor.change(data.ids,data.off,false,data.mode))
    }
    res.writeHead(404).end()

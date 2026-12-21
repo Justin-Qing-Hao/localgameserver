@@ -9,20 +9,87 @@ nav,footer{display:flex;flex-wrap:wrap;align-items:center;padding:16px;gap:10px}
 button{cursor:pointer}button:disabled{opacity:.4;cursor:default}#save{background:#b3422b;color:white}#save.restore{background:#007869}
 section{max-height:60vh;overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{border-bottom:1px solid #edf1f3;padding:10px 14px}th{position:sticky;top:0;background:#edf4f6}small{display:block;color:#597083}tr:has(:checked){background:#e4f8f3}tr:hover{background:#f2fcfa}
 #summary{margin-right:auto}#msg{margin:0 16px 12px;overflow-wrap:anywhere;color:#89500b}
+
+dialog{color:inherit;border:0;border-radius:14px;width:min(560px,96vw);padding:24px}
+dialog::backdrop{background:#102f44aa}dialog h2{margin:0;font-size:19px}
+#settings{display:grid;gap:14px}#settings label input:not([type=checkbox]){display:block;width:100%;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}
+#dates{border:0;margin:0;padding:0;min-width:0}#dates:disabled{opacity:.5}
+.actions{display:flex;justify-content:flex-end;gap:10px}#apply,td button{color:white;background:#007869;border:0;white-space:nowrap}
+#error{color:#aa3524}#error:empty{display:none}td small{white-space:nowrap}
 </style>
 <header><a href="/">← 新增商品</a><h1>已有商品</h1></header>
-<main><nav><select id="mode"><option value="on">原配置 · 可下架</option><option value="off">已手动下架 · 可恢复</option><option value="openTime">限时商品 · 开放购买</option><option value="restoreTime">已开放 · 恢复限时</option></select>
+<main><nav><select id="mode"><option value="on">已有商品 · 可编辑或下架</option><option value="off">已手动下架 · 可恢复</option><option value="openTime">限时商品 · 开放购买</option><option value="restoreTime">已开放 · 恢复限时</option></select>
 <input id="search" placeholder="搜索名称、商品编号或物品编号"><select id="origin"><option value="">全部来源</option><option value="local">本地新增</option><option value="base">原版商品</option></select>
 <select id="kind" aria-label="商品分类"><option value="">全部分类</option></select>
 <label><input id="chosen" type="checkbox">只看所选</label></nav>
-<section><table><thead><tr><th><input id="all" type="checkbox" title="选择筛选结果"></th><th>商品 / 编号</th><th>物品编号</th><th>数量</th><th>价格</th><th>来源</th><th>配置期限</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section><table><thead><tr><th><input id="all" type="checkbox" title="选择筛选结果"></th><th>商品 / 编号</th><th>物品编号</th><th>数量</th><th>价格</th><th>来源</th><th>销售时间（北京）</th><th>限购</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></section>
 <footer><span id="summary"></span><button id="clear">清空选择</button><button id="save" disabled>下架所选</button></footer>
-<p id="msg" role="status">按商品编号操作。恢复后沿用原价、期限和限购条件。</p></main>
+<p id="msg" role="status">点击编辑可调整价格、销售时间和限购。保存后请重新启动游戏。</p></main>
+<dialog id="editor" aria-labelledby="product"><form id="settings">
+<h2 id="product"></h2>
+<label>销售价格（<span id="unit"></span>）<input id="price" type="number" min="1" max="1000000" required></label>
+<label><input type="checkbox" id="timed"> 限时销售（北京时间）</label>
+<fieldset id="dates" class="grid">
+<label>开始时间<input id="start" type="datetime-local" step="1" required></label>
+<label>结束时间<input id="end" type="datetime-local" step="1" required></label>
+</fieldset>
+<small>不勾选时常驻销售。编辑已下架商品不会自动上架。</small>
+<div class="grid">
+<label>限购周期<br><select id="period" style="width:100%"><option value="">不限购</option><option value="dayPurchaseMaxNum">每日</option><option value="weekPurchaseMaxNum">每周</option><option value="purchaseMaxNum">单存档总计</option></select></label>
+<label>限购次数<input id="quota" type="number" min="1" max="2147483647" required></label>
+</div>
+<small>每个存档单独计算，修改不会清空已有购买记录。</small>
+<div id="error" role="alert"></div>
+<div class="actions"><button id="cancel" type="button">取消</button><button id="apply">保存修改</button></div>
+</form></dialog>
 <script src="/session.js"></script><script>
 const $=id=>document.getElementById(id),selected=new Set()
 let data=[],visible=[]
+const fields={dayPurchaseMaxNum:'日',weekPurchaseMaxNum:'周',purchaseMaxNum:'总'}
+function inputDate(value){
+ if(!value||value=='-1')return ''
+ const [date,time]=value.split('-')
+ return date.split('/').map(n=>n.padStart(2,'0')).join('-')+'T'+time
+}
+function showEditor(x,currency){
+ $('product').textContent=x.name+' · #'+x.id+(x.off?'（已下架）':'')
+ $('settings').dataset.id=x.id
+ $('unit').textContent=currency
+ $('price').value=x.consume_count
+ $('timed').checked=!!x.localSchedule
+ $('dates').disabled=!x.localSchedule
+ const dates=x.localTimes||[x.shelfTime,x.underTime]
+ $('start').value=inputDate(dates[0])
+ $('end').value=inputDate(dates[1])
+ $('period').value=Object.keys(fields).find(key=>x[key]>0)||''
+ $('quota').value=x[$('period').value]||''
+ $('period').onchange()
+ $('error').textContent=''
+ $('editor').showModal()
+}
+$('period').onchange=()=>$('quota').disabled=!$('period').value
+$('timed').onchange=()=>$('dates').disabled=!$('timed').checked
+$('cancel').onclick=()=>$('editor').close()
+$('editor').oncancel=e=>{if($('apply').disabled)e.preventDefault()}
+$('settings').onsubmit=async e=>{
+ e.preventDefault()
+ const body={id:$('settings').dataset.id,price:$('price').valueAsNumber,schedule:$('timed').checked?[$('start').value,$('end').value]:null}
+ for(const key in fields)body[key]=key===$('period').value?$('quota').valueAsNumber:-1
+ $('apply').disabled=$('cancel').disabled=true
+ $('error').textContent=''
+ try{
+  const res=await mallRequest('/edit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const message=await res.text()
+  if(!res.ok)throw Error(message)
+  $('msg').textContent=message
+  $('editor').close()
+  await load()
+ }catch(err){$($('editor').open?'error':'msg').textContent=err.message}
+ finally{$('apply').disabled=$('cancel').disabled=false}
+}
 function render(){
- const off=$('mode').value==='off',q=$('search').value.trim().toLowerCase(),origin=$('origin').value
+ const mode=$('mode').value,off=mode==='off',q=$('search').value.trim().toLowerCase(),origin=$('origin').value
  const kind=$('kind').value
  visible=data.filter(x=>x.off===off&&(mode==='openTime'?(x.shelfTime!='-1'||x.underTime!='-1'):mode==='restoreTime'?!!x.localTimes:true)&&(!kind||x.kind===kind)&&(!origin||x.local===(origin==='local'))&&(!$('chosen').checked||selected.has(x.id))&&[x.name,x.id,x.sell_subType,x.kind].join(' ').toLowerCase().includes(q))
  $('rows').replaceChildren()
@@ -34,7 +101,20 @@ function render(){
   const title=row.insertCell(),id=document.createElement('small')
   title.textContent=x.name;id.textContent='#'+x.id+' · '+x.kind;title.append(id)
   const currency=({ticket:'点券',yuanbao:'元宝'})[x.consume_subType]||x.consume_subType
-  for(const value of [x.sell_subType,x.sell_count,x.consume_count+' '+currency,x.local?'本地新增':'原版',x.underTime=='-1'&&x.shelfTime=='-1'?'常驻':(x.shelfTime=='-1'?'不限':x.shelfTime)+' 至 '+(x.underTime=='-1'?'不限':x.underTime)])row.insertCell().textContent=value
+  const limits=Object.entries(fields).filter(([key])=>x[key]>0).map(([key,label])=>label+' '+x[key])
+  const period=x.localSchedule?'限时':x.localTimes?'常驻（已开放）':x.shelfTime!='-1'||x.underTime!='-1'?'常驻（原限时）':'常驻'
+  for(const value of [x.sell_subType,x.sell_count,x.consume_count+' '+currency,x.local?'本地新增':'原版',period,limits.join(' / ')||'不限'])row.insertCell().textContent=value
+  if(x.localSchedule||x.localTimes||x.shelfTime!='-1'||x.underTime!='-1'){
+   for(const date of x.localTimes||[x.shelfTime,x.underTime]){
+    const line=document.createElement('small')
+    line.textContent=date=='-1'?'不限':date
+    row.cells[6].append(line)
+   }
+  }
+  const button=document.createElement('button')
+  button.textContent='编辑'
+  button.onclick=()=>showEditor(x,currency)
+  row.insertCell().append(button)
  }
  $('save').textContent=mode==='openTime'?'开放购买':mode==='restoreTime'?'恢复限时':off?'恢复所选':'下架所选';$('save').className=off?'restore':''
  summary()
@@ -68,7 +148,7 @@ for(const id of ['origin','search','chosen','kind'])$(id).oninput=render
 $('all').onchange=()=>{for(const r of visible)$('all').checked?selected.add(r.id):selected.delete(r.id);render()}
 $('save').onclick=async()=>{
  const off=$('mode').value==='on',ids=[...selected]
- if(!ids.length||!confirm('确认'+save.textContent+'所选的 '+ids.length+' 条商品配置？包括筛选外已选商品。'))return
+ if(!ids.length||!confirm('确认'+$('save').textContent+'所选的 '+ids.length+' 条商品配置？包括筛选外已选商品。'))return
  const main=document.querySelector('main');main.inert=true
  $('msg').textContent='正在备份、写入并校验…'
  try{
