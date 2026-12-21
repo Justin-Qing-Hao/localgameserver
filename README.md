@@ -19,6 +19,7 @@ pwsh -NoProfile -File tests/Run-Regression.ps1 -Quick
 
 | 目标 | 入口 |
 | --- | --- |
+| 设计主城按钮、弹窗和图片皮肤 | [客户端界面编辑器](Docs/ClientUI.md) |
 | 启动服务、定位请求、接入新玩法、发布更新包 | [开发手册](Docs/Development.md) |
 | 选择测试组、使用存档副本、读失败报告、增加用例 | [自动化回归指南](Docs/Regression.md) |
 | 查端口、握手、帧格式和充值推送 | [网络协议](Docs/ServerNetwork.md) |

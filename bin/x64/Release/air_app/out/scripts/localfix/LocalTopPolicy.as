@@ -172,6 +172,7 @@ package localfix
             return;
          }
          getDefinitionByName("localfix.LocalDailyUI").bind(panel);
+         getDefinitionByName("localfix.CustomUI").bind(panel);
          var buttons:Array = panels[panel] as Array;
          if(buttons == null)
          {

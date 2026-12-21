@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云台 · 客户端界面编辑器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15191f;color:#e5ebf2;font:14px "Microsoft YaHei UI","Microsoft YaHei",sans-serif;min-width:940px;--line:#343b46;--accent:#79e2c9;--bg:#20262e}
+header,footer,.bar,.row,.line{display:flex;align-items:center;gap:8px}
+header{height:64px;padding:0 18px;border-bottom:1px solid var(--line);background:#1b2027}
+h1{font-size:17px;letter-spacing:1px;margin:0 6px}small,.dim,footer{font-size:12px;color:#a3b0c0}
+#status{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:260px}
+.spacer{flex:1}button,input,select,textarea{font:inherit;color:inherit;border:1px solid #414b58;background:#2b323d;border-radius:6px;padding:7px 10px;min-width:0}
+button{cursor:pointer;white-space:nowrap}button:hover:not(:disabled),.active{background:#3a4654;border-color:#738096}
+button:disabled{opacity:.36;cursor:default}button.primary{background:var(--accent);color:#12312e;border:0;font-weight:bold;padding:9px 18px}button.primary:hover:not(:disabled){background:#a5f2e2}
+button.flat{border-color:transparent;background:none}button.danger{color:#ffaaa5}
+main{display:grid;grid-template-columns:206px minmax(420px,1fr) 260px;height:calc(100vh - 96px);min-height:540px}
+aside{background:#1c2129;overflow:auto;scrollbar-width:thin;scrollbar-color:#435061 transparent}
+aside:first-child{border-right:1px solid var(--line)}aside:last-child{border-left:1px solid var(--line)}
+section{padding:16px;border-bottom:1px solid var(--line)}
+h2{font-size:13px;margin:0 0 12px;color:#c6d2e0;font-weight:600;letter-spacing:1px}
+.line{margin-bottom:10px}.line h2{margin:0;flex:1}.line button,.tiny{padding:4px 7px;font-size:12px}
+.row>*{flex:1;min-width:0}.row+.row,.row+label,label+.row,label+label{margin-top:10px}
+label{display:block;color:#afbdcc;font-size:12px}input,textarea,select{width:100%;background:#141a21;padding:7px;font-size:13px;color:#edf1f8;margin-top:5px}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}textarea{resize:vertical;min-height:58px}
+input[type=color]{padding:2px;height:34px;cursor:pointer}input[type=checkbox]{width:auto;accent-color:var(--accent);vertical-align:middle;margin:0 5px 2px 0}
+label.check{margin:0;white-space:nowrap;font-size:13px}
+#pages button,.layer{display:flex;align-items:center;width:100%;border-color:transparent;background:none;text-align:left;padding:8px;gap:9px;border-radius:6px;font-size:13px;cursor:pointer}
+#pages button:hover,.layer:hover{background:#2d3540}
+#pages button.sel,.layer.sel{color:var(--accent);background:#213e3d}
+.layer span,.pageName{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.layer button{padding:2px;color:#acbac9;line-height:1}
+.layer i,#pages i{font-style:normal;color:#8fa3bb}
+#palette button{padding:10px 0;font-size:12px}
+#palette b{display:block;font:22px/25px Georgia;color:#a9e6da;margin-bottom:4px}
+#work{display:flex;flex-direction:column;min-width:0}
+.bar{padding:9px 14px;background:#1a1f26;border-bottom:1px solid var(--line);font-size:12px;flex-wrap:wrap}
+.bar button{padding:5px 8px}.bar strong{color:#dce6f0;font-size:13px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#zone{flex:1;display:grid;place-items:center;overflow:hidden;position:relative;background:radial-gradient(#303741 1px,transparent 1px) 0 0/16px 16px}
+#frame{position:relative;box-shadow:0 10px 42px #080c12aa,0 0 0 1px #4d5966}
+#stage{width:940px;height:590px;transform-origin:0 0;position:absolute;overflow:hidden;isolation:isolate;background:linear-gradient(155deg,#263645,#172737 65%,#27394a);touch-action:none;user-select:none}
+#stage.grid:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#a1d8ff14 1px,transparent 1px),linear-gradient(90deg,#a1d8ff14 1px,transparent 1px);background-size:20px 20px}
+#stage img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.shade{position:absolute;inset:0;background:rgba(9,20,33,.58)}
+.widget{position:absolute;display:flex;align-items:center;cursor:move;outline-offset:2px;font-family:"Microsoft YaHei",sans-serif}
+.widget>span{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;max-height:100%;padding:2px;line-height:1.25;pointer-events:none}
+.widget.selected{outline:2px solid #77f5d2;z-index:1}
+.widget em{position:absolute;width:14px;height:14px;background:#b7ffe9;border:2px solid #176a56;bottom:-6px;right:-6px;cursor:nwse-resize;border-radius:2px}
+.preview .widget{pointer-events:none}.preview .widget.button{cursor:pointer;pointer-events:auto}
+.preview .button:hover{filter:opacity(.82)}
+#caption{text-align:center;font-size:12px;color:#a3b5c6;padding:12px}
+footer{height:32px;padding:0 18px;background:#1b2027;border-top:1px solid var(--line)}
+#toast{position:fixed;bottom:52px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:8px;background:#cefaed;color:#13332f;box-shadow:0 5px 22px #0007;max-width:620px;z-index:5}
+p{line-height:1.8;margin:8px 0 0;color:#a6b6ca;font-size:12px}button.on{border-color:#62c4ae;color:var(--accent)}
+#props[hidden],#toast[hidden]{display:none}
+@media(max-width:1150px){main{grid-template-columns:178px minmax(400px,1fr) 234px}section{padding:12px}header{gap:4px;padding:0 10px}header button{font-size:13px;padding:7px}#status{max-width:112px}}
+</style>
+<header>
+<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#79e2c9" stroke-width="2" stroke-linejoin="round"><path d="M2 10 16 3 30 10 16 17ZM2 16l14 7 14-7M2 22l14 7 14-7"/></svg>
+<h1>云台 · 界面编辑器</h1><span class="dim" id="status">示例草稿</span><span class="spacer"></span>
+<button id="connect" title="选择一体目录或 air_app，读取已有布局">连接游戏目录</button>
+<button class="flat" id="importBtn">导入</button><button class="flat" id="exportBtn">导出 JSON</button>
+<button id="preview">▷ 预览</button><button class="primary" id="publish">发布到游戏</button>
+</header>
+<main>
+<aside id="left">
+<section><div class="line"><h2>页面</h2><button id="addPage">＋ 弹窗</button></div><div id="pages"></div>
+<div class="row" style="margin-top:8px"><button class="tiny" id="rename">重命名</button><button class="tiny" id="dropPage">删除页</button></div></section>
+<section><h2>添加控件</h2><div class="row" id="palette">
+<button data-type="button"><b>▣</b>按钮</button><button data-type="text"><b>T</b>文字</button><button data-type="panel"><b>▤</b>面板</button>
+</div></section>
+<section><div class="line"><h2>图层</h2><small id="count"></small></div><div id="layers"></div>
+<div class="row" style="margin-top:10px"><button id="raise" class="tiny">↑ 上移</button><button id="lower" class="tiny">↓ 下移</button></div>
+</section>
+<section><div class="row"><button class="tiny" id="empty">新建空白</button><button class="tiny" id="demo">载入示例</button></div>
+<p>先在主城放入口按钮，再给它选择一个弹窗或游戏功能。</p></section>
+</aside>
+<div id="work">
+<div class="bar"><strong id="pageTitle"></strong><span class="spacer"></span>
+<button id="undo" title="Ctrl+Z">↶ 撤销</button><button id="redo" title="Ctrl+Y">↷ 重做</button>
+<label class="check"><input id="grid" type="checkbox" checked>网格</label>
+<label class="check"><input id="snap" type="checkbox">吸附</label>
+<button id="photo">参考截图</button><button id="clearPhoto" hidden>移除</button></div>
+<div id="zone"><div id="frame"><div id="stage"></div></div></div><div id="caption"></div>
+</div>
+<aside>
+<section><div class="line"><h2>游戏显示</h2><label class="check"><input id="enabled" type="checkbox">启用布局</label></div>
+<p id="help">发布后回到主城按 F8 刷新。参考截图仅在编辑时显示。</p></section>
+<div id="props"></div>
+</aside>
+</main>
+<footer><span id="zoom"></span><span class="spacer"></span><span>方向键微调　Shift × 10　Ctrl+D 复制　Delete 删除　Esc 退出预览</span></footer>
+<input id="openFile" type="file" accept=".json" hidden><input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<div id="toast" hidden role="status"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const types={button:'按钮',text:'文字',panel:'面板'};
+const actions={none:'无动作',page:'打开弹窗',close:'返回主城',mall:'商城',backpack:'背包',skill:'技能',heartMedical:'心法',refine:'强化',magicWeapon:'法宝',petHorse:'灵宠',task:'任务',wing:'翅膀',systemSet:'系统设置'};
+const fileName='custom-ui.json', clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(v)));
+function item(type,text,x,y,w,h,extra={}){
+ return {type,text,x,y,w,h,size:18,align:'center',bold:true,fill:'#21665f',stroke:'#95dfc8',
+  color:'#f0fff8',border:true,radius:10,opacity:100,visible:true,action:'none',target:'',...extra};
+}
+function blank(){return {version:1,enabled:true,pages:[{id:'home',name:'主城',items:[]}]}}
+function sample(){
+ const doc=blank();
+ doc.pages[0].items.push(item('button','快捷菜单',792,424,120,42,{action:'page',target:'shortcuts'}));
+ doc.pages.push({id:'shortcuts',name:'快捷菜单',items:[
+  item('panel','',238,155,464,280,{fill:'#182f40',stroke:'#7697a7',radius:20}),
+  item('text','常用功能',320,186,300,42,{size:26,color:'#ffdfa5'}),
+  item('button','背包',282,260,178,52,{action:'backpack'}),
+  item('button','技能',480,260,178,52,{action:'skill'}),
+  item('button','灵宠',282,332,178,52,{action:'petHorse'}),
+  item('button','商城',480,332,178,52,{action:'mall',fill:'#805331',stroke:'#efbd7c',color:'#ffebc5'}),
+  item('button','×',648,172,34,34,{action:'close',size:23,radius:17,fill:'#263e4f',stroke:'#73909f'})
+ ]});
+ return doc;
+}
+function valid(doc){
+ const fail=msg=>{throw Error(msg)};
+ if(!doc||doc.version!==1||typeof doc.enabled!=='boolean'||!Array.isArray(doc.pages)||doc.pages[0]?.id!=='home'||doc.pages.length>20)fail('布局格式不正确，首个页面应为主城。');
+ const ids=new Set();
+ for(const p of doc.pages){
+  if(!p||typeof p.id!=='string'||!p.id||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.items)||p.items.length>100)fail('页面编号、名称或控件数量无效。');
+  ids.add(p.id);
+ }
+ for(const p of doc.pages)for(const o of p.items){
+  if(!o||!Object.hasOwn(types,o.type)||!Object.hasOwn(actions,o.action)||!['left','center','right'].includes(o.align)
+    ||typeof o.text!=='string'||o.text.length>300||!['bold','border','visible'].every(k=>typeof o[k]==='boolean')
+    ||!['stroke','fill','color'].every(k=>/^#[0-9a-f]{6}$/i.test(o[k])))fail('请检查 '+p.name+' 的文字、颜色和动作。');
+  if(!['x','y','w','h','size','radius','opacity'].every(k=>Number.isInteger(o[k])&&o[k]>=0)
+   ||o.w<12||o.h<12||o.x+o.w>940||o.y+o.h>590||o.radius>100||o.size<10||o.size>64||o.opacity<1||o.opacity>100)fail(p.name+' 的控件超出范围。');
+  if(o.skin && (typeof o.skin!=='string'||o.skin.length>786432||!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(o.skin)))fail('皮肤需要由编辑器导入。');
+  if(o.action==='page'&&(!ids.has(o.target)||o.target==='home'||o.target===p.id))fail('请为「'+o.text+'」选择有效的目标弹窗。');
+ }
+ if(JSON.stringify(doc).length>2097152)fail('布局过大，请减少页面或控件。');
+ return doc;
+}
+let doc=sample(), pageId='shortcuts', index=2, preview=false, previewId='', scale=1, photo='', folder=null;
+let undo=[],redo=[],timer,source='示例草稿',dirty=false,baseline=null;
+const page=()=>doc.pages.find(p=>p.id===pageId), selected=()=>page().items[index];
+const snapshot=()=>JSON.stringify({doc,pageId,index});
+function notice(text){
+ $('toast').textContent=text;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4200);
+}
+function status(){
+ $('status').textContent=(dirty?'● ':'')+source;
+ $('status').title=folder?'已连接 '+folder.name+' / '+fileName:'尚未连接游戏目录';
+ $('undo').disabled=preview||!undo.length;$('redo').disabled=preview||!redo.length;
+}
+function remember(prev){
+ if(prev===snapshot())return;
+ undo.push(prev);while(undo.length>60||undo.reduce((n,s)=>n+s.length,0)>24000000)undo.shift();redo=[];dirty=true;status();
+}
+function edit(fn){
+ if(preview)return;
+ const prev=snapshot();fn();remember(prev);render();
+}
+function travel(from,to){
+ if(preview||!from.length)return;
+ to.push(snapshot());({doc,pageId,index}=JSON.parse(from.pop()));dirty=true;render();
+}
+function load(value,label){
+ doc=valid(value);index=-1;pageId='home';preview=false;undo=[];redo=[];dirty=false;source=label;render();
+}
+function fit(){
+ scale=Math.min(($('zone').clientWidth-48)/940,($('zone').clientHeight-48)/590,1.5);
+ $('stage').style.transform='scale('+scale+')';
+ $('frame').style.width=940*scale+'px';$('frame').style.height=590*scale+'px';
+ $('zoom').textContent='940 × 590 px　·　'+Math.round(scale*100)+'%';
+}
+function el(tag,text,cls){
+ const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;
+}
+function styleBox(b,o){
+ Object.assign(b.style,{left:o.x+'px',top:o.y+'px',width:o.w+'px',height:o.h+'px',
+ background:o.type==='text'?'transparent':o.skin?'url("'+o.skin+'") center / 100% 100% no-repeat':o.fill,color:o.color,opacity:o.opacity/100,
+ boxShadow:o.type!=='text'&&o.border?'inset 0 0 0 1px '+o.stroke:'none',
+ borderRadius:o.type==='text'||o.skin?0:o.radius+'px',fontSize:o.size+'px',fontWeight:o.bold?'bold':'normal',textAlign:o.align});
+}
+function canvas(){
+ const stage=$('stage'),p=doc.pages.find(p=>p.id===(preview?previewId:pageId));
+ stage.className=preview?'preview':$('grid').checked?'grid':'';stage.replaceChildren();
+ if(photo){const img=el('img');img.src=photo;stage.append(img)}
+ $('pageTitle').textContent=(preview?'预览 · ':'')+p.name;
+ if(p.id!=='home'){
+  const shade=el('div',null,'shade');stage.append(shade);
+  shade.onclick=()=>{if(preview){previewId='home';canvas()}else select(-1)};
+ }
+ p.items.forEach((o,i)=>{
+  if(!o.visible)return;
+  const b=el('div',null,'widget '+o.type);styleBox(b,o);stage.append(b);
+  if(o.type!=='panel')b.append(el('span',o.text));
+  if(preview){
+   if(o.type==='button')b.onclick=()=>{
+    if(o.action==='page'||o.action==='close'){previewId=o.action==='page'?o.target:'home';canvas()}
+    else notice(o.action==='none'?'尚未设置点击动作':'游戏中将打开「'+actions[o.action]+'」');
+   };
+  }else{
+   if(i===index){b.classList.add('selected');b.append(el('em'))}
+   b.onpointerdown=e=>drag(e,i,b);
+  }
+ });
+ $('caption').textContent=preview?'点击按钮测试跳转 · 点击遮罩返回主城':'拖动定位 · 拖右下角缩放 · 网格 20 px · 吸附 10 px';
+}
+function select(i){index=i;render()}
+function drag(e,i,b){
+ if(e.button!==0||preview)return;
+ e.preventDefault();const resize=e.target.tagName==='EM';
+ index=i;
+ const o=selected(),base={...o},prev=snapshot(),x=e.clientX,y=e.clientY;
+ const step=$('snap').checked?10:1,move=v=>Math.round(v/step)*step;
+ b.setPointerCapture(e.pointerId);
+ $('stage').querySelector('.selected')?.classList.remove('selected');
+ $('stage').querySelector('em')?.remove();b.classList.add('selected');b.append(el('em'));
+ layers();properties();
+ b.onpointermove=ev=>{
+  const dx=(ev.clientX-x)/scale,dy=(ev.clientY-y)/scale;
+  if(resize){o.w=clamp(move(base.w+dx),12,940-o.x);o.h=clamp(move(base.h+dy),12,590-o.y)}
+  else{o.x=clamp(move(base.x+dx),0,940-o.w);o.y=clamp(move(base.y+dy),0,590-o.h)}
+  styleBox(b,o);
+  for(const k of ['x','y','w','h'])$('v-'+k).value=o[k];
+ };
+ b.onlostpointercapture=()=>{b.onpointermove=null;remember(prev);render()};
+}
+function layers(){
+ const list=$('layers');list.replaceChildren();$('count').textContent=page().items.length+' / 100';
+ page().items.forEach((o,i)=>{
+  const row=el('div',null,'layer'+(index===i?' sel':''));
+  const toggle=el('button',o.visible?'◉':'○','flat');toggle.title=o.visible?'隐藏':'显示';
+  toggle.onclick=e=>{e.stopPropagation();edit(()=>o.visible=!o.visible)};
+  row.append(el('i',{button:'▣',text:'T',panel:'▤'}[o.type]),el('span',o.text||types[o.type]),toggle);
+  row.onclick=()=>select(i);list.prepend(row);
+ });
+ $('raise').disabled=!selected()||index===page().items.length-1;$('lower').disabled=index<=0;
+}
+async function skin(o,file){
+ if(file.size>12000000||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error('请选择小于 12 MB 的 PNG、JPG 或 WebP。');
+ const bitmap=await createImageBitmap(file);
+ const c=el('canvas'),ratio=Math.min(1,940/bitmap.width,590/bitmap.height);
+ c.width=Math.max(1,Math.round(bitmap.width*ratio));c.height=Math.max(1,Math.round(bitmap.height*ratio));
+ c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();
+ const data=c.toDataURL('image/png');
+ if(data.length>786432)throw Error('皮肤超过 576 KiB，请缩小图片尺寸后重试。');
+ if(o!==selected()||preview)return;
+ edit(()=>{o.skin=data;o.border=false;o.radius=0});
+}
+function properties(){
+ const root=$('props');root.replaceChildren();
+ const o=selected();
+ if(preview||!o){const block=el('section');block.append(el('h2',preview?'交互预览':'控件属性'),el('p',preview?'从主城开始试点。原版功能将在游戏中打开，编辑器只提示名称。':'选择画布上的控件或左侧图层，再调整位置、样式和动作。'));root.append(block);return}
+ const group=name=>{const s=el('section');s.append(el('h2',name));root.append(s);return s};
+ const row=s=>{const r=el('div',null,'row');s.append(r);return r};
+ function field(parent,k,title,type,opts){
+  const label=el('label',title),input=el(type==='select'?'select':type==='text'?'textarea':'input');
+  input.id='v-'+k;
+  if(type==='select'){
+   for(const [v,t] of opts)input.add(new Option(t,v));
+  }else if(type==='text'){input.maxLength=300;input.rows=2}
+  else input.type=type;
+  if(type==='checkbox'){input.checked=o[k];label.className='check';label.prepend(input)}
+  else{input.value=o[k];label.append(input)}
+  if(type==='number'){input.min=opts[0];input.max=opts[1]}
+  parent.append(label);
+  let before=null;
+  input.oninput=()=>{
+   if(before===null)before=snapshot();
+   if(type==='number'&&!input.value)return;
+   o[k]=type==='number'?clamp(+input.value,+input.min,+input.max):type==='checkbox'?input.checked:input.value;
+   if(k==='action')o.target=o.action==='page'?doc.pages.find(p=>p.id!=='home'&&p.id!==pageId)?.id||'':'';
+   canvas();layers();dirty=true;status();
+  };
+  input.onchange=()=>{
+   if(before!==null){remember(before);before=null}
+   if(type==='number')input.value=o[k];
+   if(k==='action')properties();
+   if(type==='number'){
+    for(const [key,max] of Object.entries({x:940-o.w,y:590-o.h,w:940-o.x,h:590-o.y})){
+     const coord=$('v-'+key);coord.max=max;
+    }
+   }
+  };
+ }
+ const g=group(types[o.type]+' · 布局');
+ let r=row(g);field(r,'x','X','number',[0,940-o.w]);field(r,'y','Y','number',[0,590-o.h]);
+ r=row(g);field(r,'w','宽度','number',[12,940-o.x]);field(r,'h','高度','number',[12,590-o.y]);
+ r=row(g);
+ for(const [name,key] of [['水平居中','x'],['垂直居中','y']]){
+  const btn=el('button',name,'tiny');btn.onclick=()=>edit(()=>o[key]=Math.round((key==='x'?940-o.w:590-o.h)/2));r.append(btn);
+ }
+ if(o.type==='button'){
+  const a=group('点击动作');field(a,'action','执行','select',Object.entries(actions));
+  if(o.action==='page'){
+   const targets=doc.pages.filter(p=>p.id!=='home'&&p.id!==pageId);
+   if(targets.length)field(a,'target','目标弹窗','select',[['','请选择弹窗'],...targets.map(p=>[p.id,p.name])]);
+   else a.append(el('p','请先在左上角新增一个弹窗。'));
+  }
+ }
+ if(o.type!=='panel'){
+  const t=group('文字');field(t,'text','内容','text');
+  r=row(t);field(r,'size','字号','number',[10,64]);field(r,'align','对齐','select',[['left','靠左'],['center','居中'],['right','靠右']]);
+  r=row(t);field(r,'color','文字色','color');field(r,'bold','加粗','checkbox');
+ }
+ const s=group('外观');
+ if(o.type!=='text'){
+  r=row(s);
+  const pick=el('button',o.skin?'替换皮肤':'＋ 图片皮肤','tiny'),file=el('input');
+  file.type='file';file.accept='image/png,image/jpeg,image/webp';file.hidden=true;
+  file.onchange=()=>{if(file.files[0])skin(o,file.files[0]).catch(report)};
+  pick.onclick=()=>file.click();r.append(pick,file);
+  if(o.skin){
+   const reset=el('button','移除图片','tiny');reset.onclick=()=>edit(()=>{delete o.skin});r.append(reset);
+   s.append(el('p','皮肤随控件拉伸，填充色与圆角仅在移除图片后生效。'));
+  }
+  r=row(s);field(r,'fill','填充','color');field(r,'stroke','描边','color');field(r,'border','边框','checkbox');
+ }
+ r=row(s);field(r,'opacity','不透明度 %','number',[1,100]);if(o.type!=='text')field(r,'radius','圆角','number',[0,100]);
+ r=row(s);const copy=el('button','复制'),del=el('button','删除','danger');
+ copy.onclick=duplicate;del.onclick=remove;r.append(copy,del);
+}
+function render(){
+ status();$('pages').replaceChildren();$('enabled').checked=doc.enabled;
+ for(const p of doc.pages){
+  const b=el('button',null,pageId===p.id?'sel':'');
+  b.append(el('i',p.id==='home'?'⌂':'◇'),el('span',p.name,'pageName'));
+  b.onclick=()=>{pageId=p.id;select(-1)};$('pages').append(b);
+ }
+ $('dropPage').disabled=$('rename').disabled=pageId==='home';
+ $('left').inert=preview;
+ for(const id of ['enabled','importBtn','connect','grid','snap','publish','exportBtn'])$(id).disabled=preview;
+ $('preview').textContent=preview?'退出预览':'▷ 预览';$('preview').classList.toggle('on',preview);
+ canvas();layers();properties();fit();
+}
+function addPage(){
+ if(doc.pages.length>=20)return notice('最多 20 页');
+ const name=prompt('新弹窗名称','新弹窗 '+doc.pages.length)?.trim().slice(0,24);
+ if(!name)return;
+ edit(()=>{
+  const id='p'+Date.now(),o=selected();
+  if(o?.action==='page'&&!o.target)o.target=id;
+  doc.pages.push({id,name,items:[item('panel','',240,150,460,290,{fill:'#192f42'}),
+   item('text',name,302,175,336,46,{size:24}),item('button','×',650,168,32,32,{action:'close',radius:16})]});
+  pageId=id;index=1;
+ });
+ notice('在主城添加按钮，选择「打开弹窗」即可连接此页。');
+}
+function add(type){
+ if(page().items.length>=100)return notice('单页最多 100 个控件');
+ edit(()=>{
+  const n=page().items.length*10%100;
+  const o=type==='panel'?item(type,'',266,166,408,258,{fill:'#223a51'}):
+   type==='text'?item(type,'新文字',360+n,252+n,220,48):item(type,'新按钮',400+n,265+n,140,46);
+  if(type==='panel'){page().items.unshift(o);index=0}
+  else index=page().items.push(o)-1;
+ });
+}
+function duplicate(){
+ if(!selected()||page().items.length>=100)return;
+ edit(()=>{const o={...selected()};o.x=Math.min(940-o.w,o.x+16);o.y=Math.min(590-o.h,o.y+16);index=page().items.push(o)-1});
+}
+function remove(){if(selected())edit(()=>{page().items.splice(index,1);index=-1})}
+function shift(delta){edit(()=>{const list=page().items;list.splice(index+delta,0,list.splice(index,1)[0]);index+=delta})}
+function togglePreview(){
+ if(!preview)try{valid(doc)}catch(e){return notice(e.message)}
+ preview=!preview;previewId='home';render();
+}
+function report(err){if(err.name!=='AbortError')notice('操作失败 · '+err.message)}
+function permit(){return !dirty||confirm('尚有未发布的布局修改，确认替换当前草稿？')}
+function download(){
+ const data=JSON.stringify(valid(doc));
+ const a=el('a');a.download=fileName;a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ notice('导出后放到 air_app 目录，文件名保留 custom-ui.json。');
+}
+async function read(dir){
+ try{
+  const f=await (await dir.getFileHandle(fileName)).getFile();
+  if(f.size>4000000)throw Error('文件过大');
+  return await f.text();
+ }catch(e){if(e.name==='NotFoundError')return null;throw e}
+}
+async function connect(publishing=false){
+ if(!window.showDirectoryPicker)throw Error('请用 Edge 或 Chrome 打开，或通过导出 JSON 手动保存。');
+ let dir=await window.showDirectoryPicker({mode:'readwrite',id:'zm5-layout'});
+ try{dir=await dir.getDirectoryHandle('air_app')}catch(e){if(e.name!=='NotFoundError')throw e}
+ try{await dir.getFileHandle('game.swf')}catch{throw Error('请选择含 game.swf 的 air_app 或其上级目录。')}
+ const data=await read(dir);
+ if(data!==null&&!publishing){
+  const value=valid(JSON.parse(data));
+  if(!permit())return false;
+  load(value,'已读取布局');
+ }
+ folder=dir;baseline=data;source=dir.name+' / '+(data===null?'新布局':fileName);status();
+ if(!publishing)notice(data===null?'已连接，首次发布将创建 custom-ui.json。':'已读取现有布局。');
+ return true;
+}
+async function publish(){
+ const contents=JSON.stringify(valid(doc));
+ if(!folder&&!await connect(true))return;
+ const prev=await read(folder);
+ if(prev!==baseline)throw Error('布局已被外部修改，请先导出草稿，再重新连接。');
+ if(prev!==null&&prev!==contents&&!confirm('将替换 '+folder.name+'/'+fileName+'，确认发布当前布局？'))return;
+ const handle=await folder.getFileHandle(fileName,{create:true});
+ const stream=await handle.createWritable();
+ await stream.write(contents);await stream.close();
+ if(await read(folder)!==contents)throw Error('写入后校验失败，请重新连接核对。');
+ baseline=contents;dirty=JSON.stringify(doc)!==contents;source=folder.name+' / 已发布';status();
+ notice('已保存到 '+folder.name+'/'+fileName+'，回到主城按 F8 刷新。');
+}
+$('connect').onclick=()=>connect().catch(report);
+$('publish').onclick=()=>publish().catch(report);
+$('exportBtn').onclick=()=>{try{download()}catch(e){report(e)}};
+$('importBtn').onclick=()=>$('openFile').click();
+$('openFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f||!permit())return;
+ try{if(f.size>4000000)throw Error('文件过大');load(JSON.parse(await f.text()),'导入草稿');dirty=true;status()}catch(err){report(err)}
+};
+$('photo').onclick=()=>$('imageFile').click();
+$('imageFile').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ if(photo)URL.revokeObjectURL(photo);photo=URL.createObjectURL(f);$('clearPhoto').hidden=false;canvas();
+};
+$('clearPhoto').onclick=()=>{URL.revokeObjectURL(photo);photo='';$('clearPhoto').hidden=true;canvas()};
+$('enabled').onchange=e=>edit(()=>doc.enabled=e.target.checked);
+$('grid').onchange=canvas;$('preview').onclick=togglePreview;
+$('undo').onclick=()=>travel(undo,redo);$('redo').onclick=()=>travel(redo,undo);
+$('stage').onpointerdown=e=>{if(e.target===$('stage')&&!preview)select(-1)};
+$('raise').onclick=()=>shift(1);$('lower').onclick=()=>shift(-1);
+$('addPage').onclick=addPage;
+$('rename').onclick=()=>{const name=prompt('弹窗名称',page().name)?.trim().slice(0,24);if(name)edit(()=>page().name=name)};
+$('dropPage').onclick=()=>{
+ if(pageId==='home'||!confirm('删除此页并清除指向它的按钮动作？'))return;
+ edit(()=>{
+  doc.pages=doc.pages.filter(p=>p.id!==pageId);
+  for(const p of doc.pages)for(const o of p.items)if(o.target===pageId){o.action='none';o.target=''}
+  pageId='home';index=-1;
+ });
+};
+$('empty').onclick=()=>edit(()=>{doc=blank();pageId='home';index=-1});
+$('demo').onclick=()=>edit(()=>{doc=sample();pageId='shortcuts';index=2});
+for(const btn of $('palette').children)btn.onclick=()=>add(btn.dataset.type);
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&preview){togglePreview();return}
+ if(preview||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ const key=e.key.toLowerCase(),steps={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]};
+ if(e.ctrlKey&&['d','z','y'].includes(key)){
+  e.preventDefault();if(key==='d')duplicate();else if(key==='y'||e.shiftKey)travel(redo,undo);else travel(undo,redo);
+ }else if(key==='delete')remove();
+ else if(Object.hasOwn(steps,key)&&selected()){
+  e.preventDefault();const [x,y]=steps[key],s=e.shiftKey?10:1,o=selected();
+  edit(()=>{o.x=clamp(o.x+x*s,0,940-o.w);o.y=clamp(o.y+y*s,0,590-o.h)});
+ }
+});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+new ResizeObserver(fit).observe($('zone'));render();
+</script>
+</html>
