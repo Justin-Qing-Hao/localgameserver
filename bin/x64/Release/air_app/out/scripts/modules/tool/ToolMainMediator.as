@@ -9,8 +9,6 @@ package modules.tool
    import flash.events.MouseEvent;
    import flash.text.TextField;
    import flash.text.TextFormat;
-   import flash.utils.clearTimeout;
-   import flash.utils.setTimeout;
    import models.GameData;
    import models.constants.Const;
    import models.managers.CommandModelManager;
@@ -18,7 +16,6 @@ package modules.tool
    import models.managers.ModelManager;
    import models.managers.UserModelManager;
    import models.managers.VipModelManager;
-   import models.vo.RequestVO;
    import models.vo.TownParam;
    import models.vo.module.ActivityVo;
    import models.vo.module.FunctionOpenVo;
@@ -28,28 +25,12 @@ package modules.tool
    import modules.tool.model.ToolManager;
    import modules.tool.model.ToolProxy;
    import modules.tool.view.ToolTopMediator;
-   import modules.utils.CreateComponent;
    import modules.utils.Unify;
    import org.moon.event.MoonEvent;
    import org.puremvc.as3.interfaces.INotification;
    
    public class ToolMainMediator extends BasicMediator
    {
-      
-
-      
-
-      
-
-      
-
-      
-
-      
-      private var localSavePending:Boolean = false;
-      
-      private var localSaveTimeout:uint = 0;
-      
       private var viewer:ToolMainModule;
       
       private var proxy:ToolProxy;
@@ -66,10 +47,6 @@ package modules.tool
       
       override protected function initStartupCommand() : void
       {
-         if(GameData.stage)
-         {
-
-         }
          proxy = new ToolProxy();
          facade.registerProxy(proxy);
          facade.registerMediator(new ToolTopMediator("TOOL_TOP_MEDIATOR",viewComponent,moduleName));
@@ -90,10 +67,6 @@ package modules.tool
                ModelManager.getIns().isTownCityShowOtherPlayer = true;
                facade.sendNotification("NF_TOWN_CITY_SHOW_OTHER_PLAYERS");
             }
-         }
-         else if(param1.dataType == "SAVE_LOCAL_GAME")
-         {
-            requestLocalSave();
          }
          else if(param1.dataType == "OPEN_BAG")
          {
@@ -500,54 +473,8 @@ package modules.tool
          }
       }
       
-      private function requestLocalSave() : void
-      {
-         if(localSavePending)
-         {
-            return;
-         }
-         localSavePending = true;
-         localSaveTimeout = setTimeout(onLocalSaveTimeout,10000);
-         facade.sendNotification("cmdRequestServer",new RequestVO("scene.localAdminHandler.save",{},onLocalSaveResult,onLocalSaveAlways));
-      }
-      
-      private function onLocalSaveResult(data:Object) : void
-      {
-         clearTimeout(localSaveTimeout);
-         localSavePending = false;
-         if(data && data.code == 200 && data.saved === true)
-         {
-            CreateComponent.createAutoWarnBar("游戏已保存");
-         }
-         else
-         {
-            CreateComponent.createAutoWarnBar("未能确认保存，请重试");
-         }
-      }
-      
-      private function onLocalSaveAlways(data:Object) : void
-      {
-         if(!data || data.code != 200)
-         {
-            clearTimeout(localSaveTimeout);
-            localSavePending = false;
-            CreateComponent.createAutoWarnBar("保存失败，请重试");
-         }
-      }
-      
-      private function onLocalSaveTimeout() : void
-      {
-         localSavePending = false;
-         CreateComponent.createAutoWarnBar("未收到保存确认，请重试");
-      }
-      
       override public function onRemove() : void
       {
-         clearTimeout(localSaveTimeout);
-         if(GameData.stage)
-         {
-
-         }
          viewer.removeFromParent(true);
          viewer = null;
          super.onRemove();

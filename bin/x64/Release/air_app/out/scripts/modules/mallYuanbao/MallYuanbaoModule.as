@@ -1,7 +1,6 @@
 package modules.mallYuanbao
 {
    import com.wdcgame.frame.ApplicationFacade;
-   import localfix.MallCatalog;
    import modules.mall.MallModule;
    import modules.mall.model.MallProxy;
    import modules.utils.Unify;
@@ -45,7 +44,6 @@ package modules.mallYuanbao
             }
          }
          tabbar.tabbarIndex = selected;
-         MallCatalog.installYuanbaoSearch(this);
       }
       
       override public function updateMoney() : void

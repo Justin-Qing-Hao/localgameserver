@@ -7,7 +7,6 @@ package modules.tool.controller
    import com.ywxgame.models.manager.FormationsManager;
    import com.ywxgame.models.manager.FunctionOpenManager;
    import com.ywxgame.models.manager.PetHorseManager;
-   import flash.display.DisplayObject;
    import flash.display.SimpleButton;
    import models.managers.UserModelManager;
    import models.vo.module.ToolBottomVo;
@@ -88,21 +87,8 @@ package modules.tool.controller
             }
             _loc9_++;
          }
-         _loc5_.push(_loc7_.getLocalSaveButton());
          Unify.show(_loc5_);
          Unify.displayRank(_loc5_,_loc5_.length,8,0,421,522);
-         var localSave:SimpleButton = _loc7_.getLocalSaveButton();
-         if(_loc5_.length > 1)
-         {
-            var previous:DisplayObject = _loc5_[_loc5_.length - 2];
-            localSave.x = previous.x + previous.width + 8;
-            localSave.y = previous.y + previous.height - localSave.height;
-            if(localSave.x + localSave.width > 920)
-            {
-               localSave.x = previous.x;
-               localSave.y = previous.y - localSave.height - 6;
-            }
-         }
       }
       
       private function hasPet(param1:ToolProxy) : Boolean

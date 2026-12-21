@@ -13,7 +13,6 @@ package modules.tool
    import flash.events.MouseEvent;
    import flash.geom.Point;
    import flash.text.TextField;
-   import flash.text.TextFormat;
    import flash.utils.Dictionary;
    import flash.utils.setTimeout;
    import models.GameData;
@@ -49,8 +48,6 @@ package modules.tool
       
       private var rectBtn:Sprite;
       
-      private var localSaveButton:SimpleButton;
-      
       public function ToolMainModule()
       {
          super();
@@ -72,42 +69,6 @@ package modules.tool
          disTips = new DisplayObjectTips();
          disTips.addEvent(btnShowHide.buttonmc,268,"可在设置中设置显示个数");
          showChatPrivate(false);
-      }
-      
-      private function saveButtonState(color:uint) : Sprite
-      {
-         var skin:Sprite = new Sprite();
-         skin.graphics.lineStyle(2,10246683);
-         skin.graphics.beginFill(color);
-         skin.graphics.drawRoundRect(0,0,54,38,8,8);
-         skin.graphics.endFill();
-         var t:TextField = new TextField();
-         t.defaultTextFormat = new TextFormat("_sans",15,5514503,true,null,null,null,null,"center");
-         t.width = 54;
-         t.height = 30;
-         t.y = 7;
-         t.selectable = false;
-         t.mouseEnabled = false;
-         t.text = "保存";
-         skin.addChild(t);
-         return skin;
-      }
-      
-      public function getLocalSaveButton() : SimpleButton
-      {
-         if(!localSaveButton)
-         {
-            localSaveButton = new SimpleButton(saveButtonState(16238957),saveButtonState(16769946),saveButtonState(14129731),saveButtonState(16238957));
-            localSaveButton.name = "localSaveButton";
-            localSaveButton.addEventListener(MouseEvent.CLICK,onLocalSaveClick);
-            mainPanel.addChild(localSaveButton);
-         }
-         return localSaveButton;
-      }
-      
-      private function onLocalSaveClick(e:MouseEvent) : void
-      {
-         this.newDispatchEvent("event-click",null,"SAVE_LOCAL_GAME");
       }
       
       private function createRectBtn() : void

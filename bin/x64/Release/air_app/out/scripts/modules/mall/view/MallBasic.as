@@ -1,7 +1,6 @@
 package modules.mall.view
 {
    import com.ywxgame.face.IUpdate;
-   import flash.display.MovieClip;
    import flash.text.TextField;
    import flash.text.TextFormat;
    import localfix.MallCatalog;
@@ -12,7 +11,6 @@ package modules.mall.view
    import modules.mall.utils.MallConst;
    import modules.utils.Unify;
    import org.moon.event.MoonEvent;
-   import org.moon.sun.McButton;
    import org.moon.sun.McNextPrevNumBar;
    
    public class MallBasic extends BasicViewNumPage implements IMall, IUpdate
@@ -32,7 +30,7 @@ package modules.mall.view
       
       public function setMallData(param1:Array) : void
       {
-         this.datas = MallCatalog.filter(this,param1,this.onClick);
+         this.datas = MallCatalog.filter(param1);
          this.updateData();
       }
       
@@ -55,14 +53,6 @@ package modules.mall.view
       
       protected function onClick(param1:MoonEvent) : void
       {
-         var button:McButton = param1.currentTarget as McButton;
-         if(button != null && button.data.hasOwnProperty("localCategory"))
-         {
-            var marker:Array = [];
-            marker["_localCategory"] = button.data["localCategory"];
-            setMallData(marker);
-            return;
-         }
          this.newDispatchEvent(param1.type,param1.data);
       }
       
@@ -165,19 +155,6 @@ package modules.mall.view
       
       override public function dispose() : void
       {
-         var state:MovieClip = getChildByName("__localShopState") as MovieClip;
-         if(state != null)
-         {
-            for each(var button:McButton in state["buttons"])
-            {
-               button.newRemoveEventListener("event-up",onClick);
-               button.removeEvent();
-               button.removeFromParent(true);
-            }
-            state["buttons"] = [];
-            state["source"] = [];
-            removeChild(state);
-         }
          var pager:McNextPrevNumBar = getChildByName("__localShopPager") as McNextPrevNumBar;
          if(pager != null)
          {

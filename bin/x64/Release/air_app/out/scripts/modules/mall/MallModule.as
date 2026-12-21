@@ -3,7 +3,6 @@ package modules.mall
    import com.wdcgame.frame.ApplicationFacade;
    import flash.display.MovieClip;
    import flash.text.TextField;
-   import localfix.MallCatalog;
    import modules.BasicModule;
    import modules.mall.model.MallProxy;
    import modules.mall.view.SeekItemView;
@@ -90,7 +89,6 @@ package modules.mall
       
       override protected function onTabbarChange(param1:MoonEvent) : void
       {
-         MallCatalog.clearYuanbaoSearch(this);
          if(seekView != null)
          {
             var panel:MovieClip = seekView.getMainPanel();
