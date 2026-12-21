@@ -364,7 +364,11 @@ function togglePreview(){
  if(!preview)try{valid(doc)}catch(e){return notice(e.message)}
  preview=!preview;previewId='home';render();
 }
-function report(err){if(err.name!=='AbortError')notice('操作失败 · '+err.message)}
+function report(err){
+ if(err.name==='AbortError')return;
+ const denied=err.name==='NotAllowedError'||err.name==='SecurityError';
+ notice(denied?'没有目录读写权限，请重新连接并允许访问，或导出 JSON。':'操作失败 · '+err.message);
+}
 function permit(){return !dirty||confirm('尚有未发布的布局修改，确认替换当前草稿？')}
 function download(){
  const data=JSON.stringify(valid(doc));
@@ -379,11 +383,29 @@ async function read(dir){
   return await f.text();
  }catch(e){if(e.name==='NotFoundError')return null;throw e}
 }
+// Edge 和 Chrome 可能禁止获取 .swf 文件句柄。只读启动页中的引用，布局始终写在启动页旁。
+async function clientDirectory(root){
+ let dir=root;
+ if(root.name.toLowerCase()!=='air_app'){
+  try{dir=await root.getDirectoryHandle('air_app')}
+  catch(e){if(e.name!=='NotFoundError')throw e}
+ }
+ let html;
+ try{
+  const file=await (await dir.getFileHandle('index.html')).getFile();
+  html=await file.text();
+ }catch(e){
+  if(e.name!=='NotFoundError')throw e;
+  throw Error('在「'+dir.name+'」找不到 index.html，请选游戏的一体目录或 air_app 文件夹。');
+ }
+ if(!/\b(?:data|value|src)\s*=\s*["'](?:\.\/|\/)?game\.swf(?:[?#][^"']*)?["']/i.test(html))
+  throw Error('「'+dir.name+'」的 index.html 没有加载 game.swf，请核对客户端目录。');
+ return dir;
+}
 async function connect(publishing=false){
  if(!window.showDirectoryPicker)throw Error('请用 Edge 或 Chrome 打开，或通过导出 JSON 手动保存。');
- let dir=await window.showDirectoryPicker({mode:'readwrite',id:'zm5-layout'});
- try{dir=await dir.getDirectoryHandle('air_app')}catch(e){if(e.name!=='NotFoundError')throw e}
- try{await dir.getFileHandle('game.swf')}catch{throw Error('请选择含 game.swf 的 air_app 或其上级目录。')}
+ const root=await window.showDirectoryPicker({mode:'readwrite',id:'zm5-layout'});
+ const dir=await clientDirectory(root);
  const data=await read(dir);
  if(data!==null&&!publishing){
   const value=valid(JSON.parse(data));
