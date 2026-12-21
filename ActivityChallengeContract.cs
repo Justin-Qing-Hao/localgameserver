@@ -71,7 +71,7 @@ internal static class ActivityChallengeContract
 
 	private static JsonObject Rules(object s)
 	{
-		JsonObject jsonObject = (JsonObject)Help(s, "MarketplaceSpecialGrant", "Table", new object[2] { s, "LocalActivityChallengeRules" });
+		JsonObject jsonObject = ((GameState)s).Config.Game("LocalActivityChallengeRules");
 		if (N(jsonObject["version"]) != 1)
 		{
 			throw new InvalidOperationException("Invalid local activity challenge rules");
@@ -311,7 +311,7 @@ internal static class ActivityChallengeContract
 		{
 			return Fail(s, "今日免费次数已用完，每次需要200点券，请确认后再挑战");
 		}
-		if (num4 > 0 && (int)Call(s, "GetMoney", new object[1] { "ticket" }) < num4)
+		if (num4 > 0 && ((GameState)s).Wallet.Get("ticket") < num4)
 		{
 			return Fail(s, "点券不足，需要200点券，未扣次或扣费");
 		}
@@ -334,11 +334,7 @@ internal static class ActivityChallengeContract
 			}
 			else
 			{
-				Call(s, "SetMoney", new object[2]
-				{
-					"ticket",
-					(int)Call(s, "GetMoney", new object[1] { "ticket" }) - num4
-				});
+				((GameState)s).Wallet.Set("ticket", ((GameState)s).Wallet.Get("ticket") - num4);
 				jsonObject4["paid"] = N(jsonObject4["paid"]) + 1;
 			}
 			jsonObject4["lastEntry"] = new JsonObject
@@ -366,7 +362,7 @@ internal static class ActivityChallengeContract
 			}
 			jsonObject2["localActivitySession"] = text3;
 			Attach(s, jsonObject2);
-			Call(s, "Save", Array.Empty<object>());
+			((GameState)s).Save();
 			return jsonObject2;
 		}
 	}

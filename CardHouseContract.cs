@@ -69,10 +69,8 @@ internal static class CardHouseContract
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		return JsonNode.Parse((string)Helper(s, "ConfigFiles", "ReadAllText", new object[1] { Path.Combine((string)Field(s, "featureConfigRoot"), "game-config", n + ".json") })).AsObject();
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Game(n);
 
 	private static JsonObject Row(object s, string t, int id)
 	{
@@ -101,7 +99,7 @@ internal static class CardHouseContract
 
 	private static void Save(object s)
 	{
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 	}
 
 	private static long Now()
@@ -211,7 +209,7 @@ internal static class CardHouseContract
 		}
 		foreach (KeyValuePair<string, int> item in dictionary)
 		{
-			if ((int)Call(s, "GetMoney", new object[1] { item.Key }) < item.Value)
+			if (((GameState)s).Wallet.Get(item.Key) < item.Value)
 			{
 				return (item.Key == "fairyMoney") ? "仙魄不足" : "货币不足";
 			}
@@ -229,11 +227,7 @@ internal static class CardHouseContract
 		}
 		foreach (KeyValuePair<string, int> item3 in dictionary)
 		{
-			Call(s, "SetMoney", new object[2]
-			{
-				item3.Key,
-				(int)Call(s, "GetMoney", new object[1] { item3.Key }) - item3.Value
-			});
+			((GameState)s).Wallet.Set(item3.Key, ((GameState)s).Wallet.Get(item3.Key) - item3.Value);
 			consumed.Add(new JsonObject
 			{
 				["type"] = "coin",

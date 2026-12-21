@@ -9,6 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../SaveFixture.cs" />
-    <Compile Include="../../*.cs" Exclude="../../Program.cs" />
+    <Compile Include="../../*.cs;../../Services/*.cs" Exclude="../../Program.cs" />
   </ItemGroup>
 </Project>

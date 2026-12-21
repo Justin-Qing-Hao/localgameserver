@@ -44,11 +44,8 @@ internal static class SkillLifecycle
 		};
 	}
 
-	private static JsonObject Table(object s, string name)
-	{
-		string path = (string)Field(s, "path");
-		return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), "..", "..", "config", "game-config", name + ".json"))));
-	}
+	private static JsonObject Table(object s, string name) =>
+		((GameState)s).Config.Game(name);
 
 	private static JsonObject Record(object s)
 	{
@@ -100,19 +97,14 @@ internal static class SkillLifecycle
 		};
 	}
 
-	private static JsonObject BootRules()
-	{
-		return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "config", "game-config", "LocalSkillRules.json"))));
-	}
 
 	private static bool SameFamily(int id, int baseId)
 	{
 		return id >= 2001 && id <= 2098 && 2000 + id % 10 == baseId;
 	}
 
-	internal static void RestoreLoadout(JsonObject role, int baseId, int jobId)
+	internal static void RestoreLoadout(JsonObject cfg, JsonObject role, int baseId, int jobId)
 	{
-		JsonObject cfg = BootRules();
 		JsonObject jsonObject = Entry(cfg, "roles", jobId);
 		if (jsonObject == null || !SameFamily(jobId, baseId))
 		{
@@ -153,9 +145,8 @@ internal static class SkillLifecycle
 		}
 	}
 
-	internal static void LoadRole(JsonObject role, int baseId)
+	internal static void LoadRole(JsonObject cfg, JsonObject role, int baseId)
 	{
-		JsonObject cfg = BootRules();
 		int num = N(role["jobId"], N(role["charId"], baseId));
 		if (Entry(cfg, "roles", num) == null || !SameFamily(num, baseId))
 		{
@@ -165,7 +156,7 @@ internal static class SkillLifecycle
 		{
 			num = baseId;
 		}
-		RestoreLoadout(role, baseId, num);
+		RestoreLoadout(cfg, role, baseId, num);
 	}
 
 	internal static void NormalizeExperience(object s, JsonObject role)
@@ -178,8 +169,7 @@ internal static class SkillLifecycle
 		{
 			role["exp"] = 0;
 		}
-		object obj = Field(s, "expCatalog");
-		role["expMax"] = (int)obj.GetType().GetMethod("GetUpgradeExp", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(obj, new object[1] { N(role["level"], 1) });
+		role["expMax"] = ((GameState)s).expCatalog.GetUpgradeExp(N(role["level"], 1));
 	}
 
 	private static JsonObject Coin(int count)
@@ -227,7 +217,7 @@ internal static class SkillLifecycle
 			jsonObject["charId"] = role["charId"]?.DeepClone();
 			jsonObject["level"] = role["level"]?.DeepClone();
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 	}
 
 	internal static void Initialize(object s, JsonObject role)
@@ -285,16 +275,12 @@ internal static class SkillLifecycle
 		{
 			return Err("角色等级不足，需要等级" + num4);
 		}
-		int num5 = (int)Call(s, "GetMoney", new object[1] { "spirit" });
+		int num5 = ((GameState)s).Wallet.Get("spirit");
 		if (num5 < num3)
 		{
 			return Err("灵魂不足");
 		}
-		Call(s, "SetMoney", new object[2]
-		{
-			"spirit",
-			num5 - num3
-		});
+		((GameState)s).Wallet.Set("spirit", num5 - num3);
 		jsonObject3[num.ToString()] = num2 + 1;
 		Persist(s, jsonObject, index);
 		JsonObject jsonObject5 = new JsonObject();
@@ -347,7 +333,7 @@ internal static class SkillLifecycle
 		{
 			return Err("重置道具配置错误");
 		}
-		if ((int)Call(s, "GetBagItemCount", new object[1] { num3 }) < num4)
+		if (((GameState)s).Inventory.Count(num3) < num4)
 		{
 			return Err("重置道具不足");
 		}
@@ -389,7 +375,7 @@ internal static class SkillLifecycle
 		{
 			return Err("没有需要重置的主动技能");
 		}
-		int num9 = (int)Call(s, "GetMoney", new object[1] { "spirit" });
+		int num9 = ((GameState)s).Wallet.Get("spirit");
 		if (num5 > 2000000000 || num9 < 0 || num9 + num5 > 2000000000)
 		{
 			return Err("灵魂返还后超出上限，未重置");
@@ -407,12 +393,8 @@ internal static class SkillLifecycle
 			}
 			jsonObject8 = jsonObject9;
 		}
-		Call(s, "ConsumeBagItem", new object[2] { num3, num4 });
-		Call(s, "SetMoney", new object[2]
-		{
-			"spirit",
-			num9 + (int)num5
-		});
+		((GameState)s).Inventory.Consume(num3, num4);
+		((GameState)s).Wallet.Set("spirit", num9 + (int)num5);
 		jsonObject["skill"] = jsonObject8;
 		if (profession)
 		{
@@ -494,7 +476,7 @@ internal static class SkillLifecycle
 			{
 				return Err("转职消耗配置错误");
 			}
-			if ((int)Call(s, "GetBagItemCount", new object[1] { num3 }) < num4)
+			if (((GameState)s).Inventory.Count(num3) < num4)
 			{
 				return Err("转职材料不足");
 			}
@@ -518,7 +500,7 @@ internal static class SkillLifecycle
 		int num6 = (int)Call(s, "GetJobIndex", new object[1] { num });
 		if (num3 > 0)
 		{
-			Call(s, "ConsumeBagItem", new object[2] { num3, num4 });
+			((GameState)s).Inventory.Consume(num3, num4);
 		}
 		jsonObject["charId"] = num;
 		jsonObject["roleBaseId"] = num5;

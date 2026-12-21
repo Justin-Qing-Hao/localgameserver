@@ -58,16 +58,8 @@ internal static class ExtraEquipmentGrants
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = Path.Combine(path, n + ".json");
-		if (!File.Exists(text) && File.Exists(Path.Combine(path, "game-config", n + ".json")))
-		{
-			text = Path.Combine(path, "game-config", n + ".json");
-		}
-		return JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Server(n);
 
 	private static bool Active(object s)
 	{

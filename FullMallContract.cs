@@ -3,44 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class FullMallContract
 {
 
-	private static readonly Dictionary<string, JsonObject> Configs = new Dictionary<string, JsonObject>();
-
-	private static object Field(object s, string n)
-	{
-		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
-	}
-
-	private static void SetField(object s, string n, object v)
-	{
-		s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, v);
-	}
-
-	private static object Call(object s, string n, object[] a)
-	{
-		return s.GetType().GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(s, a);
-	}
-
-	private static JsonObject Info(object s)
-	{
-		return (JsonObject)Field(s, "info");
-	}
-
-	private static JsonObject User(object s)
-	{
-		return (JsonObject)Field(s, "user");
-	}
-
-	private static int Int(JsonNode v, int fallback = -1)
-	{
-		decimal result;
-		return (v != null && decimal.TryParse(v.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out result) && result >= -2147483648m && result <= 2147483647m && decimal.Truncate(result) == result) ? ((int)result) : fallback;
-	}
+	private static int Int(JsonNode v, int fallback = -1) => GameConfigService.Integer(v, fallback);
 
 	private static string Str(JsonNode v)
 	{
@@ -57,57 +25,41 @@ internal static class FullMallContract
 		};
 	}
 
-	internal static JsonObject Table(object s, string name)
+	internal static JsonObject Table(GameState s, string name)
 	{
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = Path.Combine(path, "game-config", name + ".json");
-		if (!File.Exists(text))
+		var config = s.Config;
+		return name == "Mall" ? config.Mall : config.Game(name);
+	}
+
+	internal static JsonObject BuildCatalog(JsonObject source, JsonObject runes)
+	{
+		var catalog = source.DeepClone().AsObject();
+		ListRunes(catalog, runes);
+		if (catalog["91990"] == null && catalog["241"] is JsonObject wing)
 		{
-			text = Path.Combine(path, name + ".json");
+			var crane=wing.DeepClone().AsObject();
+			crane["name"]="鹤之翼";
+			crane["id"]="91990";
+			crane["sell_subType"]="101030005";
+			crane["purchaseMaxNum"]=1;
+			crane["dayPurchaseMaxNum"]=-1;
+			crane["weekPurchaseMaxNum"]=-1;
+			crane.Remove("localSchedule");
+			crane.Remove("localTimes");
+			crane["consume_count"]="480";
+			crane["tabType"]=1;
+			crane["showLevel"]=1;
+			crane.Remove("localOriginalLevel");
+			catalog["91990"]=crane;
 		}
-		lock (Configs)
+		foreach (var pair in catalog)
 		{
-			if (Configs.TryGetValue(text, out var value))
-			{
-				return value;
-			}
-			string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-			if (!(JsonNode.Parse(json) is JsonObject jsonObject))
-			{
-				throw new InvalidDataException("Invalid configuration " + name);
-			}
-			// The local client and checkout share this in-memory catalog. Preserve dates on disk.
-			if (name == "Mall")
-			{
-				ListRunes(jsonObject, Table(s, "Rune"));
-				if (jsonObject["91990"] == null && jsonObject["241"] is JsonObject wing)
-				{
-					var crane=wing.DeepClone().AsObject();
-					crane["name"]="鹤之翼";
-					crane["id"]="91990";
-					crane["sell_subType"]="101030005";
-					crane["purchaseMaxNum"]=1;
-					crane["dayPurchaseMaxNum"]=-1;
-					crane["weekPurchaseMaxNum"]=-1;
-					crane.Remove("localSchedule");
-					crane.Remove("localTimes");
-					crane["consume_count"]="480";
-					crane["tabType"]=1;
-					crane["showLevel"]=1;
-					crane.Remove("localOriginalLevel");
-					jsonObject["91990"]=crane;
-				}
-				foreach (var pair in jsonObject)
-				{
-					// Only explicitly scheduled listings use dates. Legacy event items remain available.
-					if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel") || row["localSchedule"]?.GetValue<bool>() == true) continue;
-					row["shelfTime"] = "-1";
-					row["underTime"] = "-1";
-				}
-			}
-			Configs[text] = jsonObject;
-			return jsonObject;
+			// Only explicitly scheduled listings use dates. Legacy event items remain available.
+			if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel") || row["localSchedule"]?.GetValue<bool>() == true) continue;
+			row["shelfTime"] = "-1";
+			row["underTime"] = "-1";
 		}
+		return catalog;
 	}
 
 	private static void ListRunes(JsonObject mall, JsonObject runes)
@@ -136,18 +88,18 @@ internal static class FullMallContract
 		}
 	}
 
-	private static JsonObject Row(object s, string table, int id)
+	private static JsonObject Row(GameState s, string table, int id)
 	{
 		return Table(s, table)[id.ToString(CultureInfo.InvariantCulture)] as JsonObject;
 	}
 
-	internal static bool Passed(object s, int id)
+	internal static bool Passed(GameState s, int id)
 	{
 		if (id <= 0)
 		{
 			return false;
 		}
-		if (Info(s)["dungeon"] is JsonArray jsonArray)
+		if (s.info["dungeon"] is JsonArray jsonArray)
 		{
 			foreach (JsonNode item in jsonArray)
 			{
@@ -160,7 +112,7 @@ internal static class FullMallContract
 		return false;
 	}
 
-	internal static bool HasRole(object s, int role)
+	internal static bool HasRole(GameState s, int role)
 	{
 		if (role == 0)
 		{
@@ -169,7 +121,7 @@ internal static class FullMallContract
 		string[] array = new string[2] { "p1", "p2" };
 		foreach (string propertyName in array)
 		{
-			if (Info(s)[propertyName] is JsonObject jsonObject && Int(jsonObject["charId"], 0) / 1 % 10 == role)
+			if (s.info[propertyName] is JsonObject jsonObject && Int(jsonObject["charId"], 0) / 1 % 10 == role)
 			{
 				return true;
 			}
@@ -188,7 +140,7 @@ internal static class FullMallContract
 		return true;
 	}
 
-	private static string ValidateRow(GameState s, JsonObject row, int count, JsonNode quotedPrice)
+	internal static string ValidateRow(GameState s, JsonObject row, int count, JsonNode quotedPrice)
 	{
 		if (row == null)
 		{
@@ -240,7 +192,7 @@ internal static class FullMallContract
 		{
 			return "此商品不适用于当前角色";
 		}
-		if (!(Info(s)["p1"] is JsonObject jsonObject) || Int(jsonObject["level"], 0) < Int(row["showLevel"], 1))
+		if (!(s.info["p1"] is JsonObject jsonObject) || Int(jsonObject["level"], 0) < Int(row["showLevel"], 1))
 		{
 			return "角色等级未达到商品购买条件";
 		}
@@ -254,7 +206,7 @@ internal static class FullMallContract
 		{
 			return "此商品已不符合购买条件";
 		}
-		JsonObject jsonObject2 = Info(s)["vip"] as JsonObject;
+		JsonObject jsonObject2 = s.info["vip"] as JsonObject;
 		if (Int(row["vip"], 0) > Int(jsonObject2?["level"], 0))
 		{
 			return "VIP等级未达到商品购买条件";
@@ -287,7 +239,7 @@ internal static class FullMallContract
 			{
 				return "每种法宝只需购买一件";
 			}
-			string text4 = (string)s.GetType().Assembly.GetType("RelicLifecycle").GetMethod("CanGrant", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[2] { s, num5 });
+			string text4 = RelicLifecycle.CanGrant(s, num5);
 			if (text4 != null)
 			{
 				return text4;
@@ -307,7 +259,7 @@ internal static class FullMallContract
 		}
 		if (text2 == "rune" || text2 == "formationFlag")
 		{
-			string text6 = (string)s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("CanGrant", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[3] { s, text2, num5 });
+			string text6 = ExtraEquipmentGrants.CanGrant(s, text2, num5);
 			if (text6 != null)
 			{
 				return text6;
@@ -328,9 +280,7 @@ internal static class FullMallContract
 			{
 				return "此时装部位暂不支持";
 			}
-			object obj = Field(s, "fashionCatalog");
-			object[] parameters = new object[2] { num5, null };
-			if (!(bool)obj.GetType().GetMethod("TryGet", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(obj, parameters))
+			if (!s.fashionCatalog.TryGet(num5, out _))
 			{
 				return "时装资料尚未加载，未扣款";
 			}
@@ -348,212 +298,12 @@ internal static class FullMallContract
 		return null;
 	}
 
-	private static void AddQuantity(Dictionary<int, long> items, int id, long count)
-	{
-		items.TryGetValue(id, out var value);
-		items[id] = value + count;
-	}
-
-	private static string ValidateCapacity(object s, JsonArray rows, JsonArray counts)
-	{
-		if (!(Info(s)["bag"] is JsonObject jsonObject))
-		{
-			return "背包状态不可用";
-		}
-		Dictionary<int, long> dictionary = new Dictionary<int, long>();
-		Dictionary<string, long> dictionary2 = new Dictionary<string, long>();
-		for (int i = 0; i < rows.Count; i++)
-		{
-			JsonObject jsonObject2 = (JsonObject)rows[i];
-			string text = Str(jsonObject2["sell_type"]);
-			long num = (long)Int(jsonObject2["sell_count"]) * (long)Int(counts[i]);
-			if (text == "item")
-			{
-				AddQuantity(dictionary, Int(jsonObject2["sell_subType"]), num);
-			}
-			else
-			{
-				string key = (string)Call(s, "BagKeyForType", new object[1] { text });
-				dictionary2.TryGetValue(key, out var value);
-				dictionary2[key] = value + num;
-			}
-			if (Str(jsonObject2["song_type"]) == "item")
-			{
-				AddQuantity(dictionary, Int(jsonObject2["song_subType"]), (long)Int(jsonObject2["song_count"]) * (long)Int(counts[i]));
-			}
-		}
-		foreach (KeyValuePair<string, long> item in dictionary2)
-		{
-			string propertyName;
-			if (item.Key == "equip")
-			{
-				propertyName = "equipBagMax";
-			}
-			else
-			{
-				propertyName = ((item.Key == "magicWeapon") ? "magicWeaponBagMax" : (item.Key + "BagMax"));
-			}
-			int num2 = Int(jsonObject[propertyName], (item.Key == "pet") ? 200 : 500);
-			if (((jsonObject[item.Key] is JsonObject jsonObject3) ? jsonObject3.Count : 0) + item.Value > num2)
-			{
-				return "对应背包空间不足，请先整理背包";
-			}
-		}
-		Dictionary<int, long> dictionary3 = new Dictionary<int, long>();
-		string[] array = new string[2] { "item", "cardItem" };
-		foreach (string propertyName2 in array)
-		{
-			if (!(jsonObject[propertyName2] is JsonObject jsonObject4))
-			{
-				continue;
-			}
-			foreach (KeyValuePair<string, JsonNode> item2 in jsonObject4)
-			{
-				if (item2.Value is JsonObject && Int(item2.Value["count"], 0) > 0)
-				{
-					AddQuantity(dictionary3, Int(item2.Value["id"]), Int(item2.Value["count"]));
-				}
-			}
-		}
-		Dictionary<int, long> dictionary4 = new Dictionary<int, long>(dictionary3);
-		foreach (KeyValuePair<int, long> item3 in dictionary)
-		{
-			dictionary3.TryGetValue(item3.Key, out var value2);
-			if (value2 + item3.Value > int.MaxValue)
-			{
-				return "物品数量已达上限";
-			}
-			dictionary3[item3.Key] = value2 + item3.Value;
-		}
-		int num3 = 0;
-		int num4 = 0;
-		int num5 = 0;
-		int num6 = 0;
-		foreach (KeyValuePair<int, long> item4 in dictionary3)
-		{
-			JsonObject jsonObject5 = Row(s, "Prop", item4.Key);
-			bool flag = jsonObject5 != null && Int(jsonObject5["isConsume"], 0) == 1;
-			if (flag)
-			{
-				num4++;
-			}
-			else
-			{
-				num3++;
-			}
-			if (dictionary4.ContainsKey(item4.Key))
-			{
-				if (flag)
-				{
-					num6++;
-				}
-				else
-				{
-					num5++;
-				}
-			}
-		}
-		if (num3 > Math.Max(num5, Int(jsonObject["itemBagMax"], 500)) || num4 > Math.Max(num6, Int(jsonObject["consumablesBagMax"], 500)))
-		{
-			return "材料或消耗品背包空间不足";
-		}
-		return null;
-	}
-
-	private static JsonArray Give(GameState s, JsonObject row, int count)
-	{
-		JsonArray jsonArray = new JsonArray();
-		string text = Str(row["sell_type"]);
-		int num = Int(row["sell_subType"]);
-		int num2 = checked(Int(row["sell_count"]) * count);
-		int num3 = ((text == "item") ? 1 : num2);
-		for (int i = 0; i < num3; i++)
-		{
-			JsonObject jsonObject = new JsonObject
-			{
-				["type"] = text,
-				["subType"] = num,
-				["count"] = ((!(text == "item")) ? 1 : num2)
-			};
-			if (text == "item")
-			{
-				jsonObject["isConsume"] = Int(Row(s, "Prop", num)["isConsume"], 0);
-			}
-			if (text != "item")
-			{
-				jsonObject["entityId"] = "mall_" + Str(row["id"]) + "_" + Guid.NewGuid().ToString("N");
-			}
-			switch (text)
-			{
-			case "amulet":
-				jsonObject = (JsonObject)s.GetType().Assembly.GetType("RelicLifecycle").GetMethod("Grant", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[2] { s, num });
-				break;
-			default:
-				if (!(text == "petElf"))
-				{
-					if (text == "rune" || text == "formationFlag")
-					{
-						jsonObject = (JsonObject)s.GetType().Assembly.GetType("ExtraEquipmentGrants").GetMethod("Grant", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[3] { s, text, num });
-						break;
-					}
-					Call(s, "AddGiveToBag", new object[1] { jsonObject });
-					if (!(text != "item"))
-					{
-						break;
-					}
-					string propertyName = (string)Call(s, "BagKeyForType", new object[1] { text });
-					if (!(Info(s)["bag"][propertyName][Str(jsonObject["entityId"])] is JsonObject jsonObject2))
-					{
-						throw new InvalidDataException("Delivery failed");
-					}
-					jsonObject["data"] = jsonObject2.DeepClone();
-					foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
-					{
-						if (item.Key != "type" && item.Key != "subType" && item.Key != "count")
-						{
-							jsonObject[item.Key] = ((item.Value == null) ? null : item.Value.DeepClone());
-						}
-					}
-					break;
-				}
-				goto case "pet";
-			case "pet":
-			case "wing":
-				jsonObject = MarketplaceSpecialGrant.Grant(s, text, num);
-				break;
-			}
-			jsonArray.Add(jsonObject);
-		}
-		if (Str(row["song_type"]) == "item")
-		{
-			JsonObject jsonObject3 = new JsonObject
-			{
-				["type"] = "item",
-				["subType"] = Int(row["song_subType"]),
-				["count"] = checked(Int(row["song_count"]) * count)
-			};
-			jsonObject3["isConsume"] = Int(Row(s, "Prop", Int(jsonObject3["subType"]))["isConsume"], 0);
-			Call(s, "AddGiveToBag", new object[1] { jsonObject3 });
-			jsonArray.Add(jsonObject3);
-		}
-		return jsonArray;
-	}
-	/// <summary>
-	/// 购买方法执行函数
-	/// </summary>
-	/// <param name="s"></param> 路由分发
-	/// <param name="ids"></param> 商品id
-	/// <param name="counts"></param> 数量
-	/// <param name="prices"></param> 价格
-	/// <param name="batch"></param> 批量
-	/// <returns></returns>
-
 	private static JsonObject Limits(GameState s)
 	{
 		var today = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).Date;
 		string day = today.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
 		string week = today.AddDays(-((int)today.DayOfWeek+6)%7).ToString("yyyyMMdd",CultureInfo.InvariantCulture);
-		var counters = Info(s)["localMallLimits"]?.DeepClone() as JsonObject ?? new JsonObject();
+		var counters = s.info["localMallLimits"]?.DeepClone() as JsonObject ?? new JsonObject();
 		if (Str(counters["day"]) != day) counters["daily"] = new JsonObject();
 		if (Str(counters["week"]) != week) counters["weekly"] = new JsonObject();
 		counters["forever"] ??= new JsonObject();
@@ -620,18 +370,18 @@ internal static class FullMallContract
 		}
 		foreach (KeyValuePair<string, long> item in dictionary)
 		{
-			if ((int)Call(s, "GetMoney", new object[1] { item.Key }) < item.Value)
+			if (s.Wallet.Get(item.Key) < item.Value)
 			{
 				return Error("货币不足，本次购买未扣款");
 			}
 		}
-		string text2 = ValidateCapacity(s, jsonArray, counts);
+		string text2 = s.Inventory.CheckPurchase(jsonArray, counts, fullMall: true);
 		if (text2 != null)
 		{
 			return Error(text2);
 		}
-		JsonObject v = (JsonObject)Info(s).DeepClone();
-		JsonObject v2 = (JsonObject)User(s).DeepClone();
+		JsonObject v = (JsonObject)s.info.DeepClone();
+		JsonObject v2 = (JsonObject)s.user.DeepClone();
 		bool flag = false;
 		try
 		{
@@ -642,11 +392,7 @@ internal static class FullMallContract
 				int num = Int(counts[j]);
 				string text3 = Str(jsonObject2["consume_subType"]);
 				int num2 = checked(Int(jsonObject2["consume_count"]) * num);
-				Call(s, "SetMoney", new object[2]
-				{
-					text3,
-					(int)Call(s, "GetMoney", new object[1] { text3 }) - num2
-				});
+				if (!s.Wallet.TrySpend(text3, num2)) throw new InvalidOperationException("余额不足");
 				JsonArray jsonArray3 = new JsonArray();
 				jsonArray3.Add(new JsonObject
 				{
@@ -658,13 +404,13 @@ internal static class FullMallContract
 				{
 					["code"] = 200,
 					["consume"] = jsonArray3,
-					["give"] = Give(s, jsonObject2, num)
+					["give"] = s.Rewards.GrantPurchase(jsonObject2, num, fullMall: true)
 				});
 			}
-			Info(s)["localMallLimits"] = limits;
+			s.info["localMallLimits"] = limits;
 			foreach (JsonObject line in jsonArray2) SyncLimits(s,line);
 			flag = true;
-			Call(s, "Save", Array.Empty<object>());
+			s.Save();
 			if (batch)
 			{
 				return new JsonObject
@@ -677,13 +423,13 @@ internal static class FullMallContract
 		}
 		catch
 		{
-			SetField(s, "info", v);
-			SetField(s, "user", v2);
+			s.info = v;
+			s.user = v2;
 			if (flag)
 			{
 				try
 				{
-					Call(s, "Save", Array.Empty<object>());
+					s.Save();
 				}
 				catch
 				{
@@ -700,7 +446,7 @@ internal static class FullMallContract
 		{
 			return Error("购买请求无效");
 		}
-		lock (Field(s, "stateGate"))
+		lock (s.stateGate)
 		{
 			try
 			{
@@ -721,7 +467,7 @@ internal static class FullMallContract
 		{
 			return Error("批量购买数据无效");
 		}
-		lock (Field(s, "stateGate"))
+		lock (s.stateGate)
 		{
 			try
 			{

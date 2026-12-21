@@ -33,10 +33,8 @@ internal static class GiftHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
 	private static JsonObject Row(GameState s, string table, int id)
 	{

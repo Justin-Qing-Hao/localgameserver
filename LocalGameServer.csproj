@@ -15,6 +15,6 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs" />
+    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs;Services\*.cs" />
   </ItemGroup>
 </Project>

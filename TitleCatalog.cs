@@ -10,11 +10,10 @@ internal sealed class TitleCatalog
 
 	private readonly JsonObject rules;
 
-	internal TitleCatalog(string path)
+	internal TitleCatalog(GameConfigService config)
 	{
-		var titles = JsonNode.Parse(ConfigFiles.ReadAllText(path)).AsObject();
-		string rulePath = System.IO.Path.ChangeExtension(path, null) + "Open.json";
-		rules = JsonNode.Parse(ConfigFiles.ReadAllText(rulePath)).AsObject();
+		var titles = config.Server("Title");
+		rules = config.Server("TitleOpen");
 		foreach (var pair in titles)
 		{
 			if (pair.Value is JsonObject title && int.TryParse(pair.Key, out int id)

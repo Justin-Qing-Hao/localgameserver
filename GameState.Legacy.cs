@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class GameState
 {
-	private static JsonObject CreateInfo(JsonObject user)
+	internal static JsonObject CreateInfo(JsonObject user)
 	{
 		return new JsonObject
 		{
@@ -246,122 +246,86 @@ internal sealed partial class GameState
 		};
 	}
 
-	private void AddGiveToBagBeforeEquipmentContract(JsonObject P_0)
+	internal void CreateInventoryEntity(JsonObject give, JsonObject bucket, string type, int id, int count)
 	{
-		string text = ReadString(P_0, "type", "item");
-		int num = ReadInt(P_0, "subType", ReadInt(P_0, "id", 0));
-		int num2 = Math.Max(1, ReadInt(P_0, "count", 1));
-		JsonObject jsonObject = info["bag"]?.AsObject() ?? CreateBag();
-		info["bag"] = jsonObject;
-		if (text == "formationFlag")
+		if (BagKeyForType(type) == "pet" && petDefinitions.TryGetValue(id, out PetSeed value))
 		{
-			var reward = ExtraEquipmentGrants.Grant(this, text, num);
-			P_0["entityId"] = reward["entityId"].DeepClone();
-			P_0["data"] = reward["data"].DeepClone();
+			string petId = ReadString(give, "entityId", $"local_pet_{id}_{Guid.NewGuid():N}");
+			JsonObject value2 = CreateLocalPet(value, petId, -1);
+			bucket[petId] = value2;
+			give["entityId"] = petId;
 			return;
 		}
-		string text2 = BagKeyForType(text);
-		JsonObject jsonObject2 = (JsonObject)(jsonObject[text2] = jsonObject[text2]?.AsObject() ?? new JsonObject());
-		if (text == "item")
-		{
-			string text3 = $"local_item_{num}";
-			JsonObject jsonObject3 = jsonObject2[text3]?.AsObject();
-			if (jsonObject3 == null)
-			{
-				jsonObject3 = new JsonObject
-				{
-					["id"] = num,
-					["entityId"] = text3,
-					["type"] = "item",
-					["part"] = "item",
-					["count"] = num2
-				};
-				jsonObject2[text3] = jsonObject3;
-			}
-			else
-			{
-				jsonObject3["count"] = ReadInt(jsonObject3, "count", 0) + num2;
-			}
-			return;
-		}
-		if (text2 == "pet" && petDefinitions.TryGetValue(num, out PetSeed value))
-		{
-			string text4 = ReadString(P_0, "entityId", $"local_pet_{num}_{Guid.NewGuid():N}");
-			JsonObject value2 = CreateLocalPet(value, text4, -1);
-			jsonObject["pet"].AsObject()[text4] = value2;
-			P_0["entityId"] = text4;
-			return;
-		}
-		string text5 = ReadString(P_0, "entityId", $"local_{text}_{num}_{Guid.NewGuid():N}");
-		string text6 = PartForType(text);
+		string entityId = ReadString(give, "entityId", $"local_{type}_{id}_{Guid.NewGuid():N}");
+		string part = PartForType(type);
 		FashionDefinition fashionDefinition = null;
-		if (text == "fashion" && fashionCatalog.TryGet(num, out FashionDefinition definition))
+		if (type == "fashion" && fashionCatalog.TryGet(id, out FashionDefinition definition))
 		{
 			fashionDefinition = definition;
-			text6 = definition.Part;
+			part = definition.Part;
 		}
-		else if (text == "fashion")
+		else if (type == "fashion")
 		{
-			text6 = (num % 10) switch
+			part = (id % 10) switch
 			{
-				1 => "fashionWeapon", 
-				2 => "fashionArmor", 
-				_ => "fashionHelmet", 
+				1 => "fashionWeapon",
+				2 => "fashionArmor",
+				_ => "fashionHelmet",
 			};
 		}
-		JsonObject jsonObject4 = CreateBagItem(num, text5, text, text6);
-		NormalizeForgeItem(jsonObject4, initializeBaseAttributes: true);
-		jsonObject4["count"] = num2;
-		if (text == "feather")
+		JsonObject item = CreateBagItem(id, entityId, type, part);
+		NormalizeForgeItem(item, initializeBaseAttributes: true);
+		item["count"] = count;
+		if (type == "feather")
 		{
-			NormalizeFeather(jsonObject4);
-			JsonObject jsonObject5 = FeatureRow("Feather", num);
-			if (jsonObject5 != null)
+			NormalizeFeather(item);
+			JsonObject featherRow = FeatureRow("Feather", id);
+			if (featherRow != null)
 			{
-				RollFeatherAttributes(jsonObject4, jsonObject5, vip: false, new HashSet<string>());
+				RollFeatherAttributes(item, featherRow, vip: false, new HashSet<string>());
 			}
 			string[] equipmentAttributeNames = EquipmentAttributeNames;
 			foreach (string propertyName in equipmentAttributeNames)
 			{
-				P_0[propertyName] = jsonObject4[propertyName]?.DeepClone();
+				give[propertyName] = item[propertyName]?.DeepClone();
 			}
 		}
 		checked
 		{
 			if ((object)fashionDefinition != null)
 			{
-				long num3 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-				jsonObject4["startTime"] = num3;
-				jsonObject4["expiredTime"] = ((fashionDefinition.UsefulLife < 0) ? (-1) : (num3 + unchecked((long)fashionDefinition.UsefulLife) * 24L * 60 * 60 * 1000));
-				jsonObject4["isRenew"] = fashionDefinition.IsRenew;
-				jsonObject4["renewTime"] = fashionDefinition.RenewTime;
-				jsonObject4["renewTicket"] = fashionDefinition.RenewTicket;
-				jsonObject4["usefulLife"] = fashionDefinition.UsefulLife;
+				long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+				item["startTime"] = now;
+				item["expiredTime"] = ((fashionDefinition.UsefulLife < 0) ? (-1) : (now + unchecked((long)fashionDefinition.UsefulLife) * 24L * 60 * 60 * 1000));
+				item["isRenew"] = fashionDefinition.IsRenew;
+				item["renewTime"] = fashionDefinition.RenewTime;
+				item["renewTicket"] = fashionDefinition.RenewTicket;
+				item["usefulLife"] = fashionDefinition.UsefulLife;
 				// 新获得的时装要有基础合成值，否则商城购买/开礼盒后显示“合成值 0”
-				JsonObject? fashionRow = FeatureRow("Fashion", num);
+				JsonObject? fashionRow = FeatureRow("Fashion", id);
 				if (fashionRow != null)
 				{
 					// 新时装带配置里的 fashionExp（累计经验），等级按 FashionGrade 反算，避免 0 级显示异常
 					string fashionGrade = ReadString(fashionRow, "fashionGrade", "grade1");
 					int refineMax = ReadInt(FeatureRow("Common", 1), "fashionRefineMaxLev", 47);
 					int totalExp = Math.Max(0, ReadInt(fashionRow, "fashionExp", 0));
-					jsonObject4["exp"] = totalExp;
-					jsonObject4["level"] = FashionLevelOf(fashionGrade, totalExp, refineMax);
+					item["exp"] = totalExp;
+					item["level"] = FashionLevelOf(fashionGrade, totalExp, refineMax);
 					// 新获得的时装也要立刻带宝珠等级，客户端给 give 的 item 才会显示加成
-					jsonObject4["baoZhuLv"] = ReadInt(info["p1"]?["baoZhu"] as JsonObject, "lv", 0);
-					CopyFashionAttributes(jsonObject4, fashionRow);
+					item["baoZhuLv"] = ReadInt(info["p1"]?["baoZhu"] as JsonObject, "lv", 0);
+					CopyFashionAttributes(item, fashionRow);
 				}
 			}
-			jsonObject2[text5] = jsonObject4;
-			P_0["entityId"] = text5;
-			P_0["id"] = num;
-			P_0["part"] = text6;
+			bucket[entityId] = item;
+			give["entityId"] = entityId;
+			give["id"] = id;
+			give["part"] = part;
 			string[] equipmentAttributeNames = new string[8] { "level", "quality", "startTime", "expiredTime", "isRenew", "renewTime", "renewTicket", "usefulLife" };
 			foreach (string propertyName2 in equipmentAttributeNames)
 			{
-				if (jsonObject4[propertyName2] != null)
+				if (item[propertyName2] != null)
 				{
-					P_0[propertyName2] = jsonObject4[propertyName2].DeepClone();
+					give[propertyName2] = item[propertyName2].DeepClone();
 				}
 			}
 		}

@@ -46,17 +46,8 @@ internal static class ExchangeHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string name)
-	{
-		string path = (string)s.featureConfigRoot;
-		string text = Path.Combine(path, name + ".json");
-		if (!File.Exists(text))
-		{
-			text = Path.Combine(path, "game-config", name + ".json");
-		}
-		Type type = s.GetType().Assembly.GetType("ConfigFiles");
-		return JsonNode.Parse((string)type.GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(GameState s, string name) =>
+		s.Config.Server(name);
 
 	private static JsonObject Counts(JsonObject info, string bucket)
 	{

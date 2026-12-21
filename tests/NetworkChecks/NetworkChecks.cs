@@ -15,8 +15,8 @@ internal static class NetworkChecks
     static async Task Main(string[] args)
     {
         var root = Path.GetFullPath(args.Length == 0 ? "bin/x64/Release/air_app" : args[0]);
-        // 剧情模块按 Server/data 的相对层级查找同级 config，测试目录也要保持该布局。
-        var data = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+        // 存档与程序目录分离，确保剧情和技能也从本次客户端对应的配置目录读取。
+        var data = Directory.CreateTempSubdirectory("zm5-network-");
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var token = deadline.Token;
         try

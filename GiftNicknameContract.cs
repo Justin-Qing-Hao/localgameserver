@@ -234,7 +234,7 @@ internal static class GiftNicknameContract
 				}
 			}
 			flag = true;
-			Call(s, "Save", Array.Empty<object>());
+			((GameState)s).Save();
 			return new JsonObject
 			{
 				["code"] = 200,
@@ -251,7 +251,7 @@ internal static class GiftNicknameContract
 			{
 				try
 				{
-					Call(s, "Save", Array.Empty<object>());
+					((GameState)s).Save();
 				}
 				catch
 				{

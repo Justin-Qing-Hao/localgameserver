@@ -14,8 +14,6 @@ internal static class RecordHandlerContract
 		"formationFlagBagMax", "petElfBagMax", "petBagMax", "magicWeaponBagMax"
 	};
 
-	private static readonly Dictionary<string, JsonObject> Tables = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
-
 	private static int Limit(int i)
 	{
 		if (i < 4)
@@ -91,19 +89,8 @@ internal static class RecordHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string name)
-	{
-		string key = (s.featureConfigRoot as string) + "|" + name;
-		lock (Tables)
-		{
-			if (!Tables.TryGetValue(key, out var value))
-			{
-				value = (JsonObject)MarketplaceSpecialGrant.Table(s, name);
-				Tables.Add(key, value);
-			}
-			return value;
-		}
-	}
+	private static JsonObject Table(GameState s, string name) =>
+		s.Config.Game(name);
 
 	private static JsonObject Record(GameState s)
 	{
@@ -220,11 +207,6 @@ internal static class RecordHandlerContract
 		Normalize(s, s.info);
 	}
 
-	internal static void Save(GameState s)
-	{
-		Normalize(s, s.info);
-		s.SaveBeforeLocalBagCapacity();
-	}
 
 	private static JsonObject Meta(GameState s)
 	{

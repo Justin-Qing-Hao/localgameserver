@@ -49,21 +49,8 @@ internal static class MonthlySigninContract
 		};
 	}
 
-	private static JsonObject Table(object s, string name)
-	{
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = Path.Combine(path, "game-config", name + ".json");
-		if (!File.Exists(text))
-		{
-			text = Path.Combine(path, name + ".json");
-		}
-		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-		if (!(JsonNode.Parse(json) is JsonObject result))
-		{
-			throw new InvalidDataException("Invalid " + name);
-		}
-		return result;
-	}
+	private static JsonObject Table(object s, string name) =>
+		((GameState)s).Config.Game(name);
 
 	private static DateTime Today()
 	{
@@ -429,7 +416,7 @@ internal static class MonthlySigninContract
 				{
 					throw new InvalidDataException("Invalid resign item");
 				}
-				if ((int)Call(s, "GetBagItemCount", new object[1] { num3 }) < num4)
+				if (((GameState)s).Inventory.Count(num3) < num4)
 				{
 					return Error("补签卡不足，未扣费");
 				}
@@ -440,7 +427,7 @@ internal static class MonthlySigninContract
 				{
 					throw new InvalidDataException("Invalid resign price");
 				}
-				if ((int)Call(s, "GetMoney", new object[1] { "ticket" }) < num5)
+				if (((GameState)s).Wallet.Get("ticket") < num5)
 				{
 					return Error("点券不足，未补签或扣费");
 				}
@@ -462,7 +449,7 @@ internal static class MonthlySigninContract
 			JsonObject jsonObject8 = (JsonObject)jsonObject["signinMonth"][text3];
 			if (num3 > 0)
 			{
-				Call(s, "ConsumeBagItem", new object[2] { num3, num4 });
+				((GameState)s).Inventory.Consume(num3, num4);
 				jsonArray2.Add(new JsonObject
 				{
 					["type"] = "item",
@@ -472,11 +459,7 @@ internal static class MonthlySigninContract
 			}
 			if (num5 > 0)
 			{
-				Call(s, "SetMoney", new object[2]
-				{
-					"ticket",
-					checked((int)Call(s, "GetMoney", new object[1] { "ticket" }) - num5)
-				});
+				((GameState)s).Wallet.Set("ticket", checked(((GameState)s).Wallet.Get("ticket") - num5));
 				jsonArray2.Add(new JsonObject
 				{
 					["type"] = "coin",
@@ -486,10 +469,10 @@ internal static class MonthlySigninContract
 			}
 			foreach (JsonObject item in jsonArray)
 			{
-				Call(s, "AddGiveToBag", new object[1] { item });
+				((GameState)s).Rewards.Grant(item);
 			}
 			((JsonObject)jsonObject8[flag ? "totalReward" : "days"])[text2] = true;
-			Call(s, "Save", Array.Empty<object>());
+			((GameState)s).Save();
 			JsonObject jsonObject10 = new JsonObject
 			{
 				["code"] = 200,

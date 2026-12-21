@@ -56,11 +56,8 @@ internal static class EquipmentSales
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		string path = (string)Field(s, "path");
-		return (JsonObject)JsonNode.Parse(File.ReadAllText(Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), "..", "..", "config", "game-config", n + ".json"))));
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Game(n);
 
 	private static JsonObject Record(object s)
 	{
@@ -366,7 +363,7 @@ internal static class EquipmentSales
 		{
 			num5 += N(item6["spirit"]);
 		}
-		int num6 = (int)Call(s, "GetMoney", new object[1] { "spirit" });
+		int num6 = ((GameState)s).Wallet.Get("spirit");
 		if (num5 > 2000000000 || num6 < 0 || num6 + num5 > 2000000000)
 		{
 			return Err("出售后灵魂超出上限，未出售装备");
@@ -406,12 +403,8 @@ internal static class EquipmentSales
 				["count"] = 1
 			});
 		}
-		Call(s, "SetMoney", new object[2]
-		{
-			"spirit",
-			num6 + (int)num5
-		});
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Wallet.Set("spirit", num6 + (int)num5);
+		((GameState)s).Save();
 		JsonObject jsonObject10 = new JsonObject();
 		jsonObject10["code"] = 200;
 		jsonObject10["sales"] = jsonArray4;

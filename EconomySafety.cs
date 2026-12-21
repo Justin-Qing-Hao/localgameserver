@@ -42,16 +42,8 @@ internal static class EconomySafety
 		};
 	}
 
-	private static JsonObject Table(object s, string name)
-	{
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = Path.Combine(path, name + ".json");
-		if (!File.Exists(text) && File.Exists(Path.Combine(path, "game-config", name + ".json")))
-		{
-			text = Path.Combine(path, "game-config", name + ".json");
-		}
-		return JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(object s, string name) =>
+		((GameState)s).Config.Server(name);
 
 	private static bool HasSkill(JsonNode list, int skill)
 	{
@@ -175,19 +167,19 @@ internal static class EconomySafety
 		}
 		if (num3 > 0)
 		{
-			if ((int)Call(state, "GetBagItemCount", new object[1] { num3 }) < result)
+			if (((GameState)state).Inventory.Count(num3) < result)
 			{
 				return Error("宠物技能升级材料不足");
 			}
 		}
-		else if ((int)Call(state, "GetMoney", new object[1] { text2 }) < result)
+		else if (((GameState)state).Wallet.Get(text2) < result)
 		{
 			return Error("宠物技能升级所需仙魄不足");
 		}
 		JsonArray jsonArray = new JsonArray();
 		if (num3 > 0)
 		{
-			Call(state, "ConsumeBagItem", new object[2] { num3, result });
+			((GameState)state).Inventory.Consume(num3, result);
 			jsonArray.Add(new JsonObject
 			{
 				["type"] = "item",
@@ -197,11 +189,7 @@ internal static class EconomySafety
 		}
 		else
 		{
-			Call(state, "SetMoney", new object[2]
-			{
-				text2,
-				(int)Call(state, "GetMoney", new object[1] { text2 }) - result
-			});
+			((GameState)state).Wallet.Set(text2, ((GameState)state).Wallet.Get(text2) - result);
 			jsonArray.Add(new JsonObject
 			{
 				["type"] = "coin",

@@ -291,8 +291,8 @@ internal static class PetTrialHandlerContract
 		{
 			["layerId"] = N(jsonObject["layerId"]),
 			["dungeonHistory"] = jsonObject["history"].DeepClone(),
-			["trialStone"] = Money(s, "trialStone"),
-			["lingyu"] = Money(s, "lingyu"),
+			["trialStone"] = s.Wallet.Get("trialStone"),
+			["lingyu"] = s.Wallet.Get("lingyu"),
 			["returnTime"] = L(jsonObject["retreatUntil"])
 		};
 	}
@@ -309,50 +309,7 @@ internal static class PetTrialHandlerContract
 		s.info["everyDaySetting"]["petDungeonResetCnt"] = N(jsonObject["resetCnt"]);
 	}
 
-	internal static int Money(GameState s, string kind)
-	{
-		if (kind != "trialStone" && kind != "lingyu")
-		{
-			return (int)s.GetMoneyBeforeLocalPetTrial(kind);
-		}
-		JsonNode jsonNode = s.info[kind] ?? s.info["petDungeonSetting"]?[kind] ?? s.info["p1"]?[kind];
-		int num = N(jsonNode, -1);
-		if (jsonNode == null)
-		{
-			return 0;
-		}
-		if (num < 0)
-		{
-			throw new InvalidOperationException("Pet trial currency invalid");
-		}
-		return num;
-	}
 
-	internal static void SetMoney(GameState s, string kind, int n)
-	{
-		if (kind != "trialStone" && kind != "lingyu")
-		{
-			s.SetMoneyBeforeLocalPetTrial(kind, n);
-			return;
-		}
-		if (n < 0)
-		{
-			throw new InvalidOperationException("Negative pet trial currency");
-		}
-		s.info[kind] = n;
-		string[] array = new string[2] { "p1", "p2" };
-		foreach (string propertyName in array)
-		{
-			if (s.info[propertyName] is JsonObject jsonObject)
-			{
-				jsonObject[kind] = n;
-			}
-		}
-		if (s.info["petDungeonSetting"] is JsonObject jsonObject2)
-		{
-			jsonObject2[kind] = n;
-		}
-	}
 
 	private static JsonObject Snapshot(GameState s)
 	{
@@ -582,14 +539,14 @@ internal static class PetTrialHandlerContract
 		JsonArray jsonArray = (flag ? Reward(s, num) : new JsonArray());
 		foreach (JsonNode item in jsonArray)
 		{
-			if ((long)Money(s, S(item["subType"])) + (long)N(item["count"]) > int.MaxValue)
+			if ((long)s.Wallet.Get(S(item["subType"])) + (long)N(item["count"]) > int.MaxValue)
 			{
 				return Error("试炼货币已达上限，请先消耗后重新结算");
 			}
 		}
 		foreach (JsonNode item2 in jsonArray)
 		{
-			SetMoney(s, S(item2["subType"]), checked(Money(s, S(item2["subType"])) + N(item2["count"])));
+			s.Wallet.Set(S(item2["subType"]), checked(s.Wallet.Get(S(item2["subType"])) + N(item2["count"])));
 		}
 		if (flag)
 		{
@@ -709,13 +666,13 @@ internal static class PetTrialHandlerContract
 		{
 			return Error("免费重置已用完，请重新确认点券重置");
 		}
-		if (Money(s, "ticket") < num2)
+		if (s.Wallet.Get("ticket") < num2)
 		{
 			return Error("点券不足，未重置");
 		}
 		if (num2 > 0)
 		{
-			SetMoney(s, "ticket", Money(s, "ticket") - num2);
+			s.Wallet.Set("ticket", s.Wallet.Get("ticket") - num2);
 		}
 		for (int i = N(jsonObject2["startId"]); i <= N(jsonObject2["passId"]); i++)
 		{
@@ -779,7 +736,7 @@ internal static class PetTrialHandlerContract
 			{
 				return Error("商品价格已变化，请重开商店");
 			}
-			if (Money(s, text2) < num6)
+			if (s.Wallet.Get(text2) < num6)
 			{
 				return Error("试炼货币不足，未购买");
 			}
@@ -810,7 +767,7 @@ internal static class PetTrialHandlerContract
 				["subType"] = num5,
 				["count"] = num7
 			};
-			SetMoney(s, text2, unchecked(Money(s, text2) - num6));
+			s.Wallet.Set(text2, unchecked(s.Wallet.Get(text2) - num6));
 			s.AddGiveToBag(jsonObject5);
 			AchievementHandlerContract.VerifyGrant(s.info, dictionary2);
 			jsonObject3[id.ToString()] = new JsonObject

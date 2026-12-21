@@ -66,17 +66,8 @@ internal static class MonthCardHandlerContract
 		return Date(s, out d) || DateTime.TryParseExact(s, "yyyy/M/d", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || DateTime.TryParseExact(s, "yyyy-M-d", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || DateTime.TryParseExact(s, "yyyy/MM/dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d) || DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d);
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		string path = (string)s.featureConfigRoot;
-		string text = Path.Combine(path, n + ".json");
-		string text2 = Path.Combine(path, "game-config", n + ".json");
-		if (!File.Exists(text) && File.Exists(text2))
-		{
-			text = text2;
-		}
-		return JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Server(n);
 
 	private static long L(JsonNode n, long fallback = 0L)
 	{

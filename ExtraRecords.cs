@@ -1,31 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Reflection;
 using System.Text.Json.Nodes;
 
 internal static class ExtraRecords
 {
-
-	private static object Get(object s, string name)
-	{
-		return s.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
-	}
-
-	private static void Set(object s, string name, object value)
-	{
-		s.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).SetValue(s, value);
-	}
-
-	private static JsonObject U(object s)
-	{
-		return (JsonObject)Get(s, "user");
-	}
-
-	private static JsonObject I(object s)
-	{
-		return (JsonObject)Get(s, "info");
-	}
 
 	private static int Number(JsonNode n, int fallback = 0)
 	{
@@ -55,30 +33,6 @@ internal static class ExtraRecords
 			}
 		}
 		return "slot-" + text;
-	}
-
-	private static string SlotPath(object state, string key)
-	{
-		string text = Path.Combine(Path.GetDirectoryName((string)Get(state, "path")), "independent-records");
-		Directory.CreateDirectory(text);
-		return Path.Combine(text, key + ".json");
-	}
-
-	private static void WriteSnapshot(string path, JsonObject info)
-	{
-		string text = path + ".new-" + Guid.NewGuid().ToString("N");
-		try
-		{
-			File.WriteAllText(text, info.ToJsonString());
-			File.Move(text, path, overwrite: true);
-		}
-		finally
-		{
-			if (File.Exists(text))
-			{
-				File.Delete(text);
-			}
-		}
 	}
 
 	private static bool ControlField(string key)
@@ -170,9 +124,9 @@ internal static class ExtraRecords
 		};
 	}
 
-	internal static void FinishRecords(object state)
+	internal static void FinishRecords(GameState state)
 	{
-		JsonObject jsonObject = U(state);
+		JsonObject jsonObject = state.user;
 		JsonArray existing = jsonObject["records"] as JsonArray;
 		var result = new JsonArray();
 		for (int i = 0; i < 16; i++)
@@ -203,18 +157,18 @@ internal static class ExtraRecords
 					string text = Guid.NewGuid().ToString("N");
 					jsonObject2["__dataId"] = text;
 					jsonObject2["__initialized"] = true;
-					WriteSnapshot(SlotPath(state, "slot-" + text), Snapshot(jsonObject, I(state)));
+					state.Storage.WriteSlot("slot-" + text, Snapshot(jsonObject, state.info));
 				}
 			}
 			jsonObject["__slotFormat"] = 2;
 		}
-		Set(state, "activeRecordIndex", num);
+		state.activeRecordIndex = num;
 	}
 
-	internal static void BeforeEnter(object state, JsonObject payload)
+	internal static void BeforeEnter(GameState state, JsonObject payload)
 	{
 		int num = Number(payload["index"]);
-		JsonObject jsonObject = U(state);
+		JsonObject jsonObject = state.user;
 		int num2 = Number(jsonObject["__activeSlot"]);
 		if (num < 0 || num >= 16 || num2 < 0 || num2 >= 16)
 		{
@@ -225,23 +179,10 @@ internal static class ExtraRecords
 		{
 			
 			string key2 = GroupKey(jsonObject, num);
-			string path = SlotPath(state, key2);
-			JsonObject jsonObject2 = jsonObject["records"][num] as JsonObject;
-			JsonObject jsonObject3 = null;
-			if (File.Exists(path))
-			{
-				jsonObject3 = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
-				if (jsonObject3 == null || Number(jsonObject3["__snapshotVersion"]) != 2 || !(jsonObject3["info"] is JsonObject) || !(jsonObject3["account"] is JsonObject))
-				{
-					throw new InvalidOperationException("invalid independent record snapshot");
-				}
-			}
-			else if (Initialized(jsonObject2))
-			{
-				throw new InvalidOperationException("initialized independent record snapshot missing");
-			}
+			var record = jsonObject["records"][num] as JsonObject;
+			var jsonObject3 = state.Storage.ReadSlot(key2, Initialized(record));
 			if (hasActive)
-				WriteSnapshot(SlotPath(state, GroupKey(jsonObject, num2)), Snapshot(jsonObject, I(state)));
+				state.Storage.WriteSlot(GroupKey(jsonObject, num2), Snapshot(jsonObject, state.info));
 			JsonObject jsonObject4;
 			if (jsonObject3 != null)
 			{
@@ -250,45 +191,40 @@ internal static class ExtraRecords
 			}
 			else
 			{
-				JsonObject user = (JsonObject)state.GetType().GetMethod("CreateUser", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, null);
+				JsonObject user = GameState.CreateUser();
 				LoadAccount(jsonObject, Account(user));
-				jsonObject4 = (JsonObject)state.GetType().GetMethod("CreateInfo", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { jsonObject });
-				int num3 = Number(jsonObject2?["p2"]?["charId"]);
+				jsonObject4 = GameState.CreateInfo(jsonObject);
+				int num3 = Number(record?["p2"]?["charId"]);
 				if (num3 >= 2001 && num3 <= 2008)
 				{
 					JsonObject jsonObject5 = jsonObject4["p1"].DeepClone().AsObject();
-					state.GetType().GetMethod("ApplyRoleLoadout", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[2] { jsonObject5, num3 });
+					state.ApplyRoleLoadout(jsonObject5, num3);
 					jsonObject4["p2"] = jsonObject5;
 				}
 			}
-			Set(state, "info", jsonObject4);
-			jsonObject2["__initialized"] = true;
+			state.info = jsonObject4;
+			record["__initialized"] = true;
 		}
 		jsonObject["__activeSlot"] = num;
 	}
 
-	internal static int RoleFor(object state, int index)
+	internal static int RoleFor(GameState state, int index)
 	{
-		JsonArray jsonArray = (JsonArray)U(state)["records"];
+		JsonArray jsonArray = (JsonArray)state.user["records"];
 		int fallback = ((index < 8) ? (2001 + index) : 2001);
 		int value = Number(jsonArray[index]?["p1"]?["charId"], fallback);
 		int num = Math.Abs(value) % 10;
 		return (num >= 1 && num <= 8) ? (2000 + num) : 2001;
 	}
 
-	internal static void AtomicSave(GameState state)
-	{
-		SnapshotWriter.AtomicSave(state);
-	}
-
-	internal static JsonObject TryRoute(object state, string route, JsonObject payload)
+	internal static JsonObject TryRoute(GameState state, string route, JsonObject payload)
 	{
 		if (route != "connector.roleHandler.createRecord" && route != "connector.roleHandler.deleteRecord" && route != "connector.entryHandler.entry")
 		{
 			return null;
 		}
 		int num = Number(payload["index"], -1);
-		JsonObject jsonObject = U(state);
+		JsonObject jsonObject = state.user;
 		if (!(jsonObject["records"] is JsonArray jsonArray) || num < 0 || num >= 16 || num >= jsonArray.Count)
 		{
 			return new JsonObject
@@ -357,7 +293,7 @@ internal static class ExtraRecords
 				};
 			}
 			jsonObject["recordCount"] = Count(jsonArray);
-			state.GetType().GetMethod("Save", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(state, null);
+			state.Save();
 			return new JsonObject
 			{
 				["code"] = 200,
@@ -392,14 +328,14 @@ internal static class ExtraRecords
 					["msg"] = "cannot delete last record"
 				};
 			}
-			var wallet = AccountWallet.Capture((GameState)state);
+			var wallet = AccountWallet.Capture(state);
 			BeforeEnter(state, new JsonObject { ["index"] = num6 });
-			AccountWallet.Restore((GameState)state, wallet);
-			Set(state, "activeRecordIndex", num6);
+			AccountWallet.Restore(state, wallet);
+			state.activeRecordIndex = num6;
 		}
 		jsonArray[num] = Empty(num);
 		jsonObject["recordCount"] = Count(jsonArray);
-		state.GetType().GetMethod("Save", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(state, null);
+		state.Save();
 		return new JsonObject
 		{
 			["code"] = 200,
@@ -407,13 +343,4 @@ internal static class ExtraRecords
 		};
 	}
 
-	internal static void AtomicSaveBeforeLocalSnapshotWriter(object P_0)
-	{
-		JsonObject info = new JsonObject
-		{
-			["user"] = U(P_0).DeepClone(),
-			["info"] = I(P_0).DeepClone()
-		};
-		WriteSnapshot((string)Get(P_0, "path"), info);
-	}
 }

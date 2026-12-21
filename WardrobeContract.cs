@@ -164,7 +164,7 @@ internal static class WardrobeContract
 		{
 			Call(state, "SaveActiveRoleLoadout", new object[1] { jsonObject4 });
 		}
-		Call(state, "Save", Array.Empty<object>());
+		state.Save();
 		return new JsonObject
 		{
 			["code"] = 200,

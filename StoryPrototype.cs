@@ -81,18 +81,12 @@ internal static class StoryPrototype
 		return Flag(info?["__storyMode"]);
 	}
 
-	private static JsonObject GetConfig(object s, string file, string key)
-	{
-		string path = (string)Get(s, "path");
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), "..", "..", "config", "game-config", file + ".json"));
-		return JsonNode.Parse(File.ReadAllText(fullPath))[key] as JsonObject;
-	}
+	private static JsonObject GetConfig(object s, string file, string key) =>
+		((GameState)s).Config.Game(file)[key] as JsonObject;
 
 	private static bool IsMainCopy(object s, int mid)
 	{
-		string path = (string)Get(s, "path");
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), "..", "..", "config", "game-config", "TaskType.json"));
-		JsonObject jsonObject = (JsonObject)JsonNode.Parse(File.ReadAllText(fullPath));
+		JsonObject jsonObject = ((GameState)s).Config.Game("TaskType");
 		foreach (KeyValuePair<string, JsonNode> item in jsonObject)
 		{
 			if (item.Value is JsonObject jsonObject2 && Num(jsonObject2["label"], -1) == 0 && Num(jsonObject2["dungeonId"], -1) == mid)
@@ -128,7 +122,7 @@ internal static class StoryPrototype
 				jsonObject2["level"] = 1;
 			}
 			result["record"] = jsonObject.DeepClone();
-			Invoke(s, "Save", Array.Empty<object>());
+			s.Save();
 			return result;
 		}
 		if (result == null && route == "scene.skillHandler.skillUpgrade")
@@ -244,7 +238,7 @@ internal static class StoryPrototype
 		{
 			return Err("请先进入存档");
 		}
-		Invoke(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		return new JsonObject
 		{
 			["code"] = 200,
@@ -265,8 +259,8 @@ internal static class StoryPrototype
 		{
 			return Err("输入数值超出范围");
 		}
-		int num4 = (int)Call(s, "GetMoney", new object[1] { "spirit" });
-		int num5 = (int)Call(s, "GetMoney", new object[1] { "ticket" });
+		int num4 = ((GameState)s).Wallet.Get("spirit");
+		int num5 = ((GameState)s).Wallet.Get("ticket");
 		if ((long)num4 + (long)num2 > 2000000000 || (long)num5 + (long)num3 > 2000000000)
 		{
 			return Err("余额超出范围");
@@ -276,23 +270,15 @@ internal static class StoryPrototype
 		{
 			return Err("VIP 配置不存在");
 		}
-		Invoke(s, "SetMoney", new object[2]
-		{
-			"spirit",
-			num4 + num2
-		});
-		Invoke(s, "SetMoney", new object[2]
-		{
-			"ticket",
-			num5 + num3
-		});
+		((GameState)s).Wallet.Set("spirit", num4 + num2);
+		((GameState)s).Wallet.Set("ticket", num5 + num3);
 		JsonObject jsonObject = new JsonObject
 		{
 			["level"] = num,
 			["exp"] = Num(config["vipExp"])
 		};
 		Info(s)["vip"] = jsonObject.DeepClone();
-		Invoke(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		JsonObject jsonObject2 = new JsonObject();
 		jsonObject2["code"] = 200;
 		jsonObject2["vip"] = jsonObject;
@@ -400,7 +386,7 @@ internal static class StoryPrototype
 						["subType"] = array4[j],
 						["count"] = result
 					};
-					JsonObject value = (JsonObject)Call(s, "ApplyDropGive", new object[1] { jsonObject2 });
+					JsonObject value = ((GameState)s).Rewards.GrantDrop(jsonObject2);
 					jsonArray2.Add(value);
 				}
 			}
@@ -415,7 +401,7 @@ internal static class StoryPrototype
 			jsonArray3.Add(jsonObject3.DeepClone());
 		}
 		Invoke(s, "SyncQuestAlias", Array.Empty<object>());
-		Invoke(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		JsonObject jsonObject4 = new JsonObject
 		{
 			["code"] = 200,
@@ -638,13 +624,13 @@ internal static class StoryPrototype
 				}
 			}
 			Invoke(P_0, "SyncQuestAlias", Array.Empty<object>());
-			Invoke(P_0, "Save", Array.Empty<object>());
+			((GameState)P_0).Save();
 			return result;
 		}
 		if (!flag)
 		{
 			Set(P_0, "activeCopy", null);
-			Invoke(P_0, "Save", Array.Empty<object>());
+			((GameState)P_0).Save();
 			return new JsonObject
 			{
 				["code"] = 200,
@@ -700,7 +686,7 @@ internal static class StoryPrototype
 			}
 		}
 		Invoke(P_0, "SyncQuestAlias", Array.Empty<object>());
-		Invoke(P_0, "Save", Array.Empty<object>());
+		((GameState)P_0).Save();
 		if (jsonArray3.Count > 0)
 		{
 			jsonObject7["__storyEvents"] = new JsonArray(Event("onQuestFinish", jsonArray3));

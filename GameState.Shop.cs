@@ -22,7 +22,7 @@ internal sealed partial class GameState
 
 	private JsonObject BuyMall(JsonObject payload)
 	{
-		return ShopPurchaseConsistency.Buy(this, payload);
+		return FullMallContract.Buy(this, payload);
 	}
 
 	private JsonObject BuyShop(JsonObject payload)
@@ -50,18 +50,16 @@ internal sealed partial class GameState
 
 	private JsonObject BatchBuyMall(JsonObject payload)
 	{
-		return ShopPurchaseConsistency.Batch(this, payload);
+		return FullMallContract.Batch(this, payload);
 	}
 
 	private JsonObject BuyMallGood(MallGood good, int count)
 	{
 		int num = checked(good.ConsumeCount * count);
-		int money = GetMoney(good.ConsumeSubType);
-		if (money < num)
+		if (!Wallet.TrySpend(good.ConsumeSubType, num))
 		{
 			return Error(500, "Not enough " + good.ConsumeSubType);
 		}
-		SetMoney(good.ConsumeSubType, money - num);
 		JsonObject jsonObject = CreateMallGive(good, checked(good.SellCount * count));
 		AddGiveToBag(jsonObject);
 		Save();
@@ -96,25 +94,8 @@ internal sealed partial class GameState
 		return jsonObject;
 	}
 
-	internal void AddGiveToBag(JsonObject give)
-	{
-		if (ReadString(give,"type","")=="petElf")
-		{
-			var reward=MarketplaceSpecialGrant.Grant(this,"petElf",ReadInt(give,"subType",0));
-			foreach(var field in reward) give[field.Key]=field.Value?.DeepClone();
-			return;
-		}
-		EquipmentContract.Add(this, give);
-	}
-
-	internal int GetMoney(string subType)
-	{
-		return PetTrialHandlerContract.Money(this, subType);
-	}
-
-	internal void SetMoney(string subType, int value)
-	{
-		PetTrialHandlerContract.SetMoney(this, subType, value);
-	}
-
+	// 保留原玩法调用的接口，余额、物品与发奖规则由同一组服务实现。
+	internal void AddGiveToBag(JsonObject give) => Rewards.Grant(give);
+	internal int GetMoney(string subType) => Wallet.Get(subType);
+	internal void SetMoney(string subType, int value) => Wallet.Set(subType, value);
 }

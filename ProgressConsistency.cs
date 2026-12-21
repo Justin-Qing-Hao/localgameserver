@@ -8,8 +8,6 @@ using System.Text.Json.Nodes;
 internal static class ProgressConsistency
 {
 
-	private static readonly Dictionary<string, JsonObject> Tables = new Dictionary<string, JsonObject>();
-
 	private static object Field(object s, string n)
 	{
 		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
@@ -56,19 +54,8 @@ internal static class ProgressConsistency
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName((string)Field(s, "path")), "..", "..", "config", "game-config", n + ".json"));
-		lock (Tables)
-		{
-			if (!Tables.TryGetValue(fullPath, out var value))
-			{
-				value = (JsonObject)JsonNode.Parse(File.ReadAllText(fullPath));
-				Tables[fullPath] = value;
-			}
-			return value;
-		}
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Game(n);
 
 	private static JsonObject Record(object s)
 	{
@@ -306,7 +293,7 @@ internal static class ProgressConsistency
 		{
 			Call(s, "SaveActiveRoleLoadout", new object[1] { jsonObject });
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		return new JsonObject
 		{
 			["code"] = 200,
@@ -523,7 +510,7 @@ internal static class ProgressConsistency
 					{
 						continue;
 					}
-					JsonObject jsonObject3 = (JsonObject)Call(P_0, "ApplyDropGive", new object[1] { jsonObject2 });
+					JsonObject jsonObject3 = ((GameState)P_0).Rewards.GrantDrop(jsonObject2);
 					jsonArray.Add(jsonObject3);
 					jsonArray3.Add(i);
 					checked
@@ -560,7 +547,7 @@ internal static class ProgressConsistency
 				}
 			}
 			Set(P_0, "activeCopy", null);
-			Call(P_0, "Save", Array.Empty<object>());
+			((GameState)P_0).Save();
 			JsonObject jsonObject5 = new JsonObject
 			{
 				["code"] = 200,

@@ -10,8 +10,6 @@ internal static class AchievementHandlerContract
 
 	private const string Key = "__localAchievement";
 
-	private static readonly Dictionary<string, JsonObject> Cache = new Dictionary<string, JsonObject>();
-
 	private static JsonObject O(JsonNode n)
 	{
 		return n as JsonObject;
@@ -33,26 +31,8 @@ internal static class AchievementHandlerContract
 		return n.ToString(CultureInfo.InvariantCulture);
 	}
 
-	private static JsonObject Table(GameState s, string name)
-	{
-		string path = (string)s.featureConfigRoot;
-		string text = Path.Combine(path, name + ".json");
-		string text2 = Path.Combine(path, "game-config", name + ".json");
-		if (!File.Exists(text) && File.Exists(text2))
-		{
-			text = text2;
-		}
-		lock (Cache)
-		{
-			if (Cache.TryGetValue(text, out var value))
-			{
-				return value;
-			}
-			value = JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-			Cache[text] = value;
-			return value;
-		}
-	}
+	private static JsonObject Table(GameState s, string name) =>
+		s.Config.Server(name);
 
 	private static JsonObject Rules(GameState s)
 	{
@@ -408,46 +388,23 @@ internal static class AchievementHandlerContract
 		return flag2;
 	}
 
-	internal static void Save(GameState s)
+	internal static void BeforeSave(GameState s)
 	{
-		lock (s.stateGate)
+		// 成就统计异常时保留上次统计值，其他角色数据仍须正常保存。
+		string[] fields = { "__localAchievement", "achievementPoints", "achievement" };
+		var previous = new JsonObject();
+		foreach (var key in fields)
+			if (s.info.ContainsKey(key)) previous[key] = s.info[key]?.DeepClone();
+		try
 		{
-			JsonObject jsonObject = s.info;
-			JsonObject jsonObject2 = new JsonObject();
-			if (jsonObject != null)
-			{
-				string[] array = new string[3] { "__localAchievement", "achievementPoints", "achievement" };
-				foreach (string propertyName in array)
-				{
-					if (jsonObject.ContainsKey(propertyName))
-					{
-						jsonObject2[propertyName] = jsonObject[propertyName]?.DeepClone();
-					}
-				}
-			}
-			try
-			{
-				Observe(s);
-			}
-			catch (Exception)
-			{
-				if (jsonObject != null)
-				{
-					string[] array2 = new string[3] { "__localAchievement", "achievementPoints", "achievement" };
-					foreach (string propertyName2 in array2)
-					{
-						if (jsonObject2.ContainsKey(propertyName2))
-						{
-							jsonObject[propertyName2] = jsonObject2[propertyName2]?.DeepClone();
-						}
-						else
-						{
-							jsonObject.Remove(propertyName2);
-						}
-					}
-				}
-			}
-			s.SaveBeforeLocalAchievement();
+			Observe(s);
+		}
+		catch (Exception error)
+		{
+			foreach (var key in fields)
+				if (previous.ContainsKey(key)) s.info[key] = previous[key]?.DeepClone();
+				else s.info.Remove(key);
+			DiagnosticLog.Write("[achievement] observation failed: " + error.Message);
 		}
 	}
 

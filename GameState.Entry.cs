@@ -297,42 +297,9 @@ internal sealed partial class GameState
 		return num;
 	}
 
-	internal JsonObject ApplyDropGive(JsonObject drop)
-	{
-		string text = ReadString(drop, "type", "item");
-		string text2 = ReadString(drop, "subType", "");
-		int num = Math.Max(1, ReadInt(drop, "count", 1));
-		JsonObject jsonObject = new JsonObject
-		{
-			["type"] = text,
-			["subType"] = text2,
-			["count"] = num
-		};
-		if (text == "coin" && text2 == "exp")
-		{
-			JsonObject jsonObject2 = info["p1"]?.AsObject();
-			if (jsonObject2 != null)
-			{
-				AddRoleExperience(jsonObject2, num);
-			}
-		}
-		else if (text == "coin" && text2 == "spirit")
-		{
-			SetMoney("spirit", GetMoney("spirit") + num);
-		}
-		else
-		{
-			AddGiveToBag(jsonObject);
-		}
-		if (info["p1"] is JsonObject p)
-		{
-			SaveActiveRoleLoadout(p);
-			UpdateActiveRecordSummary(p);
-		}
-		return jsonObject;
-	}
+	internal JsonObject ApplyDropGive(JsonObject drop) => Rewards.GrantDrop(drop);
 
-	private void AddRoleExperience(JsonObject p1, int amount)
+	internal void AddRoleExperience(JsonObject p1, int amount)
 	{
 		if (amount <= 0)
 		{
@@ -386,7 +353,6 @@ internal sealed partial class GameState
 		pendingMagicWeapon = null;
 		pendingMagicWeaponEntityId = string.Empty;
 		ExtraRecords.BeforeEnter(this, payload);
-		AccountWallet.Restore(this, wallet);
 		CleanTitles();
 		int value = ReadInt(payload, "index", 0);
 		value = (activeRecordIndex = Math.Clamp(value, 0, 15));
@@ -402,10 +368,10 @@ internal sealed partial class GameState
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);
 		StoryPrototype.OnEnter(this, jsonObject);
+		// 新角色的剧情初始化会重建货币和光环字段，必须在其完成后恢复整个账户钱包。
+		AccountWallet.Restore(this, wallet);
 		RestoreStageProgress();
 		RefreshStageDay();
-		// A newly initialized story slot resets its starting currencies.
-		SetMoney("ticket", ReadInt(wallet, "ticket", 0));
 		UpdateActiveRecordSummary(jsonObject);
 		info["sceneId"] = 1;
 		info["serverTime"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();

@@ -5,13 +5,15 @@ using System.Text;
 
 internal static class ConfigFiles
 {
+	internal const string ClientFolder = "cg1_20261214_1_newConfig";
+
 	private static string Resolve(string path)
 	{
 		if (File.Exists(path)) return path;
 		string root = Path.GetDirectoryName(path);
 		string unpacked = Path.Combine(root, "game-config", Path.GetFileName(path));
 		if (File.Exists(unpacked) || File.Exists(Path.Combine(root, "game-config.zip"))) return unpacked;
-		return Path.Combine(root, "cg1_20261214_1_newConfig", Path.GetFileName(path));
+		return Path.Combine(root, ClientFolder, Path.GetFileName(path));
 	}
 
 	internal static bool Exists(string path)

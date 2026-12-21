@@ -72,7 +72,7 @@ internal static class StarCaptureContract
 		{
 			return Error("捕捉目标或道具无效");
 		}
-		JsonObject jsonObject2 = (JsonObject)Helper(state, "MarketplaceSpecialGrant", "Table", new object[2] { state, "LocalStarCapture" });
+		JsonObject jsonObject2 = ((GameState)state).Config.Game("LocalStarCapture");
 		JsonArray jsonArray = ((jsonObject2["stages"]?[N(jsonObject["mid"]).ToString(CultureInfo.InvariantCulture)] is JsonObject jsonObject3) ? jsonObject3["targets"] : null) as JsonArray;
 		int num3 = 0;
 		if (jsonArray != null)
@@ -122,18 +122,18 @@ internal static class StarCaptureContract
 		{
 			throw new InvalidOperationException("Invalid configured capture target");
 		}
-		if ((int)Call(state, "GetBagItemCount", new object[1] { num2 }) < 1)
+		if (((GameState)state).Inventory.Count(num2) < 1)
 		{
 			return Error("捕捉葫芦不足");
 		}
-		string text = (string)Helper(state, "MarketplaceSpecialGrant", "CanGrant", new object[4] { state, "pet", num8, 1 });
+		string text = MarketplaceSpecialGrant.CanGrant((GameState)state, "pet", num8, 1);
 		if (text != null)
 		{
 			return Error(text);
 		}
 		if (num7 > 0.0)
 		{
-			text = (string)Helper(state, "MarketplaceSpecialGrant", "CanGrant", new object[4] { state, "pet", num9, 1 });
+			text = MarketplaceSpecialGrant.CanGrant((GameState)state, "pet", num9, 1);
 			if (text != null)
 			{
 				return Error(text);
@@ -141,7 +141,7 @@ internal static class StarCaptureContract
 		}
 		bool flag = Random.Shared.NextDouble() < num6;
 		int num10 = ((flag && Random.Shared.NextDouble() < num7) ? num9 : num8);
-		Call(state, "ConsumeBagItem", new object[2] { num2, 1 });
+		((GameState)state).Inventory.Consume(num2, 1);
 		JsonArray jsonArray2 = new JsonArray();
 		JsonObject jsonObject8 = new JsonObject();
 		jsonObject8["code"] = 200;
@@ -156,7 +156,7 @@ internal static class StarCaptureContract
 		JsonObject jsonObject9 = jsonObject8;
 		if (flag)
 		{
-			JsonObject jsonObject10 = (JsonObject)Helper(state, "MarketplaceSpecialGrant", "Grant", new object[3] { state, "pet", num10 });
+			JsonObject jsonObject10 = MarketplaceSpecialGrant.Grant((GameState)state, "pet", num10);
 			jsonArray2.Add(jsonObject10);
 			jsonObject9["entityId"] = S(jsonObject10["entityId"]);
 			jsonObject9["pet"] = jsonObject10["data"]?.DeepClone();
@@ -171,7 +171,7 @@ internal static class StarCaptureContract
 			jsonObject9["msg"] = "捕捉失败";
 			jsonObject9["error"] = "捕捉失败";
 		}
-		Call(state, "Save", Array.Empty<object>());
+		((GameState)state).Save();
 		return jsonObject9;
 	}
 }

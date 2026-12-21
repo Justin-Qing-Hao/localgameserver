@@ -112,16 +112,27 @@ internal static class RechargeService
 			{
 				return Fail("点券数量已达上限");
 			}
-			remain = (int)(ticket + points);
-			s.SetMoney("ticket", remain);
-			JsonObject user = s.user;
-			int paid = GameState.ReadInt(user, "rechargeMoney", 0);
-			total = GameState.ReadInt(user, "totalRechargeMoney", paid) + yuan;
-			user["rechargeMoney"] = paid + yuan;
-			user["totalRechargeMoney"] = total;
-			// 充值即涨 VIP 进度，进度满则升一级
-			vip = VipProgress.Apply(s, total);
-			s.Save();
+			// HTTP 充值不经过游戏请求的异常回滚，保存失败时也必须撤销余额和 VIP 变化。
+			var oldUser = s.user.DeepClone().AsObject();
+			var oldInfo = s.info.DeepClone().AsObject();
+			try
+			{
+				s.Wallet.Credit("ticket", (int)points);
+				remain = s.Wallet.Get("ticket");
+				int paid = GameState.ReadInt(s.user, "rechargeMoney", 0);
+				total = checked(GameState.ReadInt(s.user, "totalRechargeMoney", paid) + yuan);
+				s.user["rechargeMoney"] = checked(paid + yuan);
+				s.user["totalRechargeMoney"] = total;
+				vip = VipProgress.Apply(s, total);
+				s.Save();
+			}
+			catch (Exception error)
+			{
+				s.user = oldUser;
+				s.info = oldInfo;
+				DiagnosticLog.Write("[recharge] rollback: " + error.Message);
+				return Fail("充值未保存，已撤销本次充值");
+			}
 		}
 		// 先推 VIP（客户端 initData 会换掉 level），再推 onRecharge（会触发 UPDATE_MONEY 重绘面板），
 		// 否则面板刷新时读到的还是旧等级。

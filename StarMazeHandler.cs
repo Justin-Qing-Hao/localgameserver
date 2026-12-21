@@ -78,10 +78,8 @@ internal static class StarMazeHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
 	private static JsonObject Row(GameState s, string t, int id)
 	{
@@ -1459,7 +1457,7 @@ internal static class StarMazeHandlerContract
 	internal static JsonObject Entry(GameState s)
 	{
 		JsonObject jsonObject = (JsonObject)s.BuildClientEntryInfoBeforeLocalStarMaze();
-		if (!ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalStarMazeRules.json")))
+		if (!s.Config.Exists("LocalStarMazeRules"))
 			return jsonObject;
 		if (Owner(s) != "" && s.info["__localStarMazeV1"] != null)
 		{

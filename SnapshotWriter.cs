@@ -49,10 +49,6 @@ internal sealed class SnapshotWriter : IBufferWriter<byte>
 		return buffer;
 	}
 
-	internal static void AtomicSave(GameState state)
-	{
-		WriteAtomic(state.path, state.user, state.info);
-	}
 
 	internal static void WriteDocument(Stream output, JsonObject user, JsonObject info)
 	{
@@ -80,14 +76,14 @@ internal sealed class SnapshotWriter : IBufferWriter<byte>
 		utf8JsonWriter.Flush();
 	}
 
-	internal static void WriteAtomic(string path, JsonObject user, JsonObject info)
+	internal static void WriteAtomic(string path, Action<Stream> write)
 	{
 		string text = path + ".new-" + Guid.NewGuid().ToString("N");
 		try
 		{
 			using (FileStream fileStream = new FileStream(text, FileMode.Create, FileAccess.Write, FileShare.Read))
 			{
-				WriteDocument(fileStream, user, info);
+				write(fileStream);
 			}
 			File.Move(text, path, overwrite: true);
 		}

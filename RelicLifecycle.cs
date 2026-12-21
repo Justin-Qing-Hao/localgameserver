@@ -65,16 +65,8 @@ internal static class RelicLifecycle
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = Path.Combine(path, n + ".json");
-		if (!File.Exists(text) && File.Exists(Path.Combine(path, "game-config", n + ".json")))
-		{
-			text = Path.Combine(path, "game-config", n + ".json");
-		}
-		return JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Server(n);
 
 	private static bool Active(object s)
 	{
@@ -295,7 +287,7 @@ internal static class RelicLifecycle
 			{
 				return "法宝消耗配置超出上限";
 			}
-			int num = ((array[0] == "item") ? ((int)Call(s, "GetBagItemCount", new object[1] { int.Parse(array[1]) })) : ((int)Call(s, "GetMoney", new object[1] { array[1] })));
+			int num = ((array[0] == "item") ? (((GameState)s).Inventory.Count(int.Parse(array[1]))) : (((GameState)s).Wallet.Get(array[1])));
 			if (num < item.Value)
 			{
 				return (array[0] == "item") ? "法宝材料不足" : "法宝升级所需货币不足";
@@ -311,20 +303,12 @@ internal static class RelicLifecycle
 			int num = N(cost["count"]);
 			if (S(cost["type"]) == "item")
 			{
-				Call(s, "ConsumeBagItem", new object[2]
-				{
-					N(cost["subType"]),
-					num
-				});
+				((GameState)s).Inventory.Consume(N(cost["subType"]), num);
 			}
 			else
 			{
 				string text = S(cost["subType"]);
-				Call(s, "SetMoney", new object[2]
-				{
-					text,
-					(int)Call(s, "GetMoney", new object[1] { text }) - num
-				});
+				((GameState)s).Wallet.Set(text, ((GameState)s).Wallet.Get(text) - num);
 			}
 		}
 	}
@@ -378,7 +362,7 @@ internal static class RelicLifecycle
 		JsonObject jsonObject3 = Create(s, num, "local_amulet_" + num + "_" + Guid.NewGuid().ToString("N"), num2);
 		Consume(s, jsonArray);
 		Ensure(Ensure(Info(s), "bag"), "magicWeapon")[S(jsonObject3["entityId"])] = jsonObject3;
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		JsonObject jsonObject4 = new JsonObject();
 		jsonObject4["code"] = 200;
 		jsonObject4["consume"] = jsonArray;
@@ -476,7 +460,7 @@ internal static class RelicLifecycle
 		{
 			Call(s, "SaveActiveRoleLoadout", new object[1] { jsonObject5 });
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		return new JsonObject
 		{
 			["code"] = 200,

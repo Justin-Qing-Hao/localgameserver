@@ -486,68 +486,6 @@ internal sealed partial class GameState
 		}
 	}
 
-	private int GetMoneyBeforeCurrency(string P_0)
-	{
-		return P_0 switch
-		{
-			"ticket" => ReadInt(user, "ticket", 0), 
-			"yuanbao" => ReadInt(user, "yuanbao", 0), 
-			"spirit" => SpiritForCosts,
-			"baoquan" => ReadInt(user, "baoquan", ReadInt(info, "baoquan", 0)), 
-			"haloMoney" => ReadInt(info["halo"]?.AsObject(), "haloMoney", 0), 
-			_ => 0, 
-		};
-	}
-
-	private void SetMoneyBeforeCurrency(string P_0, int P_1)
-	{
-		P_1 = Math.Max(0, P_1);
-		JsonObject jsonObject = info["p1"]?.AsObject();
-		switch (P_0)
-		{
-		case "ticket":
-			user["ticket"] = P_1;
-			info["ticket"] = P_1;
-			info["pointTicket"] = P_1;
-			if (jsonObject != null)
-			{
-				jsonObject["pointTicket"] = P_1;
-			}
-			break;
-		case "yuanbao":
-			user["yuanbao"] = P_1;
-			info["yuanbao"] = P_1;
-			if (jsonObject != null)
-			{
-				jsonObject["yuanbao"] = P_1;
-			}
-			break;
-		case "spirit":
-			StoreSpirit(SpiritBalance - SpiritForCosts + P_1);
-			break;
-		case "baoquan":
-			user["baoquan"] = P_1;
-			info["baoquan"] = P_1;
-			if (jsonObject != null)
-			{
-				jsonObject["baoquan"] = P_1;
-			}
-			break;
-		case "haloMoney":
-		{
-			JsonObject jsonObject2 = info["halo"]?.AsObject() ?? new JsonObject();
-			info["halo"] = jsonObject2;
-			jsonObject2["haloMoney"] = P_1;
-			if (jsonObject != null)
-			{
-				JsonObject jsonObject3 = (JsonObject)(jsonObject["halo"] = jsonObject["halo"]?.AsObject() ?? new JsonObject());
-				jsonObject3["haloMoney"] = P_1;
-			}
-			break;
-		}
-		}
-	}
-
 	private JsonObject ComposeItem(JsonObject P_0)
 	{
 		return EconomySafety.ComposeItem(this, P_0);
@@ -581,23 +519,6 @@ internal sealed partial class GameState
 	private JsonObject CreateSinglePlayerCopyBeforeActivityChallenge(JsonObject P_0)
 	{
 		return StarSealContract.Create(this, P_0);
-	}
-
-	internal int GetMoneyBeforeLocalThreeHit(string P_0)
-	{
-		return CurrencyContract.GetMoney(this, P_0);
-	}
-
-	internal void SetMoneyBeforeLocalThreeHit(string P_0, int P_1)
-	{
-		CurrencyContract.SetMoney(this, P_0, P_1);
-	}
-
-	internal void SaveBeforeLocalAchievement()
-	{
-		QuestRecovery.Normalize(this);
-		ProgressConsistency.Normalize(this);
-		ExtraRecords.AtomicSave(this);
 	}
 
 	internal JsonObject CreateSinglePlayerCopyBeforeLocalDaily(JsonObject P_0)
@@ -636,16 +557,6 @@ internal sealed partial class GameState
 			}
 		}
 		return result;
-	}
-
-	internal int GetMoneyBeforeLocalPetTrial(string P_0)
-	{
-		return ThreeHitHandlerContract.GetMoney(this, P_0);
-	}
-
-	internal void SetMoneyBeforeLocalPetTrial(string P_0, int P_1)
-	{
-		ThreeHitHandlerContract.SetMoney(this, P_0, P_1);
 	}
 
 	internal void NormalizeInfoBeforeLocalBagCapacity(JsonObject P_0)
@@ -822,11 +733,6 @@ internal sealed partial class GameState
 		NormalizePetMountState();
 		NormalizeFairyState();
 		CleanTitles();
-	}
-
-	internal void SaveBeforeLocalBagCapacity()
-	{
-		AchievementHandlerContract.Save(this);
 	}
 
 	internal JsonObject BuildClientEntryInfoBeforeLocalBagCapacity()

@@ -33,10 +33,8 @@ internal static class PetElfLotteryHandlerContract
 		return (JsonObject)(p[k] = new JsonObject());
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
 	private static JsonObject Rules(GameState s)
 	{

@@ -75,10 +75,8 @@ internal static class HolidayHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
 	private static JsonObject Row(GameState s, string t, int id)
 	{
@@ -868,7 +866,7 @@ internal static class HolidayHandlerContract
 	internal static JsonObject Entry(GameState s)
 	{
 		JsonObject jsonObject = (JsonObject)s.BuildClientEntryInfoBeforeLocalHoliday();
-		if (!ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalHolidayRules.json")))
+		if (!s.Config.Exists("LocalHolidayRules"))
 			return jsonObject;
 		if (Owner(s) != "")
 		{
@@ -891,7 +889,7 @@ internal static class HolidayHandlerContract
 
 	internal static JsonObject Handle(GameState s, string route, JsonObject q, System.Func<JsonObject> next)
 	{
-		if (!ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalHolidayRules.json")))
+		if (!s.Config.Exists("LocalHolidayRules"))
 			return route.StartsWith("scene.localHolidayHandler.", StringComparison.Ordinal)
 				? GameState.Error(400, "本地节日活动配置缺失") : next();
 		switch (route)

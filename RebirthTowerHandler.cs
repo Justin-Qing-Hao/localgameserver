@@ -68,10 +68,8 @@ internal static class RebirthTowerHandlerContract
 		};
 	}
 
-	private static JsonObject Table(GameState s, string n)
-	{
-		return (JsonObject)MarketplaceSpecialGrant.Table(s, n);
-	}
+	private static JsonObject Table(GameState s, string n) =>
+		s.Config.Game(n);
 
 	private static JsonObject Row(GameState s, string t, int n)
 	{
@@ -559,7 +557,7 @@ internal static class RebirthTowerHandlerContract
 	internal static JsonObject Entry(GameState s)
 	{
 		JsonObject jsonObject = (JsonObject)s.BuildClientEntryInfoBeforeLocalCyclicTrial();
-		if (!ConfigFiles.Exists(System.IO.Path.Combine(s.featureConfigRoot, "LocalCyclicTrialRules.json")))
+		if (!s.Config.Exists("LocalCyclicTrialRules"))
 			return jsonObject;
 		if (Owner(s) != "")
 		{

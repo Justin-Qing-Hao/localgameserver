@@ -39,9 +39,8 @@ internal static class StarSealContract
 
 	private static JsonObject Rules(object s)
 	{
-		string text = Path.Combine((string)Field(s, "featureConfigRoot"), "LocalStarSealRules.json");
-		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-		if (!(JsonNode.Parse(json) is JsonObject jsonObject) || N(jsonObject["version"]) != 1)
+		var jsonObject = ((GameState)s).Config.Server("LocalStarSealRules");
+		if (N(jsonObject["version"]) != 1)
 		{
 			throw new InvalidDataException("Invalid Star Seal rules");
 		}
@@ -101,7 +100,7 @@ internal static class StarSealContract
 		{
 			throw new InvalidDataException("Invalid Star Seal entry cost");
 		}
-		if (num4 > 0 && (int)Call(s, "GetBagItemCount", new object[1] { num3 }) < num4)
+		if (num4 > 0 && ((GameState)s).Inventory.Count(num3) < num4)
 		{
 			return Error("捕宠关卡门票不足，需要" + num4 + "张，未进入关卡");
 		}
@@ -121,7 +120,7 @@ internal static class StarSealContract
 		}
 		if (num4 > 0)
 		{
-			Call(s, "ConsumeBagItem", new object[2] { num3, num4 });
+			((GameState)s).Inventory.Consume(num3, num4);
 			jsonArray.Add(new JsonObject
 			{
 				["type"] = "item",
@@ -133,7 +132,7 @@ internal static class StarSealContract
 				["itemId"] = num3,
 				["count"] = num4
 			};
-			Call(s, "Save", Array.Empty<object>());
+			((GameState)s).Save();
 		}
 		return jsonObject5;
 	}

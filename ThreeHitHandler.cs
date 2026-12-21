@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 
@@ -11,15 +10,7 @@ internal static class ThreeHitHandlerContract
 
 	private const string Key = "__localThreeHit";
 
-	private static object Mall(GameState s, string n, object[] args)
-	{
-		return s.GetType().Assembly.GetType("FullMallContract").GetMethod(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, args);
-	}
 
-	private static bool Story(GameState s)
-	{
-		return (bool)s.GetType().Assembly.GetType("StoryPrototype").GetMethod("IsStory", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { s });
-	}
 
 	private static JsonObject O(JsonNode n)
 	{
@@ -70,14 +61,7 @@ internal static class ThreeHitHandlerContract
 
 	private static JsonObject Rules(GameState s)
 	{
-		string path = (string)s.featureConfigRoot;
-		string text = Path.Combine(path, "LocalThreeHitRules.json");
-		string text2 = Path.Combine(path, "game-config", "LocalThreeHitRules.json");
-		if (!File.Exists(text) && File.Exists(text2))
-		{
-			text = text2;
-		}
-		JsonObject jsonObject = JsonNode.Parse((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })).AsObject();
+		JsonObject jsonObject = s.Config.Server("LocalThreeHitRules");
 		if (N(jsonObject["version"]) != 1 || S(jsonObject["boardRule"]) != "orthogonal-triples-bottom-left-horizontal-first" || S(jsonObject["scoreRule"]) != "final-board-energy")
 		{
 			throw new InvalidDataException("Invalid three-hit rules");
@@ -109,7 +93,7 @@ internal static class ThreeHitHandlerContract
 		{
 			return "角色达到20级后可挑战三打白骨精";
 		}
-		bool flag = !Story(s);
+		bool flag = !StoryPrototype.IsStory(s);
 		if (jsonObject["dungeon"] is JsonArray jsonArray)
 		{
 			foreach (JsonNode item in jsonArray)
@@ -261,28 +245,7 @@ internal static class ThreeHitHandlerContract
 		s.Save();
 	}
 
-	internal static int GetMoney(GameState s, string type)
-	{
-		if (type != "gutou")
-		{
-			return (int)s.GetMoneyBeforeLocalThreeHit(type);
-		}
-		return Math.Max(0, N(s.info["gutou"], N(s.info["p1"]?["gutou"])));
-	}
 
-	internal static void SetMoney(GameState s, string type, int value)
-	{
-		if (type != "gutou")
-		{
-			s.SetMoneyBeforeLocalThreeHit(type, value);
-			return;
-		}
-		if (value < 0)
-		{
-			throw new InvalidDataException("Negative bone currency");
-		}
-		s.info["gutou"] = value;
-	}
 
 	private static JsonObject Coin(string sub, int amount)
 	{
@@ -306,12 +269,12 @@ internal static class ThreeHitHandlerContract
 
 	private static string Capacity(GameState s, int amount)
 	{
-		return ((long)GetMoney(s, "gutou") + (long)amount > 2000000000) ? "骨头币数量将超过上限，本次未结算，可稍后重试" : null;
+		return ((long)s.Wallet.Get("gutou") + (long)amount > 2000000000) ? "骨头币数量将超过上限，本次未结算，可稍后重试" : null;
 	}
 
 	private static void Award(GameState s, int amount, JsonArray give)
 	{
-		SetMoney(s, "gutou", checked(GetMoney(s, "gutou") + amount));
+		s.Wallet.Set("gutou", checked(s.Wallet.Get("gutou") + amount));
 		give.Add(Coin("gutou", amount));
 	}
 
@@ -772,13 +735,7 @@ internal static class ThreeHitHandlerContract
 		JsonObject jsonObject3 = (JsonObject)jsonObject.DeepClone();
 		jsonObject3["consume_subType"] = "ticket";
 		jsonObject3["purchaseMaxNum"] = -1;
-		string text2 = (string)Mall(s, "ValidateRow", new object[4]
-		{
-			s,
-			jsonObject3,
-			num2,
-			q?["money"]
-		});
+		string text2 = FullMallContract.ValidateRow(s, jsonObject3, num2, q?["money"]);
 		if (text2 != null)
 		{
 			return Error(text2);
@@ -788,16 +745,11 @@ internal static class ThreeHitHandlerContract
 		{
 			return Error("兑换数量过大");
 		}
-		if (GetMoney(s, "gutou") < num5)
+		if (s.Wallet.Get("gutou") < num5)
 		{
 			return Error("骨头不足，未兑换");
 		}
-		text2 = (string)Mall(s, "ValidateCapacity", new object[3]
-		{
-			s,
-			new JsonArray(jsonObject.DeepClone()),
-			new JsonArray(new JsonNode[1] { num2 })
-		});
+		text2 = s.Inventory.CheckPurchase(new JsonArray(jsonObject.DeepClone()), new JsonArray(num2), fullMall: true);
 		if (text2 != null)
 		{
 			return Error(text2);
@@ -805,8 +757,8 @@ internal static class ThreeHitHandlerContract
 		JsonObject jsonObject5;
 		checked
 		{
-			SetMoney(s, "gutou", GetMoney(s, "gutou") - (int)num5);
-			JsonArray value = (JsonArray)Mall(s, "Give", new object[3] { s, jsonObject, num2 });
+			if (!s.Wallet.TrySpend("gutou", (int)num5)) return Error("骨头不足，未兑换");
+			JsonArray value = s.Rewards.GrantPurchase(jsonObject, num2, fullMall: true);
 			if (jsonObject2 == null)
 			{
 				jsonObject2 = new JsonObject();
@@ -894,7 +846,7 @@ internal static class ThreeHitHandlerContract
 			}
 			JsonObject info = (JsonObject)reply["info"];
 			info["eliminateAct"] = Projection(eventState, now);
-			info["gutou"] = GetMoney(s, "gutou");
+			info["gutou"] = s.Wallet.Get("gutou");
 			JsonObject shop = O(info["shop"]);
 			if (shop == null)
 			{

@@ -64,12 +64,8 @@ internal static class EquipmentContract
 		return jsonObject;
 	}
 
-	private static JsonObject Table(object s)
-	{
-		string text = Path.Combine((string)Field(s, "featureConfigRoot"), "Equipment.json");
-		string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-		return (JsonObject)JsonNode.Parse(json);
-	}
+	private static JsonObject Table(object s) =>
+		((GameState)s).Config.Server("Equipment");
 
 	private static JsonObject Row(JsonObject t, JsonObject item)
 	{
@@ -147,9 +143,8 @@ internal static class EquipmentContract
 		}
 	}
 
-	internal static void Add(object s, JsonObject give)
+	internal static void NormalizeGrant(GameState s, JsonObject give)
 	{
-		Call(s, "AddGiveToBagBeforeEquipmentContract", new object[1] { give });
 		if (S(give["type"]) != "equipment")
 		{
 			return;
@@ -258,7 +253,7 @@ internal static class EquipmentContract
 	{
 		if (Repair(s))
 		{
-			Call(s, "Save", Array.Empty<object>());
+			((GameState)s).Save();
 		}
 		return (JsonObject)Call(s, "BuildClientEntryInfoBeforeEquipmentContract", Array.Empty<object>());
 	}
@@ -325,7 +320,7 @@ internal static class EquipmentContract
 		}
 		jsonObject5[text3] = jsonObject7;
 		Sync(s, jsonObject, num);
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		JsonObject jsonObject9 = new JsonObject
 		{
 			["code"] = 200,
@@ -402,7 +397,7 @@ internal static class EquipmentContract
 		jsonObject2.Remove(text2);
 		jsonObject8[text3] = jsonObject9;
 		Sync(s, jsonObject, num);
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		return new JsonObject
 		{
 			["code"] = 200,

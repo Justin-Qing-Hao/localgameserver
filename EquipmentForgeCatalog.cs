@@ -47,25 +47,26 @@ internal sealed class EquipmentForgeCatalog
 
 	private readonly Dictionary<int, JsonObject> secretItemResolve;
 
-	internal EquipmentForgeCatalog(string configRoot)
+	internal EquipmentForgeCatalog(GameConfigService config)
 	{
-		equipment = Load(Path.Combine(configRoot, "Equipment.json"));
-		refine = Load(Path.Combine(configRoot, "EquRefine.json"));
-		advance = Load(Path.Combine(configRoot, "EquAdvance.json"));
-		props = Load(Path.Combine(configRoot, "Prop.json"));
-		gemPunch = Load(Path.Combine(configRoot, "GemPunch.json"));
-		reset = Load(Path.Combine(configRoot, "EquReset.json"));
+		string configRoot = config.Root;
+		equipment = Load(config, "Equipment");
+		refine = Load(config, "EquRefine");
+		advance = Load(config, "EquAdvance");
+		props = Load(config, "Prop");
+		gemPunch = Load(config, "GemPunch");
+		reset = Load(config, "EquReset");
 		inject = LoadString(Path.Combine(configRoot, "EquInject.json"));
 		recast = LoadString(Path.Combine(configRoot, "EquRecast.json"));
 		recastOpen = LoadString(Path.Combine(configRoot, "EquRecastOpen.json"));
-		recastExp = Load(Path.Combine(configRoot, "EquRecastExp.json"));
-		extract = Load(Path.Combine(configRoot, "EquExtract.json"));
-		extractItems = Load(Path.Combine(configRoot, "EquExtractItem.json"));
+		recastExp = Load(config, "EquRecastExp");
+		extract = Load(config, "EquExtract");
+		extractItems = Load(config, "EquExtractItem");
 		inherit = LoadStringAsInt(Path.Combine(configRoot, "EquInherit.json"));
-		common = Load(Path.Combine(configRoot, "Common.json"));
-		propExchange = Load(Path.Combine(configRoot, "PropExchange.json"));
-		compose = LoadStoveTable(configRoot, "Compose.json");
-		composeLevel = LoadStoveTable(configRoot, "ComposeLevel.json");
+		common = Load(config, "Common");
+		propExchange = Load(config, "PropExchange");
+		compose = LoadStoveTable(config, "Compose");
+		composeLevel = LoadStoveTable(config, "ComposeLevel");
 		gemResolve = LoadStringAsInt(Path.Combine(configRoot, "GemResolve.json"));
 		haloItemResolve = LoadStringAsInt(Path.Combine(configRoot, "HaloItemResolve.json"));
 		secretItemResolve = LoadStringAsInt(Path.Combine(configRoot, "SecretItemResolve.json"));
@@ -214,8 +215,9 @@ internal sealed class EquipmentForgeCatalog
 		return false;
 	}
 
-	private static Dictionary<int, JsonObject> Load(string path)
+	private static Dictionary<int, JsonObject> Load(GameConfigService config, string name)
 	{
+		string path = Path.Combine(config.Root, name + ".json");
 		Dictionary<int, JsonObject> dictionary = new Dictionary<int, JsonObject>();
 		if (!ConfigFiles.Exists(path))
 		{
@@ -223,7 +225,7 @@ internal sealed class EquipmentForgeCatalog
 		}
 		try
 		{
-			JsonObject jsonObject = JsonNode.Parse(ConfigFiles.ReadAllText(path))?.AsObject();
+			JsonObject jsonObject = config.Server(name);
 			if (jsonObject == null)
 			{
 				return dictionary;
@@ -324,13 +326,11 @@ internal sealed class EquipmentForgeCatalog
 		return dictionary;
 	}
 
-	private static Dictionary<int, JsonObject> LoadStoveTable(string root, string name)
+	private static Dictionary<int, JsonObject> LoadStoveTable(GameConfigService config, string name)
 	{
-		var path = Path.Combine(root, "game-config", name);
-		if (!File.Exists(path)) path = Path.Combine(root, name);
 		var rows = new Dictionary<int, JsonObject>();
-		if (!File.Exists(path)) return rows;
-		foreach (var entry in JsonNode.Parse(File.ReadAllText(path)).AsObject())
+		if (!config.Exists(name)) return rows;
+		foreach (var entry in config.Game(name))
 			if (entry.Value is JsonObject row && int.TryParse(entry.Key, out int id))
 				rows[id] = row;
 		return rows;

@@ -78,23 +78,8 @@ internal static class StriveGiftHandlerContract
 		return jsonObject;
 	}
 
-	private static JsonObject Table(GameState state, string name)
-	{
-		string path = (string)state.featureConfigRoot;
-		string text = Path.Combine(path, name + ".json");
-		string text2 = Path.Combine(path, "game-config", name + ".json");
-		if (!File.Exists(text) && File.Exists(text2))
-		{
-			text = text2;
-		}
-		Type type = state.GetType().Assembly.GetType("ConfigFiles");
-		JsonObject jsonObject = O(JsonNode.Parse((string)type.GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })));
-		if (jsonObject == null)
-		{
-			throw new InvalidDataException("Invalid strive gift configuration: " + name);
-		}
-		return jsonObject;
-	}
+	private static JsonObject Table(GameState state, string name) =>
+		state.Config.Server(name);
 
 	private static bool Active(GameState state)
 	{

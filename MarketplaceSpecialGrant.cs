@@ -47,38 +47,13 @@ internal static class MarketplaceSpecialGrant
 		return jsonObject;
 	}
 
-	internal static JsonObject Table(object s, string name)
-	{
-		if (string.IsNullOrEmpty(name) || name.Contains("/") || name.Contains("\\") || name.Contains(":"))
-		{
-			throw new ArgumentException("Invalid table name");
-		}
-		string path = (string)Field(s, "featureConfigRoot");
-		string text = name + ".json";
-		string path2 = Path.Combine(path, "game-config", text);
-		string text2 = Path.Combine(path, text);
-		string json;
-		if (File.Exists(path2))
-		{
-			json = File.ReadAllText(path2);
-		}
-		else
-		{
-			json = ((!File.Exists(text2)) ? ((string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text2 })) : File.ReadAllText(text2));
-		}
-		return (JsonNode.Parse(json) as JsonObject) ?? throw new InvalidDataException("Invalid configuration " + name);
-	}
+	internal static JsonObject Table(object s, string name) =>
+		((GameState)s).Config.Game(name);
 
-	private static bool WingRows(object s, int id, out JsonObject wing, out JsonObject resource)
+	private static bool WingRows(GameState s, int id, out JsonObject wing, out JsonObject resource)
 	{
-		object obj = Field(s, "wingCatalog");
-		object[] array = new object[3] { id, 1, null };
-		bool flag = (bool)obj.GetType().GetMethod("TryGetWing", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(obj, array);
-		wing = array[2] as JsonObject;
-		object[] array2 = new object[2] { id, null };
-		bool flag2 = (bool)obj.GetType().GetMethod("TryGetWingId", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(obj, array2);
-		resource = array2[1] as JsonObject;
-		return (flag & flag2) && wing != null && resource != null;
+		bool found = s.wingCatalog.TryGetWing(id, 1, out wing);
+		return s.wingCatalog.TryGetWingId(id, out resource) && found && wing != null && resource != null;
 	}
 
 	private static int Count(object s, string type)
@@ -183,7 +158,7 @@ internal static class MarketplaceSpecialGrant
 		{
 		case "pet":
 		{
-			Call(s, "AddGiveToBag", new object[1] { jsonObject });
+			s.Rewards.Grant(jsonObject);
 			text2 = S(jsonObject["entityId"]);
 			if (!(Info(s)["bag"]?["pet"]?[text2] is JsonObject jsonObject5))
 			{

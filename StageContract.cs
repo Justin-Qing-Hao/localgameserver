@@ -10,8 +10,6 @@ internal static class StageContract
 
 	private static Dictionary<object, JsonObject> pending = new Dictionary<object, JsonObject>();
 
-	private static Dictionary<string, JsonObject> tables = new Dictionary<string, JsonObject>();
-
 	private static object Field(object s, string n)
 	{
 		return s.GetType().GetField(n, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(s);
@@ -49,24 +47,8 @@ internal static class StageContract
 		};
 	}
 
-	private static JsonObject Table(object s, string n)
-	{
-		string text = RuntimeRepair.TablePath((string)Field(s, "featureConfigRoot"), n + ".json");
-		lock (tables)
-		{
-			if (tables.TryGetValue(text, out var value))
-			{
-				return value;
-			}
-			string json = (string)s.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text });
-			if (!(JsonNode.Parse(json) is JsonObject jsonObject))
-			{
-				throw new InvalidDataException("Missing configuration: " + n);
-			}
-			tables.Add(text, jsonObject);
-			return jsonObject;
-		}
-	}
+	private static JsonObject Table(object s, string n) =>
+		((GameState)s).Config.Server(n);
 
 	private static bool Has(JsonNode list, int value)
 	{
@@ -223,7 +205,7 @@ internal static class StageContract
 			jsonArray2.Add(num);
 			try
 			{
-				Call(P_0, "Save", Array.Empty<object>());
+				((GameState)P_0).Save();
 			}
 			catch
 			{

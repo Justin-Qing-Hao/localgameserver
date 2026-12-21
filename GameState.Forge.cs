@@ -197,56 +197,9 @@ internal sealed partial class GameState
 		Save();
 	}
 
-	internal int GetBagItemCount(int id)
-	{
-		if (id <= 0 || !(info["bag"]?["item"] is JsonObject source))
-		{
-			return 0;
-		}
-		int num = 0;
-		foreach (JsonObject item in source.Select((KeyValuePair<string, JsonNode> pair) => pair.Value).OfType<JsonObject>())
-		{
-			if (ReadInt(item, "id", 0) == id)
-			{
-				num = checked(num + Math.Max(0, ReadInt(item, "count", 0)));
-			}
-		}
-		return num;
-	}
+	internal int GetBagItemCount(int id) => Inventory.Count(id);
 
-	internal void ConsumeBagItem(int id, int count)
-	{
-		if (count <= 0 || !(info["bag"]?["item"] is JsonObject jsonObject))
-		{
-			return;
-		}
-		int num = count;
-		KeyValuePair<string, JsonNode>[] array = jsonObject.ToArray();
-		for (int i = 0; i < array.Length; i++)
-		{
-			KeyValuePair<string, JsonNode> keyValuePair = array[i];
-			if (keyValuePair.Value is JsonObject jsonObject2 && ReadInt(jsonObject2, "id", 0) == id)
-			{
-				int num2 = Math.Max(0, ReadInt(jsonObject2, "count", 0));
-				int num3 = Math.Min(num2, num);
-				int num4 = num2 - num3;
-				if (num4 == 0)
-				{
-					jsonObject.Remove(keyValuePair.Key);
-				}
-				else
-				{
-					jsonObject2["count"] = num4;
-				}
-				num -= num3;
-				if (num == 0)
-				{
-					return;
-				}
-			}
-		}
-		throw new InvalidOperationException($"Bag item {id} changed during consumption");
-	}
+	internal void ConsumeBagItem(int id, int count) => Inventory.Consume(id, count);
 
 	private static string[] SplitConfig(JsonObject config, string key, char separator)
 	{
@@ -1119,7 +1072,7 @@ internal sealed partial class GameState
 		return jsonObject;
 	}
 
-	private void UpdateActiveRecordSummary(JsonObject p1)
+	internal void UpdateActiveRecordSummary(JsonObject p1)
 	{
 		if (user["records"] is JsonArray jsonArray && activeRecordIndex >= 0 && activeRecordIndex < jsonArray.Count && jsonArray[activeRecordIndex] is JsonObject jsonObject)
 		{

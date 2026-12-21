@@ -19,9 +19,11 @@ internal sealed partial class GameState
 	private sealed record PetSeed(int Id, string Name, int[] Skills, int Quality, int HpMax, int Atk, int PhyDef, int ReHp, int HpQualification, int ReHpQualification, int AtkQualification, int DefQualification, int TrainMax, int Grow);
 
 
-	internal readonly string featureConfigRoot;
-
-	private readonly Dictionary<string, JsonObject> featureTables = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
+	internal GameConfigService Config { get; }
+	internal SaveService Storage { get; }
+	internal CurrencyService Wallet { get; }
+	internal InventoryService Inventory { get; }
+	internal RewardService Rewards { get; }
 
 	private const int ForgeSchemaVersion = 2;
 
@@ -103,25 +105,22 @@ internal sealed partial class GameState
 	};
 
 
-	internal readonly string path;
-
-	private readonly MallCatalog mallCatalog;
 
 	private readonly ShopCatalog shopCatalog;
 
-	private readonly FashionCatalog fashionCatalog;
+	internal readonly FashionCatalog fashionCatalog;
 
 	internal readonly DungeonCatalog dungeonCatalog;
 
 	internal readonly DropCatalog dropCatalog;
 
-	private readonly ExpCatalog expCatalog;
+	internal readonly ExpCatalog expCatalog;
 
 	private readonly PetTrainingCatalog petTrainingCatalog;
 
 	private readonly EquipmentForgeCatalog equipmentForgeCatalog;
 
-	private readonly WingCatalog wingCatalog;
+	internal readonly WingCatalog wingCatalog;
 
 	internal readonly FairyCatalog fairyCatalog;
 
@@ -142,7 +141,7 @@ internal sealed partial class GameState
 
 	internal JsonObject? activeCopy;
 
-	private int activeRecordIndex;
+	internal int activeRecordIndex;
 
 	internal string pendingMagicWeaponEntityId = string.Empty;
 
@@ -161,56 +160,33 @@ internal sealed partial class GameState
 		}
 	}
 
-	private JsonObject? FeatureRow(string table, int id)
-	{
-		if (!featureTables.TryGetValue(table, out JsonObject value))
-		{
-			value = JsonNode.Parse(ConfigFiles.ReadAllText(Path.Combine(featureConfigRoot, table + ".json"))).AsObject();
-			featureTables[table] = value;
-		}
-		return value[id.ToString(CultureInfo.InvariantCulture)] as JsonObject;
-	}
+	private JsonObject? FeatureRow(string table, int id) =>
+		Config.Server(table)[id.ToString(CultureInfo.InvariantCulture)] as JsonObject;
 
-	internal JsonObject FeatureTable(string table)
-	{
-		if (!featureTables.TryGetValue(table, out JsonObject value))
-		{
-			value = JsonNode.Parse(ConfigFiles.ReadAllText(Path.Combine(featureConfigRoot, table + ".json"))).AsObject();
-			featureTables[table] = value;
-		}
-		return value;
-	}
-
+	internal JsonObject FeatureTable(string table) => Config.Server(table);
+	internal JsonObject ClientTable(string table) => Config.Client(table);
 
 	internal GameState(string path, string configRoot)
 	{
-		this.path = path;
-		featureConfigRoot = configRoot;
-		mallCatalog = new MallCatalog(Path.Combine(configRoot, "Mall.json"));
-		shopCatalog = new ShopCatalog(Path.Combine(configRoot, "Shop.json"));
-		fashionCatalog = new FashionCatalog(Path.Combine(configRoot, "Fashion.json"));
-		dungeonCatalog = new DungeonCatalog(Path.Combine(configRoot, "Dungeon.json"));
-		dropCatalog = new DropCatalog(Path.Combine(configRoot, "DropSvr.json"));
-		expCatalog = new ExpCatalog(Path.Combine(configRoot, "EXP.json"));
-		petTrainingCatalog = new PetTrainingCatalog(configRoot);
-		equipmentForgeCatalog = new EquipmentForgeCatalog(configRoot);
-		powerAttributeCatalog = new PowerAttributeCatalog(Path.Combine(configRoot, "PowerAttribute.json"));
-		titleCatalog = new TitleCatalog(Path.Combine(configRoot, "Title.json"));
-		wingCatalog = new WingCatalog(configRoot);
-		fairyCatalog = new FairyCatalog(configRoot);
-		petDefinitions = LoadPetCatalog(configRoot);
-		petRelations = LoadPetRelations(configRoot);
-		try
-		{
-			JsonObject jsonObject = JsonNode.Parse(File.ReadAllText(path))?.AsObject();
-			user = jsonObject?["user"]?.AsObject() ?? CreateUser();
-			info = jsonObject?["info"]?.AsObject() ?? CreateInfo(user);
-		}
-		catch
-		{
-			user = CreateUser();
-			info = CreateInfo(user);
-		}
+		Config = new GameConfigService(configRoot);
+		Storage = new SaveService(this, path);
+		Wallet = new CurrencyService(this);
+		Inventory = new InventoryService(this);
+		Rewards = new RewardService(this);
+		shopCatalog = new ShopCatalog(Path.Combine(Config.Root, "Shop.json"));
+		fashionCatalog = new FashionCatalog(Path.Combine(Config.Root, "Fashion.json"));
+		dungeonCatalog = new DungeonCatalog(Path.Combine(Config.Root, "Dungeon.json"));
+		dropCatalog = new DropCatalog(Path.Combine(Config.Root, "DropSvr.json"));
+		expCatalog = new ExpCatalog(Path.Combine(Config.Root, "EXP.json"));
+		petTrainingCatalog = new PetTrainingCatalog(Config.Root);
+		equipmentForgeCatalog = new EquipmentForgeCatalog(Config);
+		powerAttributeCatalog = new PowerAttributeCatalog(Path.Combine(Config.Root, "PowerAttribute.json"));
+		titleCatalog = new TitleCatalog(Config);
+		wingCatalog = new WingCatalog(Config.Root);
+		fairyCatalog = new FairyCatalog(Config.Root);
+		petDefinitions = LoadPetCatalog(Config.Root);
+		petRelations = LoadPetRelations(Config.Root);
+		Storage.Load();
 		NormalizeUserRecords();
 		NormalizeInfo(user);
 		NormalizeForgeEquipmentState();

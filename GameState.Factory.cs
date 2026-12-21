@@ -82,10 +82,10 @@ internal sealed partial class GameState
 
 	internal void Save()
 	{
-		RecordHandlerContract.Save(this);
+		Storage.Save();
 	}
 
-	private static JsonObject CreateUser()
+	internal static JsonObject CreateUser()
 	{
 		return new JsonObject
 		{
@@ -130,14 +130,14 @@ internal sealed partial class GameState
 		RecordHandlerContract.NormalizeInfo(this, user);
 	}
 
-	private static void ApplyRoleLoadout(JsonObject p1, int charId)
+	internal void ApplyRoleLoadout(JsonObject p1, int charId)
 	{
-		SkillLifecycle.LoadRole(p1, charId);
+		SkillLifecycle.LoadRole(Config.Game("LocalSkillRules"), p1, charId);
 	}
 
-	private static void ApplyJobLoadout(JsonObject p1, int baseCharId, int jobId)
+	private void ApplyJobLoadout(JsonObject p1, int baseCharId, int jobId)
 	{
-		SkillLifecycle.RestoreLoadout(p1, baseCharId, jobId);
+		SkillLifecycle.RestoreLoadout(Config.Game("LocalSkillRules"), p1, baseCharId, jobId);
 	}
 
 	private static int GetDefaultJobId(int baseCharId)
@@ -242,13 +242,13 @@ internal sealed partial class GameState
 		};
 	}
 
-	private static IReadOnlyDictionary<int, PetSeed> LoadPetCatalog(string configRoot)
+	private IReadOnlyDictionary<int, PetSeed> LoadPetCatalog(string configRoot)
 	{
 		Dictionary<int, PetSeed> dictionary = new Dictionary<int, PetSeed>();
 		string text = Path.Combine(configRoot, "Pet.json");
 		try
 		{
-			JsonObject jsonObject = JsonNode.Parse(ConfigFiles.ReadAllText(text))?.AsObject();
+			JsonObject jsonObject = Config.Server("Pet");
 			if (jsonObject != null)
 			{
 				foreach (KeyValuePair<string, JsonNode> item in jsonObject)
@@ -286,13 +286,13 @@ internal sealed partial class GameState
 		return dictionary;
 	}
 
-	private static IReadOnlyDictionary<int, PetRelation> LoadPetRelations(string configRoot)
+	private IReadOnlyDictionary<int, PetRelation> LoadPetRelations(string configRoot)
 	{
 		Dictionary<int, PetRelation> dictionary = new Dictionary<int, PetRelation>();
 		string text = Path.Combine(configRoot, "Pet.json");
 		try
 		{
-			JsonObject jsonObject = JsonNode.Parse(ConfigFiles.ReadAllText(text))?.AsObject();
+			JsonObject jsonObject = Config.Server("Pet");
 			if (jsonObject != null)
 			{
 				foreach (KeyValuePair<string, JsonNode> item in jsonObject)

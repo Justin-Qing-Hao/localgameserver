@@ -80,12 +80,8 @@ internal static class VipGiftContract
 		return DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8.0)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 	}
 
-	private static JsonObject Table(object state, string name)
-	{
-		string text = Path.Combine((string)Field(state, "featureConfigRoot"), name + ".json");
-		string json = ((name == "GiftBag") ? File.ReadAllText(Path.Combine((string)Field(state, "featureConfigRoot"), "game-config", "GiftBag.json")) : ((string)state.GetType().Assembly.GetType("ConfigFiles").GetMethod("ReadAllText", BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Invoke(null, new object[1] { text })));
-		return JsonNode.Parse(json).AsObject();
-	}
+	private static JsonObject Table(object state, string name) =>
+		name == "GiftBag" ? ((GameState)state).Config.Game(name) : ((GameState)state).Config.Server(name);
 
 	private static bool RefreshDay(JsonObject info)
 	{
@@ -289,7 +285,7 @@ internal static class VipGiftContract
 		}
 		if (RefreshDay(jsonObject3))
 		{
-			Call(state, "Save", Array.Empty<object>());
+			state.Save();
 		}
 		JsonObject jsonObject7 = Obj(jsonObject3, "gift");
 		JsonObject jsonObject8 = Obj(jsonObject3, "everyDaySetting");
@@ -321,7 +317,7 @@ internal static class VipGiftContract
 		}
 		foreach (JsonObject item2 in jsonArray)
 		{
-			Call(state, "AddGiveToBag", new object[1] { item2 });
+			state.Rewards.Grant(item2);
 		}
 		if (flag)
 		{
@@ -332,7 +328,7 @@ internal static class VipGiftContract
 		{
 			Ensure(jsonObject3, "gift")[num.ToString()] = true;
 		}
-		Call(state, "Save", Array.Empty<object>());
+		state.Save();
 		JsonObject jsonObject11 = new JsonObject
 		{
 			["code"] = 200,

@@ -31,8 +31,6 @@ internal sealed partial class GameState
         };
     }
 
-    private JsonObject clientBoxRewards;
-    private JsonObject eggTable;
 
     private JsonObject HatchEgg(JsonObject prop, int id, int count, int index)
     {
@@ -40,8 +38,7 @@ internal sealed partial class GameState
         var bag=info["bag"].AsObject();
         var pets=bag["pet"].AsObject();
         if(pets.Count>=ReadInt(bag,"petBagMax",500)) return Error(400,"宠物背包空间不足");
-        eggTable ??= JsonNode.Parse(File.ReadAllText(Path.Combine(featureConfigRoot,
-            "cg1_20261214_1_newConfig","PetEggs.json"))).AsObject();
+        var eggTable = Config.Client("PetEggs");
         string key=ReadString(prop,"attributeV1","");
         if(eggTable[key] is not JsonObject egg ||
            !petDefinitions.TryGetValue(ReadInt(egg,"petId",0),out var seed))
@@ -138,7 +135,7 @@ internal sealed partial class GameState
             var row=FeatureRow("Reward",int.Parse(key));
             if(row==null)
             {
-                clientBoxRewards??=JsonNode.Parse(File.ReadAllText(Path.Combine(featureConfigRoot,"cg1_20261214_1_newConfig","Reward.json"))).AsObject();
+                var clientBoxRewards = Config.Client("Reward");
                 row=clientBoxRewards[key]?.AsObject() ?? throw new InvalidDataException();
             }
             var types=row["type"].ToString().Split(';');
@@ -229,7 +226,7 @@ internal sealed partial class GameState
                     RefreshStageDay();
                     info["sweepEnergy"]=checked(ReadInt(info,"sweepEnergy",0)+quantity);
                 }
-                else SetMoney(key,checked(GetMoney(key)+quantity));
+                else Rewards.GrantCoin(key,quantity);
                 give.Add(new JsonObject{["type"]=type,["subType"]=key,["count"]=quantity});
                 continue;
             }

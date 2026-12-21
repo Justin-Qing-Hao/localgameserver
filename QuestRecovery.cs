@@ -8,8 +8,6 @@ using System.Text.Json.Nodes;
 internal static class QuestRecovery
 {
 
-	private static readonly Dictionary<string, JsonObject> Tables = new Dictionary<string, JsonObject>();
-
 	private static object Field(object state, string name)
 	{
 		return state.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(state);
@@ -63,23 +61,8 @@ internal static class QuestRecovery
 		return num.ToString(CultureInfo.InvariantCulture) + ":" + (jsonObject2["__dataId"]?.ToString() ?? jsonObject2["_id"]?.ToString());
 	}
 
-	private static JsonObject Config(object state)
-	{
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName((string)Field(state, "path")), "..", "..", "config", "game-config", "TaskType.json"));
-		lock (Tables)
-		{
-			if (!Tables.TryGetValue(fullPath, out var value))
-			{
-				value = JsonNode.Parse(File.ReadAllText(fullPath)) as JsonObject;
-				if (value == null)
-				{
-					throw new InvalidDataException("任务配置格式无效：TaskType.json");
-				}
-				Tables.Add(fullPath, value);
-			}
-			return value;
-		}
-	}
+	private static JsonObject Config(object state) =>
+		((GameState)state).Config.Game("TaskType");
 
 	internal static bool TowerBranch(JsonObject row)
 	{

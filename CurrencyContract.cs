@@ -66,11 +66,8 @@ internal static class CurrencyContract
 		};
 	}
 
-	private static JsonObject Table(object s, string name)
-	{
-		string text = Path.Combine((string)Field(s, "featureConfigRoot"), name + ".json");
-		return JsonNode.Parse((string)Helper(s, "ConfigFiles", "ReadAllText", new object[1] { text })).AsObject();
-	}
+	private static JsonObject Table(object s, string name) =>
+		((GameState)s).Config.Server(name);
 
 	private static bool Balance(JsonNode n, out int value)
 	{
@@ -83,19 +80,10 @@ internal static class CurrencyContract
 		return true;
 	}
 
-	private static int Fairy(JsonObject info)
-	{
-		if (Balance(info["fairyMoney"], out var value))
-		{
-			return value;
-		}
-		JsonObject jsonObject = Obj(info, "p1");
-		return (jsonObject != null && Balance(jsonObject["fairyMoney"], out value)) ? value : 0;
-	}
 
 	private static bool Normalize(JsonObject info)
 	{
-		int num = Fairy(info);
+		int num = CurrencyService.FairyBalance(info);
 		if (!Balance(info["fairyMoney"], out var _) || info["fairyMoney"].ToJsonString() != num.ToString(CultureInfo.InvariantCulture))
 		{
 			info["fairyMoney"] = num;
@@ -104,20 +92,7 @@ internal static class CurrencyContract
 		return false;
 	}
 
-	internal static int GetMoney(object s, string kind)
-	{
-		return (kind == "fairyMoney") ? Fairy(Info(s)) : ((int)Call(s, "GetMoneyBeforeCurrency", new object[1] { kind }));
-	}
 
-	internal static void SetMoney(object s, string kind, int value)
-	{
-		if (kind == "fairyMoney")
-		{
-			Info(s)["fairyMoney"] = Math.Max(0, value);
-			return;
-		}
-		Call(s, "SetMoneyBeforeCurrency", new object[2] { kind, value });
-	}
 
 	private static bool Active(object s)
 	{
@@ -215,9 +190,9 @@ internal static class CurrencyContract
 		{
 			return Error("VIP配置不存在");
 		}
-		int money = GetMoney(s, "spirit");
-		int money2 = GetMoney(s, "ticket");
-		int num = Fairy(jsonObject);
+		int money = ((GameState)s).Wallet.Get("spirit");
+		int money2 = ((GameState)s).Wallet.Get("ticket");
+		int num = CurrencyService.FairyBalance(jsonObject);
 		Dictionary<int, long> dictionary = Quantities(jsonObject);
 		dictionary.TryGetValue(101029001, out var value);
 		if ((long)money + (long)n2 > 2000000000 || (long)money2 + (long)n3 > 2000000000 || (long)num + (long)n4 > 2000000000 || value + n5 > 2000000000)
@@ -233,9 +208,9 @@ internal static class CurrencyContract
 				return Error(text);
 			}
 		}
-		SetMoney(s, "spirit", money + n2);
-		SetMoney(s, "ticket", money2 + n3);
-		SetMoney(s, "fairyMoney", num + n4);
+		((GameState)s).Wallet.Set("spirit", money + n2);
+		((GameState)s).Wallet.Set("ticket", money2 + n3);
+		((GameState)s).Wallet.Set("fairyMoney", num + n4);
 		jsonObject["vip"] = new JsonObject
 		{
 			["level"] = n,
@@ -257,16 +232,16 @@ internal static class CurrencyContract
 		if (n5 > 0)
 		{
 			JsonObject jsonObject3 = Item(101029001, n5);
-			Call(s, "AddGiveToBag", new object[1] { jsonObject3 });
+			((GameState)s).Rewards.Grant(jsonObject3);
 			jsonArray.Add(jsonObject3);
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		return new JsonObject
 		{
 			["code"] = 200,
 			["vip"] = jsonObject["vip"].DeepClone(),
 			["give"] = jsonArray,
-			["fairyMoney"] = Fairy(jsonObject)
+			["fairyMoney"] = CurrencyService.FairyBalance(jsonObject)
 		};
 	}
 
@@ -395,7 +370,7 @@ internal static class CurrencyContract
 		Dictionary<int, long> dictionary = Quantities(jsonObject);
 		if (flag)
 		{
-			if (Fairy(jsonObject) < num3)
+			if (CurrencyService.FairyBalance(jsonObject) < num3)
 			{
 				return Error("仙魄不足");
 			}
@@ -417,18 +392,14 @@ internal static class CurrencyContract
 		}
 		if (flag)
 		{
-			SetMoney(s, "fairyMoney", Fairy(jsonObject) - (int)num3);
+			((GameState)s).Wallet.Set("fairyMoney", CurrencyService.FairyBalance(jsonObject) - (int)num3);
 		}
 		else
 		{
-			Call(s, "ConsumeBagItem", new object[2]
-			{
-				101029001,
-				(int)num3
-			});
+			((GameState)s).Inventory.Consume(101029001, (int)num3);
 		}
 		JsonObject jsonObject2 = Item(id, (int)num4);
-		Call(s, "AddGiveToBag", new object[1] { jsonObject2 });
+		((GameState)s).Rewards.Grant(jsonObject2);
 		for (int j = 0; j < array.Length; j++)
 		{
 			if (N(row[array[j]], -1) > 0)
@@ -436,7 +407,7 @@ internal static class CurrencyContract
 				Counts(jsonObject, array2[j])[text] = new JsonObject { ["buyCount"] = Purchased(jsonObject, array2[j], text) + n };
 			}
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 		JsonObject jsonObject3 = (flag ? Coin("fairyMoney", (int)num3) : Item(101029001, (int)num3));
 		JsonObject jsonObject4 = new JsonObject();
 		jsonObject4["code"] = 200;
@@ -478,7 +449,7 @@ internal static class CurrencyContract
 		JsonObject entered = Obj(reply, "info");
 		if (entered != null)
 		{
-			entered["fairyMoney"] = Fairy(info);
+			entered["fairyMoney"] = CurrencyService.FairyBalance(info);
 			entered["everyDaySetting"] = (Obj(info, "everyDaySetting") ?? new JsonObject()).DeepClone();
 			entered["everyWeekSetting"] = (Obj(info, "everyWeekSetting") ?? new JsonObject()).DeepClone();
 			entered["shop"] = (Obj(info, "shop") ?? new JsonObject()).DeepClone();

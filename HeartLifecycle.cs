@@ -53,11 +53,8 @@ internal static class HeartLifecycle
 		};
 	}
 
-	private static JsonObject Table(object s)
-	{
-		string fullPath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName((string)Field(s, "path")), "..", "..", "config", "game-config", "LocalHeartRules.json"));
-		return (JsonObject)JsonNode.Parse(File.ReadAllText(fullPath));
-	}
+	private static JsonObject Table(object s) =>
+		((GameState)s).Config.Game("LocalHeartRules");
 
 	private static JsonObject Role(object s, int i)
 	{
@@ -126,7 +123,7 @@ internal static class HeartLifecycle
 		{
 			Call(s, "SaveActiveRoleLoadout", new object[1] { r });
 		}
-		Call(s, "Save", Array.Empty<object>());
+		((GameState)s).Save();
 	}
 
 	internal static JsonObject Upgrade(object s, JsonObject p)
@@ -158,7 +155,7 @@ internal static class HeartLifecycle
 			return Err("角色等级不足");
 		}
 		int num4 = N(jsonObject5["consume_count"], -1);
-		int num5 = (int)Call(s, "GetMoney", new object[1] { "spirit" });
+		int num5 = ((GameState)s).Wallet.Get("spirit");
 		int v = N(jsonObject5["attributeV"]);
 		string a = S(jsonObject3["attributeT"]);
 		if (S(jsonObject5["consume_type"]) != "coin" || S(jsonObject5["consume_subType"]) != "spirit" || num4 < 0 || !CanAdd(jsonObject, a, v))
@@ -169,11 +166,7 @@ internal static class HeartLifecycle
 		{
 			return Err("灵魂不足，需要" + num4);
 		}
-		Call(s, "SetMoney", new object[2]
-		{
-			"spirit",
-			num5 - num4
-		});
+		((GameState)s).Wallet.Set("spirit", num5 - num4);
 		if (jsonObject["heart"] == null)
 		{
 			jsonObject["heart"] = jsonObject4;
@@ -224,7 +217,7 @@ internal static class HeartLifecycle
 		{
 			return Err("该丹药已达到服用上限");
 		}
-		if ((int)Call(s, "GetBagItemCount", new object[1] { num2 }) < 1)
+		if (((GameState)s).Inventory.Count(num2) < 1)
 		{
 			return Err("背包中没有该丹药");
 		}
@@ -234,7 +227,7 @@ internal static class HeartLifecycle
 		{
 			return Err("丹药配置或属性异常，未修改数据");
 		}
-		Call(s, "ConsumeBagItem", new object[2] { num2, 1 });
+		((GameState)s).Inventory.Consume(num2, 1);
 		if (jsonObject["medical"] == null)
 		{
 			jsonObject["medical"] = jsonObject4;

@@ -132,7 +132,7 @@ internal sealed partial class GameState
 		return array[^1];
 	}
 
-	private static string BagKeyForType(string type)
+	internal static string BagKeyForType(string type)
 	{
 		return type switch
 		{
