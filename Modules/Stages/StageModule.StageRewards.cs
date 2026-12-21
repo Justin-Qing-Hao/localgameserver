@@ -9,7 +9,7 @@ using static GameState;
 
 internal sealed partial class StageModule
 {
-    // A card draw belongs only to the most recent successful settlement.
+    // 翻牌只属于最近一次成功结算，不能沿用上一场的候选奖励。
     private sealed record StageCards(int Slot, string Record, int[] Items, int[] Weights, int Key, int[] Costs)
     {
         internal int Opened;
@@ -35,7 +35,7 @@ internal sealed partial class StageModule
             if (index < 0 || index >= drops.Count) return Error(400, "掉落编号无效");
             return SyncDropInfo(new JsonObject { ["index"] = index });
         }
-        // Keep one set of drop indices for pickups and automatic settlement.
+        // 手动拾取和结算补发共用掉落索引，防止同一份掉落入包两次。
         if (game.activeCopy["treasureStart"] == null)
         {
             int left=wild?WildCount():1;

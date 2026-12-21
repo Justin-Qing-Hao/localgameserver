@@ -193,7 +193,7 @@ internal sealed partial class ItemModule
 			double num17 = Math.Max(0.0, ReadDouble(game.info["vip"]?.AsObject(), "composeExpBate", 0.0));
 			num11 += checked(num16 + (int)Math.Floor((double)num16 * num17));
 		}
-		// The result panel has one slot for the main product and one for the bonus.
+		// 合成界面只有主产物和额外奖励两个显示位。
 		void Grant(string type, int id, int count)
 		{
 			if (count <= 0) return;

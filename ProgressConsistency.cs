@@ -195,7 +195,7 @@ internal static class ProgressConsistency
 
 	private static int StarMask(GameState s, int mid)
 	{
-		// Nightmare stages use the same completion, time and HP bits as elite stages.
+		// 噩梦与精英共用通关、耗时、剩余生命三项星级标记。
 		if (mid is >= 40010 and <= 40270 && mid % 10 == 0) return 7;
 		return N(Table(s, "LocalProgressRules")["starMasks"]?[mid.ToString()]);
 	}

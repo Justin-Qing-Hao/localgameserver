@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 internal sealed partial class GameState
 {
 
-	// The client sums the flat attributes of every active halo, regardless of wear.
+	// 客户端会累加所有已激活光环的固定属性，未穿戴的光环也参与计算。
 	internal void RefreshHalos()
 	{
 		var bag = info["halo"]["bag"].AsObject();
@@ -28,7 +28,7 @@ internal sealed partial class GameState
 			var facades = item["facades"].AsObject();
 			facades[initial] = 1;
 			bonuses[key] = new List<JsonObject> { config };
-			// Older saves placed upgrades on the equipped halo instead of their owner.
+			// 旧档把培养记录写在穿戴的光环上，读取时按实际归属纠正。
 			void Collect(string field, JsonObject table, Func<string,JsonObject,string> owner)
 			{
 				var entries = item[field].AsObject();

@@ -65,7 +65,7 @@ internal static class GiftNicknameContract
 		JsonNode n = p["count"] ?? p["num"];
 		int num2 = (p.ContainsKey("index") ? N(p["index"]) : 0);
 		int num3 = ((!p.ContainsKey("count") && !p.ContainsKey("num")) ? 1 : N(n));
-		// PropItem omits the quantity and UseItemCmd serializes it as zero.
+		// 背包 PropItem 省略使用数量时，UseItemCmd 会把它序列化为零。
 		if (num is 101037001 or 101000020 or 101000029 or 101038003 && S(p["count"]) == "0" && !p.ContainsKey("num")) num3 = 1;
 		if (num2 < 0 || num2 > 1)
 		{
@@ -116,7 +116,7 @@ internal static class GiftNicknameContract
 			jsonObject6["attributeV1"] = currency;
 			jsonObject6["attributeV2"] = (amount/num3).ToString();
 		}
-		// ManEntity applies the timed buff on success. isUse only controls bag use.
+		// 战斗中的限时效果由 ManEntity 在成功回包后应用，isUse 只控制背包使用。
 		if (N(jsonObject6["propType"]) == 1009 && N(jsonObject6["isBattle"]) == 1 &&
 			S(jsonObject6["attributeT1"]) == "buffId" && N(jsonObject6["attributeV1"]) > 0)
 		{

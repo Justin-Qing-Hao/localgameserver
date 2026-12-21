@@ -101,7 +101,7 @@ internal sealed partial class CharacterModule
 		}
 		else
 		{
-			// Keep the entity and its slot when upgrading an equipped title.
+			// 升级已装备的称号时保留实体和槽位，避免客户端丢失穿戴状态。
 			void Upgrade(JsonObject item)
 			{
 				if (item == null || ReadString(item,"entityId","") != entity) return;

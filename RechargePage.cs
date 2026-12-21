@@ -1,6 +1,6 @@
 using System.Text;
 
-/// <summary>Self-contained top-up page served at <c>/recharge</c>.</summary>
+/// <summary>本地模拟充值页，由 <c>/recharge</c> 直接返回，样式和脚本均内嵌。</summary>
 internal static class RechargePage
 {
 	internal static readonly byte[] Html = Encoding.UTF8.GetBytes(Page);

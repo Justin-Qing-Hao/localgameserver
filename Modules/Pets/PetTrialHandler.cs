@@ -496,6 +496,7 @@ internal static class PetTrialHandlerContract
 		return jsonArray;
 	}
 
+	/// <summary>先核对挑战归属和场次，再校验队伍与关卡。相同场次的重试只返回已保存的奖励回执。</summary>
 	private static JsonObject Finish(GameState s, JsonObject q, bool abandon)
 	{
 		if (Owner(s) == "")
@@ -536,6 +537,7 @@ internal static class PetTrialHandlerContract
 			return Error("本场挑战数据已变化，请重新挑战");
 		}
 		bool flag = !abandon && (S(q["win"]) == "true" || N(q["win"]) == 1);
+		// 所有币种都能入账后再统一增加，避免只发出部分奖励。
 		JsonArray jsonArray = (flag ? Reward(s, num) : new JsonArray());
 		foreach (JsonNode item in jsonArray)
 		{

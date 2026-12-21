@@ -21,8 +21,8 @@ internal sealed partial class StageModule
         if (row == null) return mid;
         if (mid < 2000)
         {
-            // A hidden route can pass through several rooms before rejoining the main path.
-            // Only the terminal room points to the same next stage as the main entrance.
+            // 隐藏路线可能穿过多个房间后才回到主线。
+            // 只有末尾房间与主线入口指向同一后继关，不能把中间房间算作主线通关。
             int next = ReadInt(row,"nextId",-1);
             var visited = new System.Collections.Generic.HashSet<int> { mid };
             int source = ReadInt(row,"fromId",-1);
@@ -159,7 +159,7 @@ internal sealed partial class StageModule
         int price = checked(unit * count);
         int balance = game.Wallet.Get("ticket");
         if (price <= 0 || balance < price) return Error(400,"点券不足或购买价格无效");
-        // The client displays max minus dailyCount. Negative usage represents prepaid runs.
+        // 界面剩余次数等于上限减 dailyCount。负值记录尚未用完的预购次数。
         if (shared) game.info["nightmareUsed"] = checked(StageUsed(mid)-count);
         else record["dailyCount"] = StageUsed(mid)-count;
         game.Wallet.Set("ticket",balance-price);
@@ -213,7 +213,7 @@ internal sealed partial class StageModule
         int price=ReadInt(cost,"consume_count",0);
         if(price<=0 || ReadString(cost,"consume_subType","")!="sweepEnergy") return Error(400,"速通消耗配置无效");
         int balance=ReadInt(game.info,"sweepEnergy",0);
-        // Only the confirmed repeat action may spend tickets. Buy only the missing resources.
+        // 只有玩家确认再次速通后才可扣券，次数和能量分别按缺口购买。
         bool extraRun = StageUsed(mid) >= 2;
         Action spendTower=null;
         int towerPrice=0;
@@ -239,7 +239,7 @@ internal sealed partial class StageModule
         if(drops.Count==0) return Error(400,"未生成奖励，未扣除能量");
         if (Elite(mid))
         {
-            // Keep the configured total, reserve one of each base material, then roll independently.
+            // 保留配置的材料总量。先为每种基础材料分配一份，剩余数量再随机分配。
             var materials = StageNumbers(row["showItem"]).Take(3).ToArray();
             var pool = drops.OfType<JsonObject>().Where(x => x["type"]?.ToString()=="item"
                 && materials.Contains(ReadInt(x,"subType",0))).ToArray();

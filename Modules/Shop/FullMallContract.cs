@@ -54,7 +54,7 @@ internal static class FullMallContract
 		}
 		foreach (var pair in catalog)
 		{
-			// Only explicitly scheduled listings use dates. Legacy event items remain available.
+			// 只检查明确设置了销售期的商品，旧版活动标记本身不限制销售日期。
 			if (pair.Value is not JsonObject row || row.ContainsKey("localOriginalLevel") || row["localSchedule"]?.GetValue<bool>() == true) continue;
 			row["shelfTime"] = "-1";
 			row["underTime"] = "-1";
@@ -69,7 +69,7 @@ internal static class FullMallContract
 			var rune = pair.Value;
 			int id = Int(rune["id"]), price = Int(rune["ticket"]);
 			if (id <= 0 || price <= 0) throw new InvalidDataException("灵符配置无效 " + pair.Key);
-			// Reserve a stable product number per slot and tier without renumbering editor items.
+			// 按部位和品质为灵符保留固定商品编号，避免改变编辑器已有商品的编号。
 			string sku = (92000 + id % 100000).ToString(CultureInfo.InvariantCulture);
 			if (mall.ContainsKey(sku)) sku = pair.Key;
 			if (mall.ContainsKey(sku)) continue;
@@ -211,7 +211,7 @@ internal static class FullMallContract
 		{
 			return "VIP等级未达到商品购买条件";
 		}
-		// Purchase limits are checked together for all lines before charging.
+		// 先合并校验整单限购，再扣款，避免同一商品拆行后超买。
 		string text2 = Str(row["sell_type"]);
 		int num5 = Int(row["sell_subType"]);
 		string text3 = text2 switch
@@ -315,8 +315,8 @@ internal static class FullMallContract
 	internal static void SyncLimits(GameState s, JsonObject reply)
 	{
 		var limits = Limits(s);
-		// Flash reads the first matching counter even when the listing changed period.
-		// Filter the cloned response only, so switching back retains the original quota.
+		// Flash 只读取首条匹配的购买记录，商品切换周期后可能误用旧计数。
+		// 仅过滤回包副本，存档保留原周期记录，切回原周期仍能正确限购。
 		var mall = Table(s, "Mall");
 		foreach (var (period,field) in new[]{("daily","dayPurchaseMaxNum"),("weekly","weekPurchaseMaxNum"),("forever","purchaseMaxNum")})
 		{

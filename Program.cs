@@ -8,8 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NetworkChecks")]
-
 internal static class Program
 {
     private static async Task Main(string[] args)
@@ -29,6 +27,7 @@ internal static class Program
         }
     }
 
+    /// <summary>共用正式与测试的启动流程。资源目录决定配置来源，数据目录和监听端口由调用方独立指定。</summary>
     internal static WebApplication CreateServer(string clientRoot, string dataDirectory,
         int httpPort = 8000, int pomeloPort = 3010, int policyPort = 843)
     {

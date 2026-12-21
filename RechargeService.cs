@@ -6,17 +6,8 @@ using System.Text.Json.Nodes;
 using System.Threading;
 
 /// <summary>
-/// Local (simulated) top-up service.
-///
-/// Every recharge entry in the client funnels into <c>ExternalInterface.call("openPay", …)</c>,
-/// which the local page turns into a request for the browser top-up page. This service owns
-/// the account wallet behind that page:
-///
-///   * 1 元 = 100 点券
-///   * the wallet lives on <c>user["ticket"]</c>, which is account level, so every save slot
-///     (record) shares the same balance — no per-record copies
-///   * a successful top-up is pushed to every connected client as <c>onRecharge</c> so the
-///     in-game 点券 updates without relogging
+/// 本地模拟充值。客户端通过 openPay 打开网页，每元增加 100 点券。
+/// 在游戏状态锁内更新共享钱包并保存，释放锁后依次推送 VIP 和余额。
 /// </summary>
 internal static class RechargeService
 {
@@ -50,7 +41,7 @@ internal static class RechargeService
 		}
 	}
 
-	/// <summary>Serialises frame writes between the request loop and the top-up push.</summary>
+	/// <summary>请求应答和充值推送共用每条连接的写锁，防止两帧字节交错。</summary>
 	internal static SemaphoreSlim WriteGate(Stream stream)
 	{
 		lock (gate)
@@ -64,7 +55,7 @@ internal static class RechargeService
 		}
 	}
 
-	/// <summary>Current wallet, formatted for the web page.</summary>
+	/// <summary>在同一状态锁内读取余额、角色和 VIP，供充值页轮询。</summary>
 	internal static JsonObject Snapshot(GameState s)
 	{
 		JsonObject user = s.user;
@@ -90,7 +81,7 @@ internal static class RechargeService
 		}
 	}
 
-	/// <summary>Credits <paramref name="yuan"/> yuan worth of 点券 to the shared wallet.</summary>
+	/// <summary>校验整元金额和余额上限，保存成功后才通知在线客户端。</summary>
 	internal static JsonObject Pay(GameState s, int yuan)
 	{
 		if (yuan <= 0)
@@ -138,7 +129,7 @@ internal static class RechargeService
 		// 否则面板刷新时读到的还是旧等级。
 		int vipExp = GameState.ReadInt(vip, "exp", 0);
 		int level = GameState.ReadInt(vip, "level", 0);
-		// UPDATE_MONEY precedes setExp in the client, even when the level is unchanged.
+		// 客户端先触发 UPDATE_MONEY 再调用 setExp，即使等级未变也要先同步 VIP。
 		Broadcast("onVIPUpgrade", new JsonObject { ["vip"] = vip.DeepClone() });
 		// 客户端把这个 total 直接塞给 VipModelManager.setExp，所以必须是 VIP 经验而不是元
 		Broadcast("onRecharge", new JsonObject
@@ -156,7 +147,7 @@ internal static class RechargeService
 		return jsonObject;
 	}
 
-	/// <summary>Opens the top-up page in the system browser (no-op if it was just opened).</summary>
+	/// <summary>使用系统浏览器打开充值页，两秒内重复调用只返回原地址。</summary>
 	internal static JsonObject Launch(string url)
 	{
 		lock (gate)
@@ -200,7 +191,7 @@ internal static class RechargeService
 		};
 	}
 
-	/// <summary>Pushes one event to every connected client, matching ServerPushMessageCmd.</summary>
+	/// <summary>按 ServerPushMessageCmd 的帧格式广播。复制连接清单后释放集合锁，再逐个写入。</summary>
 	private static void Broadcast(string routeName, JsonObject payload)
 	{
 		byte[] route = Encoding.UTF8.GetBytes(routeName);

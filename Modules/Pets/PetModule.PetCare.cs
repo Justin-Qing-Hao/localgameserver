@@ -31,7 +31,7 @@ internal sealed partial class PetModule
             if (remaining < need) break;
             if (level == cap)
             {
-                // A pet at its owner's level can fill the current bar.
+                // 宠物与主人同级时仍可填满本级经验条。
                 credited -= (int)(remaining-need);
                 remaining = need;
                 break;
@@ -158,7 +158,7 @@ internal sealed partial class PetModule
         var result=new JsonObject{["code"]=200,["consume"]=PetCost(item)};
         if(remove)
         {
-            // Flash Number may arrive as a decimal JSON number instead of Int32.
+            // Flash 的 Number 可能写成带小数点的 JSON 数字，不能只按 Int32 读取。
             if(!decimal.TryParse(request["skillId"]?.ToString(), System.Globalization.NumberStyles.Float,
                 System.Globalization.CultureInfo.InvariantCulture, out var skill) ||
                 skill<=0 || skill>int.MaxValue || decimal.Truncate(skill)!=skill)
@@ -230,7 +230,7 @@ internal sealed partial class PetModule
 		{
 			return Error(500, $"Not enough pet training fruit ({fruit.Id})");
 		}
-		// PetTrain defines each upgrade by current level and star rating, as in PHTrainView.
+		// 按客户端 PHTrainView 的查询方式，用当前等级和星级共同定位 PetTrain 培养档位。
 		int quality = ReadInt(pet, "quality", 0);
 		int Level(string key) => Math.Max(0, ReadInt(pet[key] as JsonObject, "level", 0));
 		var eligible = fruit.Rolls.Where(roll =>

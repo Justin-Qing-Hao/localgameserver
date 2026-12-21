@@ -15,6 +15,7 @@ internal sealed partial class GameState
 		lock (stateGate)
 		{
 			if (Stages.CheckCopyAccess(route, payload) is JsonObject blocked) return blocked;
+			// 只有抛出异常才会恢复快照。直接返回业务错误会保留已做的修改，处理器应在写入前完成校验。
 			var previousUser = user.DeepClone().AsObject();
 			var previousInfo = info.DeepClone().AsObject();
 			var snapshot = RuntimeStateGuard.Capture(this);
@@ -39,6 +40,7 @@ internal sealed partial class GameState
 				info = previousInfo;
 				snapshot.Restore(this);
 				DiagnosticLog.Write("[state] rolled back route=" + route + ": " + error.Message);
+				// 处理器可能已经保存过中间状态。尽力将恢复的主档写回，失败时另记诊断日志。
 				try { Save(); }
 				catch (Exception saveError)
 				{
@@ -75,6 +77,7 @@ internal sealed partial class GameState
 		return null;
 	}
 
+	/// <summary>所有入档模块执行完毕后，再按目标角色的装备和进度整理客户端字段。</summary>
 	private void PrepareEntryResponse(JsonObject entered)
 	{
 		Pets.RepairBagElves(entered);

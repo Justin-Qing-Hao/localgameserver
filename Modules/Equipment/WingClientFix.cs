@@ -9,7 +9,7 @@ internal static class WingClientFix
 		{
 			return;
 		}
-		// The client already receives all activation tiers in the role's base stats.
+		// 入档时各阶激活加成已计入人物基础值，客户端再加一次会导致面板偏高。
 		if (IsWing(wing))
 			foreach (string key in CombatPowerService.RoleKeys) wing.Remove(key);
 		JsonArray jsonArray = (wing["inlayInfo"] as JsonArray) ?? (wing["featherInfo"] as JsonArray);

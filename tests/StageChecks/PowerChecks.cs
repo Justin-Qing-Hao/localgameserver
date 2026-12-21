@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-internal static partial class StageChecks
+internal sealed partial class StageChecks
 {
     private static void CheckPower(GameState game)
     {
@@ -88,5 +88,43 @@ internal static partial class StageChecks
         Check(game.Power.PetScore(fraction)==0, "invalid score");
         Check(game.Power.FeatherScore(new JsonObject { ["atk"]=10, ["hpMax"]=-1 }, role)==120, "feather weights");
         Console.WriteLine("PASS power");
+    }
+
+    // 固定八职业的配置基准，同时检查双角色互不覆盖，宠物战力不叠加到主人。
+    private void TestPower()
+    {
+        Call("connector.roleHandler.createRecord", new() { ["index"]=0, ["roleId1"]=2001 });
+        Enter();
+        CheckPower(game);
+    }
+
+    // 入档面板与重复登录
+    private void TestAudit()
+    {
+        if (!hasSave) PrepareRecord("audit");
+        var auditEntry=Enter();
+        int ScoreRole() => game.Power.Refresh().P1;
+        int score=ScoreRole();
+        var player=game.info["p1"].AsObject();
+        var gear=player["equipments"].AsObject();
+        Check((int)auditEntry["p1"]["fightPower"]==score,"auditEntry score");
+        var panel = game.Power.RoleAttributes(player);
+        foreach(var key in CombatPowerService.RoleKeys)
+            Console.WriteLine($"{key} {Math.Round(panel[key],MidpointRounding.AwayFromZero)} auditEntry base {auditEntry["p1"][key]}");
+        Console.WriteLine($"power {score} pet {gear["pet"]?["fightPower"]}");
+        if (gear["pet"] is JsonObject activePet)
+        {
+            var snapshot=activePet.DeepClone();
+            var again=Enter()["p1"]["equipments"]["pet"];
+            foreach(var key in new[]{"hpMax","atk","phyDef","reHP","fightPower","localLevelBonus"})
+                Check(JsonNode.DeepEquals(snapshot[key],again[key]),"pet reload "+key);
+            gear=game.info["p1"]["equipments"].AsObject();
+        }
+        gear["pet"]=new JsonObject { ["fightPower"]=999999, ["atk"]=9999 };
+        Check(ScoreRole()==score,"active pet affects role");
+        gear.Remove("pet");
+        Check(ScoreRole()==score,"resting pet affects role");
+        var second=Enter();
+        Check(ScoreRole()==score && CombatPowerService.RoleKeys.All(k=>auditEntry["p1"][k]?.ToString()==second["p1"][k]?.ToString()),"passive reload");
     }
 }

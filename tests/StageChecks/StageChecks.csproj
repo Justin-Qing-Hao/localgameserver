@@ -10,6 +10,6 @@
   <ItemGroup>
     <EmbeddedResource Include="ModuleResponses.txt" LogicalName="ModuleResponses" />
     <Compile Include="../SaveFixture.cs" />
-    <Compile Include="../../*.cs;../../Services/*.cs;../../Modules/**/*.cs" Exclude="../../Program.cs" />
+    <ProjectReference Include="../../LocalGameServer.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,7 @@
 # 服务端共用服务
 
+[开发手册](Development.md) · [自动化回归指南](Regression.md)
+
 每个 GameState 创建一组服务。HTTP 充值和游戏连接使用同一实例、同一把 stateGate 锁。切档和错误回滚都会替换 user 或 info，服务按操作读取当前对象，避免继续修改上一份存档。
 
 | 入口 | 职责 |

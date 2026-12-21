@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Text.Json.Nodes;
 
+/// <summary>创建战斗时绑定档位、角色记录和数据编号。拾取和结算前逐项复核，防止同一档位换角后收到旧奖励。</summary>
 internal static class StageSessionGuard
 {
 

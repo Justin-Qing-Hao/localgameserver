@@ -50,6 +50,7 @@ internal sealed class SaveService(GameState state, string path)
         return Path.Combine(Path.GetDirectoryName(path), "independent-records", key + ".json");
     }
 
+    /// <summary>仅未初始化的档位允许缺少快照。已有角色丢失快照时中止切档，避免用新角色覆盖旧进度。</summary>
     internal JsonObject ReadSlot(string key, bool initialized)
     {
         string file = SlotPath(key);

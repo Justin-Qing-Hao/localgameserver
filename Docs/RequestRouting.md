@@ -1,5 +1,7 @@
 # 游戏请求路由
 
+[开发手册](Development.md) · [自动化回归指南](Regression.md)
+
 ## 从客户端路由定位处理代码
 
 PomeloServer 负责协议解码，调用 GameState.Handle。客户端仍使用原来的路由字符串、参数和回包字段。在服务端搜索完整路由名即可定位处理器。涉及多个模块的入口还需查看 GameState.Routing.cs 中的匹配顺序。

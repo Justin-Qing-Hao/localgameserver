@@ -14,6 +14,7 @@ internal static class NetworkChecks
 
     static async Task Main(string[] args)
     {
+        Console.OutputEncoding = Encoding.UTF8;
         var root = Path.GetFullPath(args.Length == 0 ? "bin/x64/Release/air_app" : args[0]);
         // 存档与程序目录分离，确保剧情和技能也从本次客户端对应的配置目录读取。
         var data = Directory.CreateTempSubdirectory("zm5-network-");
@@ -108,16 +109,40 @@ internal static class NetworkChecks
                 return JsonNode.Parse(await result.Content.ReadAsStringAsync());
             }
             var before = JsonNode.Parse(await http.GetStringAsync("/recharge/state"));
-            Check(!(bool)(await Pay("bad-json"))["ok"], "invalid payment");
+            foreach (var body in new[] { "bad-json", """{"amount":0}""", """{"amount":-1}""",
+                """{"amount":100001}""", """{"amount":1.5}""" })
+                Check(!(bool)(await Pay(body))["ok"], "invalid payment " + body);
+            var rejected = JsonNode.Parse(await http.GetStringAsync("/recharge/state"));
+            foreach (var key in new[] { "ticket", "totalRechargeMoney", "rechargeMoney", "vipExp", "vipLevel" })
+                Check(JsonNode.DeepEquals(before[key], rejected[key]), "payment rejection changed " + key);
             var paid = await Pay("""{"amount":1}""");
             Check((int)paid["ticket"] == (int)before["ticket"]+100, "ticket");
+            Check((long)paid["vipExp"] == Math.Min(int.MaxValue, (long)before["vipExp"] + 100), "VIP experience");
+            // 客户端先更新 VIP 等级，再重绘余额。交换推送顺序也会造成界面显示旧等级。
             foreach (string route in new[]{"onVIPUpgrade","onRecharge"})
             {
                 var push = await Receive(4);
                 Check(push[0]==6 && Encoding.UTF8.GetString(push,2,push[1])==route, "push "+route);
+                var payload = JsonNode.Parse(push.AsSpan(2 + push[1]));
+                if (route == "onVIPUpgrade")
+                    Check((int)payload["vip"]["level"] == (int)paid["vipLevel"] &&
+                        (int)payload["vip"]["exp"] == (int)paid["vipExp"], "VIP push");
+                else
+                    Check((int)payload["remain"] == (int)paid["ticket"] &&
+                        (int)payload["total"] == (int)paid["vipExp"], "recharge push");
             }
             var auth = await Request("connector.entryHandler.auth");
             Check((int)auth["user"]["ticket"]==(int)paid["ticket"], "shared wallet");
+            if (!copySave)
+            {
+                await Request("connector.roleHandler.createRecord", """{"index":1,"roleId1":2002}""");
+                foreach (int index in new[] { 1, 0 })
+                {
+                    var reply = await Request("connector.entryHandler.entry", new JsonObject { ["index"] = index }.ToJsonString());
+                    Check((int)reply["info"]["pointTicket"] == (int)paid["ticket"] &&
+                        (int)reply["info"]["vip"]["exp"] == (int)paid["vipExp"], "wallet at slot " + index);
+                }
+            }
             await app.StopAsync(token);
             Check(await socket.ReadAsync(new byte[1], token)==0, "connection shutdown");
             Console.WriteLine("PASS simulated payment, both pushes, shared wallet and shutdown");

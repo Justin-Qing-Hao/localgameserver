@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
-/// <summary>Fairy activation, feeding, evolution, halo and normalisation.</summary>
+/// <summary>处理幻兽激活、喂养、进化和光环，并校正旧存档的幻兽字段。</summary>
 internal static class FairyContract
 {
 	internal static JsonObject ActivateFairy(GameState s, JsonObject payload)

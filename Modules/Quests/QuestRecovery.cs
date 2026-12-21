@@ -92,7 +92,7 @@ internal static class QuestRecovery
 		}
 		JsonObject table = Config(state);
 		int num = 0;
-		// Follow the configured chains, including stages completed before an earlier reward was claimed.
+		// 按配置追踪任务链，补算领取前置奖励之前已经通关的后续关卡。
 		var passed = new HashSet<int>();
 		foreach (var record in jsonArray2)
 			if (N(record?["passNum"], 0) > 0) passed.Add(N(record["id"]));
@@ -249,7 +249,7 @@ internal static class QuestRecovery
 	private static void AppendChanges(GameState state, JsonObject result, JsonArray before)
 	{
 		JsonArray jsonArray = result["__storyEvents"] as JsonArray;
-		// The client must see newly unlocked quests before their completion notifications.
+		// 先通知客户端新增任务，再发送完成事件，否则客户端找不到目标任务。
 		var added = new JsonArray();
 		var table = Config(state);
 		var prior = new Dictionary<int, JsonObject>();
@@ -275,8 +275,8 @@ internal static class QuestRecovery
 				continue;
 			}
 			JsonObject jsonObject2 = prior.GetValueOrDefault(N(jsonObject["id"]));
-			// onQuestFinish updates existing client tasks using the supplied status and progress.
-			// Newly accepted tasks already carry their initial progress in onQuestNew.
+			// onQuestFinish 用状态和进度刷新已有任务。
+			// 新接任务的初始进度已经随 onQuestNew 下发。
 			int status = N(jsonObject["status"]);
 			if (status != 2 && !(status == 1 && jsonObject2 != null && N(jsonObject2["status"]) == 1))
 				continue;

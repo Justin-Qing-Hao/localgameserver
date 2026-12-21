@@ -318,7 +318,7 @@ internal static class DailyHandlerContract
 		int balance = Balance(s,"ticket");
 		if (cost<=0 || balance<cost) return Error("点券不足或购买价格无效");
 		var group = Writable(s)["groups"][key].AsObject();
-		// Negative daily usage represents prepaid runs, shared by all maps in this group.
+		// 同组地图共享已用次数，负值代表预购的额外次数，读取时不能截断到零。
 		int used = Used(group);
 		if (used < 4-int.MaxValue+count) return Error("剩余次数过多");
 		group["used"] = used-count;

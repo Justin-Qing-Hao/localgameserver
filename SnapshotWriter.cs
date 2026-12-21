@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+/// <summary>将 JSON 分块写入目标流，避开整份存档转成字符串再编码的额外内存开销。</summary>
 internal sealed class SnapshotWriter : IBufferWriter<byte>
 {
 
@@ -76,6 +77,7 @@ internal sealed class SnapshotWriter : IBufferWriter<byte>
 		utf8JsonWriter.Flush();
 	}
 
+	/// <summary>先在同目录写完并关闭临时文件，再替换目标。原子性仅限单个文件，主档与角色快照分别写入。</summary>
 	internal static void WriteAtomic(string path, Action<Stream> write)
 	{
 		string text = path + ".new-" + Guid.NewGuid().ToString("N");

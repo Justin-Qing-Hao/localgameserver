@@ -1,5 +1,7 @@
 # 属性与战力计算
 
+[开发手册](Development.md) · [自动化回归指南](Regression.md)
+
 每个 GameState 持有一份 [CombatPowerService](../Services/CombatPowerService.cs)。服务在构造时读取配置，只保留权重和职业系数。切档、回滚、装备变更后调用时重新读取当前角色，计算出的面板不跨请求复用。
 
 ## 入口选择

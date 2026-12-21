@@ -1,5 +1,7 @@
 # LocalGameServer 重构说明
 
+> 本文保留早期重构记录，部分充值字段、路由位置和单文件发布步骤已过时。当前开发和发布请查阅 [项目首页](README.md)、[开发手册](Docs/Development.md) 和 [自动化回归指南](Docs/Regression.md)。
+
 ## 0.1 本地充值（模拟）——充值入口全部改走本地网页
 
 客户端所有充值入口（`PlatformManager.goTopUp()` / `Unify.goTopUp()` / GM 面板）

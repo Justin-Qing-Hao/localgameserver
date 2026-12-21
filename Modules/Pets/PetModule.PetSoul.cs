@@ -73,7 +73,7 @@ internal sealed partial class PetModule
         var reply=new JsonObject{["code"]=200};
         var soul=bag[key] as JsonObject;
         var attached=gear?["sealedSoul"] as JsonObject;
-        // Resolve by entity ID on every request, including gear worn by resting pets.
+        // 每次按实体编号重新定位装备，休息中的宠物也可能穿着目标装备。
         var pets = new System.Collections.Generic.List<JsonObject>();
         foreach(string role in new[]{"p1","p2"})
             if(game.info[role]?["equipments"]?["pet"] is JsonObject active) pets.Add(active);

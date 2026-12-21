@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 
+/// <summary>单机账户的共享状态。模块持有 GameState 引用，切档或回滚后需重新读取 user 和 info。</summary>
 internal sealed partial class GameState
 {
 	internal enum ResolveKind
@@ -94,6 +95,7 @@ internal sealed partial class GameState
 
 	internal readonly IReadOnlyDictionary<int, PetRelation> petRelations;
 
+	// HTTP 充值和游戏连接可能同时操作同一存档。检查、扣费、发奖和保存必须在同一次加锁内完成。
 	internal readonly object stateGate = new object();
 
 	internal JsonObject user;
@@ -104,6 +106,7 @@ internal sealed partial class GameState
 
 	internal int activeRecordIndex;
 
+	// 洗练预览与目标实体成对保存。确认时重新定位实体，切档时由 RuntimeStateGuard 清除。
 	internal string pendingMagicWeaponEntityId = string.Empty;
 
 	internal JsonObject? pendingMagicWeapon;
@@ -155,6 +158,7 @@ internal sealed partial class GameState
 		fairyCatalog = new FairyCatalog(Config.Root);
 		petDefinitions = LoadPetCatalog(Config.Root);
 		petRelations = LoadPetRelations(Config.Root);
+		// 先建立目录表和服务，再迁移旧档。已有角色在构造末尾会保存，因此测试必须传入副本路径。
 		Storage.Load();
 		NormalizeUserRecords();
 		NormalizeInfo(user);

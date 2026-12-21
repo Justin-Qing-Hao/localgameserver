@@ -2,12 +2,8 @@ using System;
 using System.Text.Json.Nodes;
 
 /// <summary>
-/// VIP progress driven by recharged money.
-///
-/// The rule (as shown by the client's <c>VipModelManager</c>): 1 元 = 100 VIP 经验,
-/// and the level is the highest row in the <c>VIP</c> table whose <c>vipExp</c> threshold
-/// is reached — i.e. every yuan of top-up advances the bar by 100 and filling it
-/// promotes to the next level.
+/// 按累计充值元数换算 VIP 经验。VipModelManager 使用累计经验，
+/// 达到多个门槛时取 VIP 表中已满足条件的最高等级。
 /// </summary>
 internal static class VipProgress
 {
@@ -16,7 +12,7 @@ internal static class VipProgress
 	/// <summary>经验 = 充值元数 × 100（与 1 元 = 100 点券同一口径）。</summary>
 	internal const int ExpPerYuan = 100;
 
-	/// <summary>Resolves the VIP state for a cumulative recharge amount (yuan).</summary>
+	/// <summary>根据累计元数计算等级和经验，返回独立的回包对象。</summary>
 	internal static JsonObject Resolve(GameState s, int rechargeMoney)
 	{
 		int exp = (rechargeMoney > 0) ? (int)Math.Min(int.MaxValue, (long)rechargeMoney * ExpPerYuan) : 0;
@@ -45,7 +41,7 @@ internal static class VipProgress
 		return level;
 	}
 
-	/// <summary>Re-derives <c>info.vip</c> from the account's cumulative recharge.</summary>
+	/// <summary>按账户累计充值更新当前角色的 <c>info.vip</c>。</summary>
 	internal static JsonObject Apply(GameState s, int rechargeMoney)
 	{
 		JsonObject jsonObject = Resolve(s, rechargeMoney);
@@ -53,7 +49,7 @@ internal static class VipProgress
 		return jsonObject;
 	}
 
-	/// <summary>Threshold of the next level, or 0 when already at the cap.</summary>
+	/// <summary>下一等级的累计经验门槛，满级返回零。</summary>
 	internal static int NextThreshold(GameState s, int level)
 	{
 		if (level >= MaxLevel)

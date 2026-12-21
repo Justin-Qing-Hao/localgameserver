@@ -183,7 +183,7 @@ internal sealed partial class EquipmentModule
 		{
 			if (game.pendingRune == null || game.pendingRuneEntityId != key || ReadInt(game.pendingRune,"id",0)!=id)
 				return Error(400,"请先洗练灵符");
-			// Only change the rolled attributes, preserving slot and ownership if the rune moved.
+			// 预览期间灵符可能已移动。只写回洗练属性，保留当前槽位和归属。
 			foreach (var attr in rule["attributes"].ToString().Split(';'))
 				rune[attr] = game.pendingRune[attr].DeepClone();
 			game.pendingRune = null;

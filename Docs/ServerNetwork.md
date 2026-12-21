@@ -1,5 +1,7 @@
 # 服务端网络层
 
+[开发手册](Development.md) · [自动化回归指南](Regression.md)
+
 ## 启动和目录
 
 入口为 Program.CreateServer。ASP.NET Core 8 管理 HTTP 和两个 TCP 后台服务。服务只监听回环地址，保留启动器检查的 /index.html。端口占用导致启动失败时，查看 Server/data/diagnostics.log。
