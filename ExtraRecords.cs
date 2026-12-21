@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 
 internal static class ExtraRecords
 {
@@ -275,11 +274,6 @@ internal static class ExtraRecords
 		int value = Number(jsonArray[index]?["p1"]?["charId"], fallback);
 		int num = Math.Abs(value) % 10;
 		return (num >= 1 && num <= 8) ? (2000 + num) : 2001;
-	}
-
-	internal static Task<bool> OfflineAsset()
-	{
-		return Task.FromResult(result: false);
 	}
 
 	internal static void AtomicSave(GameState state)

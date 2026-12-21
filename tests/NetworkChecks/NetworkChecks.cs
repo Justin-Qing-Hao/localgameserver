@@ -1,0 +1,123 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Hosting;
+
+/// <summary>用真实 HTTP/TCP 连接验证 Flash 协议。测试只向临时存档写入角色和点券。</summary>
+internal static class NetworkChecks
+{
+    static void Check(bool condition, string name)
+    {
+        if (!condition) throw new Exception(name);
+    }
+
+    static async Task Main(string[] args)
+    {
+        var root = Path.GetFullPath(args.Length == 0 ? "bin/x64/Release/air_app" : args[0]);
+        // 剧情模块按 Server/data 的相对层级查找同级 config，测试目录也要保持该布局。
+        var data = Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N")));
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var token = deadline.Token;
+        try
+        {
+            // 可选的第二个参数只作为只读来源，所有写入都落在新建的测试目录。
+            bool copySave = args.Length > 1;
+            if (copySave) File.Copy(args[1], Path.Combine(data.FullName, "savegame.json"));
+            using var pomelo = new TcpListener(IPAddress.Loopback, 0);
+            using var policy = new TcpListener(IPAddress.Loopback, 0);
+            pomelo.Start();
+            policy.Start();
+            int pomeloPort = ((IPEndPoint)pomelo.LocalEndpoint).Port;
+            int policyPort = ((IPEndPoint)policy.LocalEndpoint).Port;
+            pomelo.Stop();
+            policy.Stop();
+            await using var app = Program.CreateServer(root, data.FullName, 0, pomeloPort, policyPort);
+            await app.StartAsync(token);
+            using var http = new HttpClient(new HttpClientHandler { UseProxy = false })
+            {
+                BaseAddress = new Uri(app.Urls.Single()), Timeout = TimeSpan.FromSeconds(15)
+            };
+            Check((await http.GetStringAsync("/")).Contains("game.swf"), "index");
+            Check((await http.GetStringAsync("/index.html")).Contains("game.swf"), "launcher");
+            var swf = await http.GetAsync("/game.swf?v=171");
+            Check(swf.Content.Headers.ContentType.MediaType == "application/x-shockwave-flash"
+                && swf.Headers.CacheControl.NoStore && swf.Headers.Contains("Access-Control-Allow-Origin")
+                && (await swf.Content.ReadAsByteArrayAsync()).SequenceEqual(File.ReadAllBytes(Path.Combine(root, "game.swf"))), "SWF");
+            Check((await http.GetAsync("/assets/zm5-missing-check.swf")).StatusCode == HttpStatusCode.NotFound, "404");
+            Check((await http.GetAsync("/__zm5st/S17_error")).Content.Headers.ContentType.MediaType == "image/gif", "trace");
+            Check(await http.GetStringAsync("/activity-display.json") == "{}", "activity");
+            Check((await http.GetStringAsync("/recharge/")).Contains("充值"), "recharge");
+            Check((await http.GetAsync("/recharge/pay")).StatusCode == HttpStatusCode.MethodNotAllowed, "pay method");
+            Console.WriteLine("PASS HTTP");
+
+            using var policyClient = new TcpClient();
+            await policyClient.ConnectAsync(IPAddress.Loopback, policyPort, token);
+            var policyStream = policyClient.GetStream();
+            await policyStream.WriteAsync("<policy-file-request/>\0"u8.ToArray(), token);
+            using var reader = new StreamReader(policyStream);
+            Check((await reader.ReadToEndAsync(token)).EndsWith("</cross-domain-policy>\0", StringComparison.Ordinal), "policy");
+
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, pomeloPort, token);
+            var socket = client.GetStream();
+            async Task<byte[]> Receive(int type)
+            {
+                byte[] header = new byte[4];
+                await socket.ReadExactlyAsync(header, token);
+                Check(header[0] == type, "frame type");
+                byte[] bytes = new byte[(header[1]<<16) | (header[2]<<8) | header[3]];
+                await socket.ReadExactlyAsync(bytes, token);
+                return bytes;
+            }
+            // 手写客户端帧，覆盖拆包、粘包、多字节请求编号和大于 64 KiB 的入档回包。
+            await socket.WriteAsync(new byte[]{1,0}, token);
+            await socket.WriteAsync(new byte[]{0,2,123,125}, token);
+            var greeting = JsonNode.Parse(await Receive(1));
+            Check((int)greeting["code"] == 200 && (int)greeting["sys"]["heartbeat"] == 60, "handshake");
+            await socket.WriteAsync(new byte[]{2,0,0,0,3,0,0,0}, token);
+            Check((await Receive(3)).Length == 0, "heartbeat");
+            async Task<JsonNode> Request(string route, string payload = "{}")
+            {
+                byte[] body = [0, 0xac, 2, (byte)route.Length, ..Encoding.UTF8.GetBytes(route+payload)];
+                byte[] packet = [4, 0, 0, checked((byte)body.Length), ..body];
+                await socket.WriteAsync(packet, token);
+                var reply = await Receive(4);
+                Check(reply[0]==4 && reply[1]==0xac && reply[2]==2, "response id");
+                var obj = JsonNode.Parse(reply.AsSpan(3));
+                Check((int)obj["code"]==200, route+" "+obj["code"]+" "+obj["msg"]+" "+obj["error"]);
+                return obj;
+            }
+            Check((int)(await Request("gate.gateHandler.queryEntry"))["port"]==3010,"game port");
+            await Request("connector.entryHandler.auth");
+            if (!copySave) await Request("connector.roleHandler.createRecord", """{"index":0,"roleId1":2001}""");
+            var entered = await Request("connector.entryHandler.entry", """{"index":0}""");
+            Check(entered["info"]?["localMall"]?["3"] != null, "entry");
+            Console.WriteLine("PASS policy, handshake, heartbeat, login, entry (" + (copySave ? "save copy" : "new record") + ")");
+
+            async Task<JsonNode> Pay(string body)
+            {
+                using var result = await http.PostAsync("/recharge/pay", new StringContent(body, Encoding.UTF8, "application/json"));
+                return JsonNode.Parse(await result.Content.ReadAsStringAsync());
+            }
+            var before = JsonNode.Parse(await http.GetStringAsync("/recharge/state"));
+            Check(!(bool)(await Pay("bad-json"))["ok"], "invalid payment");
+            var paid = await Pay("""{"amount":1}""");
+            Check((int)paid["ticket"] == (int)before["ticket"]+100, "ticket");
+            foreach (string route in new[]{"onVIPUpgrade","onRecharge"})
+            {
+                var push = await Receive(4);
+                Check(push[0]==6 && Encoding.UTF8.GetString(push,2,push[1])==route, "push "+route);
+            }
+            var auth = await Request("connector.entryHandler.auth");
+            Check((int)auth["user"]["ticket"]==(int)paid["ticket"], "shared wallet");
+            await app.StopAsync(token);
+            Check(await socket.ReadAsync(new byte[1], token)==0, "connection shutdown");
+            Console.WriteLine("PASS simulated payment, both pushes, shared wallet and shutdown");
+        }
+        finally
+        {
+            data.Delete(recursive:true);
+        }
+    }
+}

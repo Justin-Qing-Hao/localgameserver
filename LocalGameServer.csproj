@@ -13,53 +13,8 @@
     <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
     <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
   </PropertyGroup>
-  <PropertyGroup />
   <ItemGroup>
-    <!-- local tooling / probe output must never take part in the build -->
-    <Compile Include="*.cs;Properties\*.cs" />
-    <Compile Remove="_run*\**" />
-    <Compile Remove="publish\**" />
-    <None Remove="_analysis\**" />
-  </ItemGroup>
-  <ItemGroup>
-    <Reference Include="System.Collections">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Collections.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Text.Json">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Text.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Linq">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Linq.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Net.Sockets">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Net.Sockets.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Console">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Console.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Net.Http">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Net.Http.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Threading">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Threading.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Memory">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Memory.dll</HintPath>
-    </Reference>
-    <Reference Include="System.IO.Compression">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.IO.Compression.dll</HintPath>
-    </Reference>
-    <Reference Include="System.IO.Compression.ZipFile">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.IO.Compression.ZipFile.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Net.Primitives">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Net.Primitives.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Text.RegularExpressions">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Text.RegularExpressions.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Security.Cryptography">
-      <HintPath>C:\Program Files\dotnet\shared\Microsoft.NETCore.App\8.0.34\System.Security.Cryptography.dll</HintPath>
-    </Reference>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs" />
   </ItemGroup>
 </Project>
