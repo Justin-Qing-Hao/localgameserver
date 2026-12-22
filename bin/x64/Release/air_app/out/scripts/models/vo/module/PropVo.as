@@ -1,6 +1,9 @@
 package models.vo.module
 {
    import com.wdcgame.utils.VoBasic;
+   import com.peachpit.aas3wdp.iterators.IIterator;
+   import com.ywxgame.models.manager.RefineEquipManager;
+   import modules.abc.AttrManager;
    
    public class PropVo extends VoBasic
    {
@@ -86,6 +89,28 @@ package models.vo.module
             attributeV1 = id == 101000020 ? "trialStone" : "lingyu";
             attributeV2 = "1";
          }
+      }
+
+      // 灵玉的强化等级属于镶嵌槽，背包中的叠放数量只影响售价。
+      public function tooltipDescription(data:Object) : String
+      {
+         if(propSubType != 3 || !ItemVoManager.getIns().hasConfigVoById(id,"SpiritOrbAtt")) return describe;
+         var level:int = data && data.hasOwnProperty("level") ? int(data.level) : 0;
+         var values:Object = RefineEquipManager.getIns().getSpiritOrbAttrsSplit(id,level);
+         var lines:Array = [];
+         var fields:IIterator = AttrManager.iterator;
+         fields.reset();
+         while(fields.hasNext())
+         {
+            var key:String = String(fields.next());
+            if(!values.base.hasOwnProperty(key)) continue;
+            var base:Number = values.base[key];
+            var bonus:Number = values.add[key];
+            var line:String = AttrManager.attributeToName(key) + "：" + (base + bonus);
+            if(bonus > 0) line += " (" + base + "+" + bonus + ")";
+            lines.push(line);
+         }
+         return lines.length ? lines.join("\n") : describe;
       }
 
       public function get clone() : PropVo

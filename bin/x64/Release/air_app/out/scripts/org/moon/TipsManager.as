@@ -1024,7 +1024,7 @@ class BackpackTips extends BasicTips
       if(prop.propVo)
       {
          _loc84_.text = prop.propVo.nameType;
-         _loc14_ = prop.propVo.describe;
+         _loc14_ = prop.propVo.tooltipDescription(prop.data);
          if(prop.propType == 1000)
          {
             setTextField(_loc40_.text + "：" + _loc27_.count,_loc55_,_loc12_,6233605);
