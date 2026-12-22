@@ -1,13 +1,14 @@
-# V486 客户端资源核对与单机版 V1.0.31
+# V486 客户端资源核对与单机版 V1.0.32
 
-## 本次更新范围
+## 已接入的资源
 
-以 new.har 的资源正文、20261221_1 资源清单和本地目录为准。220 项游戏资源中，173 项与本地一致，37 项带有可用的更新内容，10 项没有正文。已将 37 个文件写入 air_app/assets，并生成单机版清单。未用空响应覆盖本地文件。
+V1.0.31 已从 new.har 导入 37 个资源。V1.0.32 对 new1.har 的 290 条 assets 请求逐项比对，284 条与本地相同，4 条未包含正文，2 条提供了缺失的新版配置和公共控件。另从 png 目录补齐 21 张 50×50 的玄虚装备图标。八个角色共 24 张图标均在 AIR 中逐张加载并核对配方。
 
-- 底栏切换到玄铸台和新版高级挑战。原锻造及精英、噩梦仍可从新界面切回。绝煞、浩劫按截图显示“后续版本开启”。
-- 玄铸台按 1P 角色展示玄虚系列打造配方、属性范围及背包材料数。五个标签可浏览，涉及扣费、强化、打造、洗炼、继承及蕴玉的数据写入尚未实现。背包可切换查看灵装栏。点击昵称可改名。
-- 麒麟崖使用 81 → 1097 两张地图。通关七星殿后可进入，首领房胜利计入第 81 关。配置来自 cg1_20261214_1 的 Dungeon 表，服务端将首领房前置也设为 80，防止绕过七星殿。现有两关的 dropId 都为 -1，未取得正式掉落组，不能根据 showItemIds 认定概率、数量和经验。
-- AIR 隔离测试覆盖地图与动画加载、角色资源解包、新旧界面切换、配方与材料、背包切换。临时存档回归覆盖入场门槛、失败、首领结算和重载。未完成玩家实战通关验证。
+- 玄铸台的打造页按角色显示装备图标、属性范围、材料图标以及持有和所需数量。当前仍是配方预览，未开放实际打造、强化、洗炼、继承和蕴玉操作。右上角可切回原锻造。
+- 麒麟崖沿用 81 → 1097 两张地图。七星殿和隐藏首领房都指向 81。新增小怪掉落组 266 至 269 及武吉掉落组 1151，武吉帛基础掉率为 50%。同步任务 82「麒麟仙崖」与奖励 10081，原有通关记录按任务链恢复，需手动领奖。
+- 游戏资源清单使用 material_20261221_1.swf 和 cg1_20261221_1_local.swf。单机配置以 20261214_1 为基础，合入 20261221_1 的麒麟崖、怪物技能、掉落和灵装相关表。保留原有主城、七星殿战斗资源、等级、背包容量和商城配置。原始 HAR 与存档均未改动。
+- 客户端构建工具见 tools/ClientConfig/V486/zmair.as。用独立 AIR 工程运行，应用目录中的 old.swf 对应 cg1_20261214_1.swf，new.swf 对应 new1.har 提供的 cg1_20261221_1.swf。输出到应用存储目录。在 AIR 中重新解包并比对合并结果后再用于单机版。
+- 已在临时存档验证前置、怪物掉落、首领房结算、任务奖励及重复领取限制。未进行完整的手动实战通关。
 
 ## 优先补抓
 
@@ -16,9 +17,7 @@
 | 文件 | 现状及影响 |
 | --- | --- |
 | `v4860ee.swf` | HAR 无正文。缺新版灵装操作、界面和副本逻辑参考，保留已修改的单机 game.swf。 |
-| `assets/data/cg1_20261221_1.swf` | 缺新版配置，需核对麒麟崖掉落、技能与灵装规则。 沿用 `assets/data/cg1_20261214_1.swf`。 |
 | `assets/ui/scene7_20261221_1.swf` | 缺新版玉虚宫场景，现有场景已有第 81 关入口。 沿用 `assets/ui/scene7_20261214_1.swf`。 |
-| `assets/module/material_20261221_1.swf` | 缺新版公共控件，已使用原有装备格。 沿用 `assets/module/material_20261214_1.swf`。 |
 | `assets/module/person_20261221_1.swf` | 未抓取其他人物资料面板。 沿用 `assets/module/person_20260817_1.swf`。 |
 | `assets/module/collect_20261221_1.swf` | 未抓取收藏模块。 沿用 `assets/module/collect_20250616_1.swf`。 |
 | `assets/module/holidayWelfare_20261221_1.swf` | 未抓取节日福利模块。 沿用 `assets/module/holidayWelfare_20261012_1.swf`。 |
@@ -26,39 +25,48 @@
 
 ## 由本地配置引用的灵装资源
 
-以下路径以 air_app 为根目录，按 Equipment、Prop、Resource 和 Equ2Refine 的引用逐项比对。缺少模型路径不代表每个模型一定会在当前预览中加载。只有第一名角色的三张玄虚图标和翠虚石图标已在本次 HAR 中取得。
+以下路径以 air_app 为根目录。装备图标已齐，表中 24 个模型路径来自 Resource.normal，当前打造预览不依赖它们。另缺 5 张材料及灵玉小图，原版新配置还引用了 assets/icon/prop/max/ 下的 101213001.png、101214001.png 和 101215001.png 三张大图。
 
 | 物品 | 缺少的图标 | 缺少的模型 |
 | --- | --- | --- |
 | 玄虚灵甲 | 已有 | `assets/man/2001/armor10_1.swf` |
 | 玄虚灵冠 | 已有 | `assets/man/2001/helmet10_1.swf` |
 | 玄虚灵棒 | 已有 | `assets/man/2001/weapon10_1.swf` |
-| 玄虚袈裟 | `assets/icon/prop/113002001.png` | `assets/man/2002/armor10_1.swf` |
-| 玄虚僧帽 | `assets/icon/prop/113002002.png` | `assets/man/2002/helmet10_1.swf` |
-| 玄虚禅杖 | `assets/icon/prop/113002003.png` | `assets/man/2002/weapon10_1.swf` |
-| 玄虚灵袍 | `assets/icon/prop/113003001.png` | `assets/man/2003/armor10_1.swf` |
-| 玄虚灵扣 | `assets/icon/prop/113003002.png` | `assets/man/2003/helmet10_1.swf` |
-| 玄虚灵刃 | `assets/icon/prop/113003003.png` | `assets/man/2003/weapon10_1.swf` |
-| 玄虚仙袍 | `assets/icon/prop/113004001.png` | `assets/man/2004/armor10_1.swf` |
-| 玄虚冠帽 | `assets/icon/prop/113004002.png` | `assets/man/2004/helmet10_1.swf` |
-| 玄虚灵枪 | `assets/icon/prop/113004003.png` | `assets/man/2004/weapon10_1.swf` |
-| 玄虚铠 | `assets/icon/prop/113005001.png` | `assets/man/2005/armor10_1.swf` |
-| 玄虚盔 | `assets/icon/prop/113005002.png` | `assets/man/2005/helmet10_1.swf` |
-| 玄虚钉耙 | `assets/icon/prop/113005003.png` | `assets/man/2005/weapon10_1.swf` |
-| 玄虚衫 | `assets/icon/prop/113006001.png` | `assets/man/2006/armor10_1.swf` |
-| 玄虚箍 | `assets/icon/prop/113006002.png` | `assets/man/2006/helmet10_1.swf` |
-| 玄虚铲 | `assets/icon/prop/113006003.png` | `assets/man/2006/weapon10_1.swf` |
-| 玄虚锦衣 | `assets/icon/prop/113007001.png` | `assets/man/2007/armor10_1.swf` |
-| 玄虚玉冠 | `assets/icon/prop/113007002.png` | `assets/man/2007/helmet10_1.swf` |
-| 玄虚剑 | `assets/icon/prop/113007003.png` | `assets/man/2007/weapon10_1.swf` |
-| 玄虚裳 | `assets/icon/prop/113008001.png` | `assets/man/2008/armor10_1.swf` |
-| 玄虚发饰 | `assets/icon/prop/113008002.png` | `assets/man/2008/helmet10_1.swf` |
-| 玄虚伞 | `assets/icon/prop/113008003.png` | `assets/man/2008/weapon10_1.swf` |
+| 玄虚袈裟 | 已有 | `assets/man/2002/armor10_1.swf` |
+| 玄虚僧帽 | 已有 | `assets/man/2002/helmet10_1.swf` |
+| 玄虚禅杖 | 已有 | `assets/man/2002/weapon10_1.swf` |
+| 玄虚灵袍 | 已有 | `assets/man/2003/armor10_1.swf` |
+| 玄虚灵扣 | 已有 | `assets/man/2003/helmet10_1.swf` |
+| 玄虚灵刃 | 已有 | `assets/man/2003/weapon10_1.swf` |
+| 玄虚仙袍 | 已有 | `assets/man/2004/armor10_1.swf` |
+| 玄虚冠帽 | 已有 | `assets/man/2004/helmet10_1.swf` |
+| 玄虚灵枪 | 已有 | `assets/man/2004/weapon10_1.swf` |
+| 玄虚铠 | 已有 | `assets/man/2005/armor10_1.swf` |
+| 玄虚盔 | 已有 | `assets/man/2005/helmet10_1.swf` |
+| 玄虚钉耙 | 已有 | `assets/man/2005/weapon10_1.swf` |
+| 玄虚衫 | 已有 | `assets/man/2006/armor10_1.swf` |
+| 玄虚箍 | 已有 | `assets/man/2006/helmet10_1.swf` |
+| 玄虚铲 | 已有 | `assets/man/2006/weapon10_1.swf` |
+| 玄虚锦衣 | 已有 | `assets/man/2007/armor10_1.swf` |
+| 玄虚玉冠 | 已有 | `assets/man/2007/helmet10_1.swf` |
+| 玄虚剑 | 已有 | `assets/man/2007/weapon10_1.swf` |
+| 玄虚裳 | 已有 | `assets/man/2008/armor10_1.swf` |
+| 玄虚发饰 | 已有 | `assets/man/2008/helmet10_1.swf` |
+| 玄虚伞 | 已有 | `assets/man/2008/weapon10_1.swf` |
 | 清玉石 | `assets/icon/prop/101005302.png` | — |
 | 玄金石 | `assets/icon/prop/101005303.png` | — |
 | 一阶培元玉 | `assets/icon/prop/101213001.png` | — |
 | 一阶破玄玉 | `assets/icon/prop/101214001.png` | — |
 | 一阶清灵玉 | `assets/icon/prop/101215001.png` | — |
+
+## 原始新版配置中尚未取得的替换资源
+
+这些文件只在相应的新配置下需要，当前单机版继续使用已有版本。
+
+- 主城地图 assets/map/No_0-1_shengdan、No_0-3_shengdan 的 .tmx 和 .swf。
+- 主城 NPC 目录 assets/man/2501、2502、2515、2516 下的 1_xuejing.swf。
+- assets/man/19162 下的 skill_V486.swf、skill1_V486.swf。
+- assets/man/19169 下的 1_V486.swf、skill_V486.swf、skill1_V486.swf、skill2_V486.swf。
 
 ## 旧清单中已经缺失的 42 项
 

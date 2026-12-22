@@ -15,6 +15,7 @@ package localfix
    import flash.text.TextFormat;
    import models.vo.module.ItemVoManager;
    import modules.utils.CreateComponent;
+   import modules.utils.IconLoad;
    import modules.utils.MaterialManager;
    import modules.utils.Unify;
 
@@ -87,6 +88,7 @@ package localfix
                data.help = Unify.tip(1295);
                data.rows = [];
                data.equipment = ItemVoManager.getIns().getConfigJsonByName("Equipment");
+               data.resources = ItemVoManager.getIns().getConfigJsonByName("Resource");
                data.materials = [];
                var role:int = Unify.u1.charId % 10;
                for(var i:int = 0; i < 3; ++i)
@@ -94,10 +96,10 @@ package localfix
                   var row:Object = Unify.vo(6001 + (role - 1) * 3 + i,"Compose");
                   if(row) data.rows.push(row);
                }
-               for each(var id:int in [101005301,101005302,101005303,101002028,101003028,101004028,101006082,101006083,101006084])
+               for each(var id:int in [101005001,101005301,101005302,101005303,101002028,101003028,101004028,101006082,101006083,101006084])
                {
                   var prop:Object = Unify.vo(id,"Prop");
-                  if(prop) data.materials.push({id:id,title:prop.name,count:Unify.getItemNumById(id)});
+                  if(prop) data.materials.push({id:id,title:prop.name,resourceId:prop.resourceId,count:Unify.getItemNumById(id)});
                }
             }
             display(args[0].loaderInfo.applicationDomain,data);
@@ -305,10 +307,11 @@ package localfix
          {
             MovieClip(recipes.getChildByName(String(i))).gotoAndStop(index == i ? 3 : 1);
          }
-         label(details,row.name,476,130,210);
+         label(details,row.name,476,86,210);
          var equip:Object = state.equipment[row.targetId];
          if(equip)
          {
+            addRecipeIcon(equip.resourceId,581,142,1);
             var keys:Array = ["hpMax","mpMax","atk","phyDef","hit","dodge","critical","toughness","lucky","guardian"];
             var titles:Array = ["生命","魔法","攻击","防御","命中","闪避","暴击","韧性","幸运","守护"];
             var n:int = 0;
@@ -316,11 +319,10 @@ package localfix
             {
                var value:String = String(equip[keys[k]]);
                if(value.indexOf(";") < 0) continue;
-               label(details,titles[k]+"  "+value.replace(";"," ~ "),405 + (n%2)*166,205 + int(n/2)*26,166);
+               label(details,titles[k]+"  "+value.replace(";"," ~ "),498 + (n%2)*145,263 + int(n/2)*27,145);
                ++n;
             }
          }
-         label(details,"所需材料",476,289,210);
          var ids:Array = row.consume_subType.split(",");
          var costs:Array = row.consume_count.split(",");
          for(i = 0; i < ids.length; ++i)
@@ -329,12 +331,30 @@ package localfix
             {
                if(mat.id == int(ids[i]))
                {
-                  label(details,mat.title,442,321+i*33,160);
-                  label(details,mat.count+" / "+costs[i],604,321+i*33,120);
+                  var cx:int = 456 + i*125;
+                  addRecipeIcon(mat.resourceId,cx,364,0.8);
+                  label(details,mat.title,cx-62,384,124);
+                  label(details,mat.count+" / "+costs[i],cx-62,405,124);
                }
             }
          }
-         label(details,"配方预览，暂未开放打造",452,433,260);
+         label(details,"配方预览，暂未开放打造",452,438,260);
+      }
+
+      // 每个图标跟随当前配方移除，快速切换时由 IconLoad 取消旧图片的回调。
+      private function addRecipeIcon(resourceId:int, px:int, py:int, scale:Number) : void
+      {
+         var resource:Object = state.resources[resourceId];
+         if(!resource || !resource.icon2) return;
+         var icon:IconLoad = new IconLoad(details);
+         icon.name = resource.icon2;
+         icon.mouseEnabled = false;
+         icon.mouseChildren = false;
+         icon.x = px;
+         icon.y = py;
+         icon.scaleX = icon.scaleY = scale;
+         icon.isCenter = true;
+         icon.load(icon.getIconUrl(resource.icon2),-25,-25);
       }
 
       private function showHelp(e:MouseEvent) : void

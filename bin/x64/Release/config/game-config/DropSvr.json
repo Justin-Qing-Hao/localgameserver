@@ -20364,5 +20364,55 @@
     "itemProbability": "0.15",
     "itemMaxNum": 1,
     "describe": "七宝玲珑塔第三层BOSS2"
+  },
+  "266": {
+    "featherProbability": "1",
+    "id": 266,
+    "describe": "麒麟崖小怪消耗品",
+    "spirit": "348514",
+    "itemProbability": "3;1;4;2;38",
+    "itemMaxNum": 1,
+    "petEXP": "9079",
+    "itemId": "101014001;101014002;101014003;101014004;-1",
+    "exp": "9079"
+  },
+  "267": {
+    "featherProbability": "1",
+    "id": 267,
+    "describe": "麒麟崖材料木",
+    "itemProbability": "0.0417",
+    "itemId": "101002028",
+    "itemMaxNum": 1,
+    "type": 1
+  },
+  "268": {
+    "featherProbability": "1",
+    "id": 268,
+    "describe": "麒麟崖材料矿",
+    "itemProbability": "0.0417",
+    "itemId": "101003028",
+    "itemMaxNum": 1,
+    "type": 1
+  },
+  "269": {
+    "featherProbability": "1",
+    "id": 269,
+    "describe": "麒麟崖材料布",
+    "itemProbability": "0.0417",
+    "itemId": "101004028",
+    "itemMaxNum": 1,
+    "type": 1
+  },
+  "1151": {
+    "featherProbability": "1",
+    "id": 1151,
+    "describe": "麒麟崖-BOSS",
+    "spirit": "4182165",
+    "itemProbability": "0.5",
+    "itemId": "101006082",
+    "itemMaxNum": 1,
+    "petEXP": "108940",
+    "type": 1,
+    "exp": "108940"
   }
 }

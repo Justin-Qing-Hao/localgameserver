@@ -18,7 +18,7 @@
 		</item>
 		<item>
 			<name>config</name>
-			<url>assets/data/cg1_20261214_1.swf</url>
+			<url>assets/data/cg1_20261221_1_local.swf</url>
 			<type>fz</type>
 		</item>
 		<item>
@@ -74,7 +74,7 @@
 		</item>
 		<item>
 			<name>material</name>
-			<url>assets/module/material_20261214_1.swf</url>
+			<url>assets/module/material_20261221_1.swf</url>
 			<type>swf</type>
 		</item>
 		<item>

@@ -365,9 +365,20 @@ internal sealed partial class StageChecks
             Check(!(bool)Call("canEnterCopy",new(){["mid"]=id})["canEnter"],"Qilin Cliff gate "+id);
             Call("createSinglePlayerCopy",new(){["mid"]=id,["rnd"]=123},false);
         }
-        ProgressConsistency.RecordWin(game,80,3,7);
+        // 模拟已打完七星殿、尚未进入麒麟崖的旧存档。
+        for(int id=10;id<=80;id++) ProgressConsistency.RecordWin(game,id,3,7);
+        QuestRecovery.Normalize(game);
+        Check(game.Stages.StageParent(1096)==80 && Status(81)==2 && Status(82)==1,"Qilin Cliff quest chain");
         Check(game.Stages.StageParent(1097)==81 && game.Stages.StageParent(81)==81,"Qilin Cliff parent");
         Check((bool)Call("canEnterCopy",new(){["mid"]=81})["canEnter"],"Qilin Cliff unlock");
+        var enemies=game.Stages.BuildCopyDrops(81,123);
+        Check(enemies.Count(x=>x["subType"].ToString()=="exp" && (int)x["count"]==9079)==48,
+            "Qilin Cliff monster drops");
+        var bossDrops=game.Stages.BuildCopyDrops(1097,123);
+        Check(bossDrops.Any(x=>x["subType"].ToString()=="spirit" && (int)x["count"]==4182165),
+            "Qilin Cliff boss drops");
+        Check(game.dropCatalog.TryGet(1151,out var boss) && boss.SelectItem(499999)==101006082 &&
+            boss.SelectItem(500000)==0,"Qilin Cliff boss material probability");
         Start(81);
         Finish(0);
         Check(!game.Quests.IsDungeonPassed(81),"Qilin Cliff loss");
@@ -375,7 +386,12 @@ internal sealed partial class StageChecks
         Finish(1);
         game=new GameState(path,cfg);
         Enter();
-        Check(game.Quests.IsDungeonPassed(81),"Qilin Cliff boss reload");
+        Check(game.Quests.IsDungeonPassed(81) && Status(82)==2,"Qilin Cliff boss reload");
+        int cloth=game.GetBagItemCount(101006082);
+        Check(Commit(82)["give"].AsArray().Count==7 && game.GetBagItemCount(101006082)==cloth+18,
+            "Qilin Cliff quest rewards");
+        Commit(82,false);
+        Check(game.GetBagItemCount(101006082)==cloth+18,"duplicate Qilin Cliff rewards");
         Console.WriteLine("Qilin Cliff gate, boss and reload OK");
     }
 }
