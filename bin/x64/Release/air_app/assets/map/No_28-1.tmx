@@ -1,0 +1,843 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="160" height="20" tilewidth="30" tileheight="30" nextobjectid="100">
+ <imagelayer name="背景1" offsetx="0" offsety="0">
+  <image source="编辑素材/背景1.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="2" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="背景2" offsetx="1200" offsety="0">
+  <image source="编辑素材/背景2.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="2" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="背景3" offsetx="2400" offsety="0">
+  <image source="编辑素材/背景3.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="2" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="背景4" offsetx="3600" offsety="0">
+  <image source="编辑素材/背景4.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="2" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="前景3" offsetx="3600" offsety="0">
+  <image source="编辑素材/前景4_门楼.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="4" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="前景1" offsetx="0" offsety="0">
+  <image source="编辑素材/前景1.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="4" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="前景2" offsetx="1200" offsety="0">
+  <image source="编辑素材/前景2.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="4" />
+  </properties>
+ </imagelayer>
+ <imagelayer name="前景桥" offsetx="2400" offsety="0">
+  <image source="编辑素材/前景3.png" width="1200" height="600" />
+  <properties>
+   <property name="layer" type="int" value="4" />
+  </properties>
+ </imagelayer>
+ <objectgroup name="screenStart" visible="0">
+  <object id="1" name="第1屏" type="ScreenRange" x="0" y="0" width="1200" height="600">
+   <properties>
+    <property name="screen" type="int" value="1" />
+   </properties>
+  </object>
+  <object id="6" name="第2屏" type="ScreenRange" x="1200" y="0" width="1200" height="600">
+   <properties>
+    <property name="screen" type="int" value="2" />
+   </properties>
+  </object>
+  <object id="12" name="第3屏" type="ScreenRange" x="2400" y="0" width="1200" height="600">
+   <properties>
+    <property name="screen" type="int" value="3" />
+   </properties>
+  </object>
+  <object id="18" name="第4屏" type="ScreenRange" x="3600" y="0" width="1200" height="600">
+   <properties>
+    <property name="screen" type="int" value="4" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="ground">
+  <object id="92" name="第4屏门楼上部·左石枋端" type="ceiling" x="3939" y="5" width="32" height="73">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+   </properties>
+   <polygon points="0,0 32,0 32,70 0,73" />
+  </object>
+  <object id="93" name="第4屏门楼上部·左斜石枋" type="ceiling" x="3971" y="5" width="51" height="102">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+   </properties>
+   <polygon points="0,0 51,0 51,102 0,70" />
+  </object>
+  <object id="94" name="第4屏门楼上部·左斜石枋与近梁交接" type="ceiling" x="4022" y="5" width="40" height="151">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+   </properties>
+   <polygon points="0,0 40,0 40,151 21,151 0,102" />
+  </object>
+  <object id="2" name="第1屏地面1" type="ground" x="0" y="444" width="380" height="206">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 380,4 380,206 0,206" />
+  </object>
+  <object id="3" name="第1屏地面2" type="ground" x="380" y="448" width="440" height="202">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 440,3 440,202 0,202" />
+  </object>
+  <object id="4" name="第1屏地面3" type="ground" x="820" y="446" width="380" height="204">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,5 380,0 380,204 0,204" />
+  </object>
+  <object id="7" name="第2屏地面1" type="ground" x="1200" y="445" width="310" height="205">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,1 310,0 310,205 0,205" />
+  </object>
+  <object id="8" name="第2屏地面2" type="ground" x="1510" y="431" width="345" height="219">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,14 345,0 345,219 0,219" />
+  </object>
+  <object id="9" name="第2屏地面3" type="ground" x="1855" y="398" width="265" height="252">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,33 265,0 265,252 0,252" />
+  </object>
+  <object id="10" name="第2屏地面4" type="ground" x="2120" y="355" width="280" height="295">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,43 280,0 280,295 0,295" />
+  </object>
+  <object id="13" name="第3屏地面1" type="ground" x="2400" y="345" width="300" height="305">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,10 300,0 300,305 0,305" />
+  </object>
+  <object id="14" name="第3屏地面2" type="ground" x="2700" y="327" width="300" height="323">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,18 300,0 300,323 0,323" />
+  </object>
+  <object id="15" name="第3屏地面3" type="ground" x="3000" y="327" width="300" height="323">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 300,17 300,323 0,323" />
+  </object>
+  <object id="16" name="第3屏地面4" type="ground" x="3300" y="344" width="300" height="306">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 300,14 300,306 0,306" />
+  </object>
+  <object id="19" name="第4屏地面1" type="ground" x="3600" y="358" width="328" height="292">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 328,10 328,292 0,292" />
+  </object>
+  <object id="20" name="第4屏地面2" type="ground" x="3928" y="368" width="402" height="282">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 402,5 402,282 0,282" />
+  </object>
+  <object id="21" name="第4屏地面3" type="ground" x="4330" y="373" width="470" height="277">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="2" />
+    <property name="tag" value="ground" />
+   </properties>
+   <polygon points="0,0 470,13 470,277 0,277" />
+  </object>
+  <object id="28" name="左边界" type="ground" x="-100" y="-100" width="100" height="800">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+    <property name="tag" value="wall" />
+   </properties>
+  </object>
+  <object id="29" name="右边界" type="ground" x="4800" y="-100" width="100" height="800">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+    <property name="tag" value="wall" />
+   </properties>
+  </object>
+  <object id="30" name="顶边界" type="ground" x="0" y="-100" width="4800" height="105">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0" />
+    <property name="elasticity" type="int" value="0" />
+    <property name="staticFriction" type="int" value="0" />
+    <property name="tag" value="wall" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="revivePoint">
+  <object id="5" name="第1屏复活点" type="RevivePoint" x="414" y="405" width="32" height="32">
+   <properties>
+    <property name="screen" type="int" value="1" />
+   </properties>
+  </object>
+  <object id="11" name="第2屏复活点" type="RevivePoint" x="1614" y="397" width="32" height="32">
+   <properties>
+    <property name="screen" type="int" value="2" />
+   </properties>
+  </object>
+  <object id="17" name="第3屏复活点" type="RevivePoint" x="2814" y="310" width="32" height="32">
+   <properties>
+    <property name="screen" type="int" value="3" />
+   </properties>
+  </object>
+  <object id="22" name="第4屏复活点" type="RevivePoint" x="4014" y="326" width="32" height="32">
+   <properties>
+    <property name="screen" type="int" value="4" />
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="prefabs">
+  <object id="31" name="麒麟崖战斗音乐" type="BgMusic" x="0" y="0" width="450" height="600">
+   <properties>
+    <property name="url" value="music/bg/WindsofYuxu.swf" />
+   </properties>
+  </object>
+  <object id="33" name="玩家出生点" type="birth" x="92" y="393" width="32" height="32" />
+  <object id="89" name="通往武吉的传送门" type="Gateway" x="4640" y="306" width="110" height="133">
+   <properties>
+    <property name="bId" value="1097" type="int" />
+    <property name="clearStageOnOpen" value="false" type="bool" />
+    <property name="howEnter_auto" value="false" type="bool" />
+    <property name="howEnter_key" value="w" />
+    <property name="itemId" value="1001" type="int" />
+    <property name="opened" value="false" type="bool" />
+    <property name="prefabs" value="Gateway" />
+    <property name="whoCanEnterTag" value="player;horse" />
+    <property name="zSort" value="0" type="int" />
+    <property name="howOpen_AllClear" type="bool" value="true" />
+   </properties>
+  </object>
+  <object id="99" name="comicStart" type="Cartoon" x="125" y="-547" width="216" height="232">
+   <properties>
+    <property name="active" type="bool" value="true"/>
+    <property name="assetLinks" value="comicStart"/>
+    <property name="assetUrl" value="cartoon/No_28-1_comicStart.swf"/>
+    <property name="checkShow" type="bool" value="true"/>
+    <property name="exitBattle" type="bool" value="false"/>
+    <property name="noAdvance" type="bool" value="true"/>
+    <property name="onPlayerCompleteDestroy" type="bool" value="true"/>
+    <property name="showGameOver" type="bool" value="false"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="triggers">
+  <object id="35" name="01-掌印-第1批" type="manCreater" x="194" y="401" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="1" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="36" name="02-执剑-第1批" type="manCreater" x="290" y="402" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="2" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="37" name="03-执剑-第1批" type="manCreater" x="390" y="403" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="3" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="38" name="04-执剑-第1批" type="manCreater" x="810" y="406" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="4" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="39" name="05-执剑-第1批" type="manCreater" x="910" y="405" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="5" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="40" name="06-掌印-第1批" type="manCreater" x="1010" y="403" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="6" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="41" name="07-掌印-第2批" type="manCreater" x="164" y="401" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="7" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="42" name="08-执剑-第2批" type="manCreater" x="265" y="402" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="8" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="43" name="09-执剑-第2批" type="manCreater" x="360" y="403" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="9" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="44" name="10-执剑-第2批" type="manCreater" x="846" y="406" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="10" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="45" name="11-执剑-第2批" type="manCreater" x="946" y="404" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="11" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="46" name="12-掌印-第2批" type="manCreater" x="1040" y="403" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="12" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="1;2;3;4;5;6" />
+   </properties>
+  </object>
+  <object id="47" name="第1屏刷怪触发" type="monsterTrigger" x="470" y="0" width="256" height="600">
+   <properties>
+    <property name="allIn" type="bool" value="false" />
+    <property name="points" value="1;2;3;4;5;6;7;8;9;10;11;12" />
+    <property name="screen" type="int" value="1" />
+    <property name="whoTriggerTag" value="player" />
+   </properties>
+  </object>
+  <object id="48" name="21-掌印-第1批" type="manCreater" x="1411" y="400" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="21" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="49" name="22-执剑-第1批" type="manCreater" x="1515" y="400" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="22" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="50" name="23-执剑-第1批" type="manCreater" x="1614" y="396" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="23" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="51" name="24-执剑-第1批" type="manCreater" x="1975" y="371" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="24" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="52" name="25-执剑-第1批" type="manCreater" x="2085" y="357" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="25" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="53" name="26-掌印-第1批" type="manCreater" x="2193" y="342" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="26" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="54" name="27-掌印-第2批" type="manCreater" x="1379" y="400" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="27" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="55" name="28-执剑-第2批" type="manCreater" x="1478" y="400" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="28" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="56" name="29-执剑-第2批" type="manCreater" x="1580" y="397" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="29" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="57" name="30-执剑-第2批" type="manCreater" x="2005" y="367" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="30" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="58" name="31-执剑-第2批" type="manCreater" x="2114" y="354" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="31" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="59" name="32-掌印-第2批" type="manCreater" x="2225" y="337" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="32" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="21;22;23;24;25;26" />
+   </properties>
+  </object>
+  <object id="60" name="第2屏刷怪触发" type="monsterTrigger" x="1670" y="0" width="256" height="600">
+   <properties>
+    <property name="allIn" type="bool" value="false" />
+    <property name="points" value="21;22;23;24;25;26;27;28;29;30;31;32" />
+    <property name="screen" type="int" value="2" />
+    <property name="whoTriggerTag" value="player" />
+   </properties>
+  </object>
+  <object id="61" name="41-掌印-第1批" type="manCreater" x="2640" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="41" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="62" name="42-执剑-第1批" type="manCreater" x="2728" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="42" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="63" name="43-执剑-第1批" type="manCreater" x="2816" y="308" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="43" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="64" name="44-执剑-第1批" type="manCreater" x="3182" y="306" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="44" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="65" name="45-执剑-第1批" type="manCreater" x="3270" y="308" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="45" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="66" name="46-掌印-第1批" type="manCreater" x="3370" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="46" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="67" name="47-掌印-第2批" type="manCreater" x="2600" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="47" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="68" name="48-执剑-第2批" type="manCreater" x="2692" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="48" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="69" name="49-执剑-第2批" type="manCreater" x="2782" y="309" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="49" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="70" name="50-执剑-第2批" type="manCreater" x="3215" y="307" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="50" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="71" name="51-执剑-第2批" type="manCreater" x="3310" y="309" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="51" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="72" name="52-掌印-第2批" type="manCreater" x="3407" y="310" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="52" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="41;42;43;44;45;46" />
+   </properties>
+  </object>
+  <object id="73" name="第3屏刷怪触发" type="monsterTrigger" x="2870" y="0" width="256" height="600">
+   <properties>
+    <property name="allIn" type="bool" value="false" />
+    <property name="points" value="41;42;43;44;45;46;47;48;49;50;51;52" />
+    <property name="screen" type="int" value="3" />
+    <property name="whoTriggerTag" value="player" />
+   </properties>
+  </object>
+  <object id="74" name="61-掌印-第1批" type="manCreater" x="3785" y="319" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="61" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="75" name="62-执剑-第1批" type="manCreater" x="3867" y="321" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="62" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="76" name="63-执剑-第1批" type="manCreater" x="3964" y="323" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="63" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="77" name="64-执剑-第1批" type="manCreater" x="4408" y="330" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="64" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="78" name="65-执剑-第1批" type="manCreater" x="4507" y="333" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="65" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="79" name="66-掌印-第1批" type="manCreater" x="4608" y="336" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="66" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+   </properties>
+  </object>
+  <object id="80" name="67-掌印-第2批" type="manCreater" x="3752" y="318" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="67" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="81" name="68-执剑-第2批" type="manCreater" x="3844" y="320" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="68" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="82" name="69-执剑-第2批" type="manCreater" x="3942" y="323" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="1.0" />
+    <property name="id" type="int" value="69" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="83" name="70-执剑-第2批" type="manCreater" x="4439" y="331" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="70" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="84" name="71-执剑-第2批" type="manCreater" x="4542" y="334" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="71" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240101" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="85" name="72-掌印-第2批" type="manCreater" x="4638" y="337" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0" />
+    <property name="direction" type="float" value="-1.0" />
+    <property name="id" type="int" value="72" />
+    <property name="interval" type="float" value="1.0" />
+    <property name="mIds" value="240201" />
+    <property name="mNums" value="1" />
+    <property name="createAfterPointDeadAll" value="61;62;63;64;65;66" />
+   </properties>
+  </object>
+  <object id="86" name="第4屏刷怪触发" type="monsterTrigger" x="4070" y="0" width="256" height="600">
+   <properties>
+    <property name="allIn" type="bool" value="false" />
+    <property name="points" value="61;62;63;64;65;66;67;68;69;70;71;72" />
+    <property name="screen" type="int" value="4" />
+    <property name="whoTriggerTag" value="player" />
+   </properties>
+  </object>
+ </objectgroup>
+</map>

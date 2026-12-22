@@ -53,14 +53,25 @@ package modules.tool
          super();
       }
       
+      // 复用底栏原有入口，保留解锁检查、红点和鼠标事件。
+      private function updateSkin(button:SimpleButton, skin:SimpleButton) : void
+      {
+         if(button && skin)
+         {
+            button.upState = skin.upState;
+            button.overState = skin.overState;
+            button.downState = skin.downState;
+            button.hitTestState = skin.hitTestState;
+            mainPanel.removeChild(skin);
+         }
+      }
+
       override protected function render() : void
       {
          mainPanel = addMovieClip("mainPanel");
+         updateSkin(mainPanel["btn_qh"],mainPanel["refineEquip"]);
+         updateSkin(mainPanel["createTeam"],mainPanel["createTeam2"]);
          super.render();
-         if(mainPanel["createTeam"])
-         {
-            mainPanel["createTeam"].y -= 45;
-         }
          btnShowHide = createMcMoreButton("btn_yc");
          btnCityWorld = createMcMoreButton("btn_zc");
          btnArrow = createMcMoreButton("arrowBar");

@@ -360,5 +360,22 @@ internal sealed partial class StageChecks
         Enter();
         Check(Status(1201)==3 && Status(10)==3 && Status(1001)==2,"reload");
         Console.WriteLine("elite, nightmare, claims and reload OK");
+        foreach (int id in new[]{81,1097})
+        {
+            Check(!(bool)Call("canEnterCopy",new(){["mid"]=id})["canEnter"],"Qilin Cliff gate "+id);
+            Call("createSinglePlayerCopy",new(){["mid"]=id,["rnd"]=123},false);
+        }
+        ProgressConsistency.RecordWin(game,80,3,7);
+        Check(game.Stages.StageParent(1097)==81 && game.Stages.StageParent(81)==81,"Qilin Cliff parent");
+        Check((bool)Call("canEnterCopy",new(){["mid"]=81})["canEnter"],"Qilin Cliff unlock");
+        Start(81);
+        Finish(0);
+        Check(!game.Quests.IsDungeonPassed(81),"Qilin Cliff loss");
+        Start(1097);
+        Finish(1);
+        game=new GameState(path,cfg);
+        Enter();
+        Check(game.Quests.IsDungeonPassed(81),"Qilin Cliff boss reload");
+        Console.WriteLine("Qilin Cliff gate, boss and reload OK");
     }
 }

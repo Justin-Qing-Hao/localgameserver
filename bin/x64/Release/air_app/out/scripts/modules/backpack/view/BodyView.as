@@ -82,6 +82,10 @@ package modules.backpack.view
       protected var qlBtns:Array = [];
       
       protected var qlRedPoint:Sprite;
+
+      private var spiritSlots:Sprite;
+      private var showSpirit:Boolean = false;
+      private var currentBag:int = 0;
       
       public function BodyView()
       {
@@ -101,37 +105,38 @@ package modules.backpack.view
          btnSz = createMcMoreButton("btn_sz",mainPanel);
          btnSz.currentPage = userVo.showFashion;
          progress = getMcProgress(mainPanel["progress"]);
-         txtName = new TextName(189,84,133,25,18);
+         txtName = new TextName(185,69,140,25,18);
          this.addChild(txtName);
          txtName.name = "__localNicknameOpen";
          txtName.mouseChildren = false;
          txtName.buttonMode = true;
          txtName.addEventListener("click",onOver,false,0,true);
-         var nameButton:MovieClip = new MovieClip();
-         nameButton.name = "__localNicknameOpen";
-         nameButton.x = 324;
-         nameButton.y = 84;
-         nameButton.graphics.beginFill(9134379,1);
-         nameButton.graphics.drawRoundRect(0,0,42,24,6,6);
-         nameButton.graphics.endFill();
-         nameButton.mouseChildren = false;
-         nameButton.buttonMode = true;
-         var nameLabel:TextField = new TextField();
-         nameLabel.defaultTextFormat = new TextFormat("Microsoft YaHei",12,16773322,false,null,null,null,null,"center");
-         nameLabel.width = 42;
-         nameLabel.height = 24;
-         nameLabel.y = 2;
-         nameLabel.selectable = false;
-         nameLabel.text = "修改";
-         nameButton.addChild(nameLabel);
-         nameButton.addEventListener("click",onOver,false,0,true);
-         this.addChild(nameButton);
          tm = new TextAttrManager(mainPanel);
          tm.isAddEvent = true;
+         // 新背包在装备下方留出切换栏，数值与鼠标提示热区应随底图一起下移。
+         var firstStat:int = mainPanel.numChildren;
          tm.role();
-         fightPower = CreateComponent.getFightNumber(251,499,this.mainPanel);
+         if(mainPanel["btnChangeEquip"])
+         {
+            for(var stat:int = firstStat; stat < mainPanel.numChildren; ++stat)
+            {
+               mainPanel.getChildAt(stat).y += 21;
+            }
+         }
+         fightPower = CreateComponent.getFightNumber(251,522,this.mainPanel);
          fightPower.name = "fightPower";
          createProp();
+         if(mainPanel["btnChangeEquip"])
+         {
+            var toggle:MovieClip = mainPanel["btnChangeEquip"];
+            toggle.gotoAndStop(1);
+            toggle.buttonMode = true;
+            toggle.mouseChildren = false;
+            toggle.addEventListener("click",switchEquip,false,0,true);
+            spiritSlots = new Sprite();
+            spiritSlots.visible = false;
+            addChild(spiritSlots);
+         }
          updateText();
          updateProp();
          resist = new ResistView(null);
@@ -529,6 +534,7 @@ package modules.backpack.view
             _loc6_++;
          }
          addPropBodyEvent(propMessage);
+         if(showSpirit) displaySpirit();
       }
       
       protected function createProp() : void
@@ -616,10 +622,53 @@ package modules.backpack.view
          }
       }
       
+      private function switchEquip(event:MouseEvent) : void
+      {
+         showSpirit = !showSpirit;
+         checkFashion(0);
+      }
+
+      // 灵装使用独立的部位名，切换时不修改原有装备或时装的绑定。
+      private function displaySpirit() : void
+      {
+         if(!spiritSlots) return;
+         mainPanel["btnChangeEquip"].visible = currentBag == 0;
+         mainPanel["btnChangeEquip"].gotoAndStop(showSpirit ? 4 : 1);
+         spiritSlots.visible = showSpirit;
+         if(!showSpirit) return;
+         spiritSlots.removeChildren();
+         var indices:Array = [1,2,4,5];
+         var names:Array = ["武器","头盔","防具","饰品"];
+         for(var i:int = 0; i < indices.length; ++i)
+         {
+            var normal:PropBody = propMessage.propBodys[indices[i]];
+            normal.visible = false;
+            var slot:PropBody = new PropBody(MaterialManager.getIns().getMovieClip("min_body"));
+            slot.x = propMessage.x + normal.x;
+            slot.y = propMessage.y + normal.y;
+            slot.addEquipName(names[i]);
+            spiritSlots.addChild(slot);
+            for each(var item:ItemVo in userVo.equipments.itemVos)
+            {
+               if(item.part == String(normal.data) + "_1")
+               {
+                  slot.addPropByItemVo(item);
+                  slot.icon.visible = false;
+               }
+            }
+         }
+      }
+
       public function checkFashion(param1:int) : void
       {
          var _loc3_:PropBody = null;
          var _loc4_:int = 0;
+         currentBag = param1;
+         if(param1 != 0 && showSpirit)
+         {
+            showSpirit = false;
+            if(param1 != 3) param1 = 0;
+         }
          if(param1 == 0 || param1 == 3)
          {
             hide("btn_sz");
@@ -627,7 +676,7 @@ package modules.backpack.view
          }
          if(param1 == 0)
          {
-            _loc4_ = 2;
+            _loc4_ = 1;
             while(_loc4_ < onePageNum)
             {
                _loc3_ = propMessage.propBodys[_loc4_];
@@ -642,7 +691,7 @@ package modules.backpack.view
          }
          else if(param1 == 3)
          {
-            _loc4_ = 2;
+            _loc4_ = 1;
             while(_loc4_ < onePageNum)
             {
                _loc3_ = propMessage.propBodys[_loc4_];
@@ -659,6 +708,7 @@ package modules.backpack.view
             }
             show("btn_sz");
          }
+         displaySpirit();
          propMessage.propBodys[onePageNum - 1].visible = true;
          _loc4_ = 0;
          while(_loc4_ < onePageNum)
@@ -920,6 +970,7 @@ package modules.backpack.view
          }
          if(itemUid)
          {
+            itemUid.detachUid();
             itemUid.dispose();
             itemUid = null;
          }
@@ -1012,7 +1063,7 @@ class ItemUid extends BasicView
       this.uidBg.visible = this.uidBg.alpha == 1;
    }
    
-   override public function dispose() : void
+   public function detachUid() : void
    {
       if(isActivity)
       {
@@ -1024,6 +1075,5 @@ class ItemUid extends BasicView
          uidIcon = null;
          uidBtn = null;
       }
-      super.dispose();
    }
 }

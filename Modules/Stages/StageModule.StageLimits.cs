@@ -28,7 +28,8 @@ internal sealed partial class StageModule
             int source = ReadInt(row,"fromId",-1);
             while (source is >= 1002 and < 2000 && visited.Add(source))
                 source = ReadInt(game.FeatureRow("Dungeon",source),"fromId",-1);
-            if (source is < 1 or > 80 || (next <= 0 && source != 80)) return mid;
+            // 章节末关没有后继关，麒麟崖的首领房通过 finishBId 指回入口。
+            if (source is < 1 or > 81 || (next <= 0 && source != 80 && ReadInt(row,"finishBId",0) != source)) return mid;
             return ReadInt(game.FeatureRow("Dungeon",source),"nextId",-2) == next ? source : mid;
         }
         int parent = ReadInt(row,"comefromId",-1);

@@ -96,10 +96,10 @@ package modules.backpack.view
       {
          mainPanel = addMovieClip("bagPanel");
          super.render();
-         propMessage = createPropBodyMessage(483,118,onePageNum,5,5,5);
+         propMessage = createPropBodyMessage(483,103,onePageNum,5,5,5);
          tabbar = getMcTabBar(["btn_0","btn_1","btn_2","btn_3"],mainPanel);
          tabbar.tabbarIndex = 0;
-         txtSpirit = createTextField(539,486,147,22,"left",16,6233605,false);
+         txtSpirit = createTextField(539,511,147,22,"left",16,6233605,false);
          updateSpirit();
          createSaleButton();
          mainPanel["btn_ldl"].y = mainPanel["btn_szhc"].y = mainPanel["btn_yjcs"].y = mainPanel["btn_ajsz"].y;
@@ -150,7 +150,7 @@ package modules.backpack.view
             return;
          }
          txtSpirit.autoSize = "left";
-         saleButton = saleControl(this,"批量出售",627,482,82,openSalePanel);
+         saleButton = saleControl(this,"批量出售",711,508,82,openSalePanel);
          saleButton.visible = !tabbar || tabbar.tabbarIndex == 0;
          updateSpirit();
       }
@@ -390,7 +390,7 @@ package modules.backpack.view
          LocalBagCapacityUI.select(this.bm,this.types,this.tabbar);
          var _loc1_:int = bm.itemMax + 25;
          _loc1_ = _loc1_ > CommonConfig.packMaxNum ? CommonConfig.packMaxNum : _loc1_;
-         this.createNumPageBarNew(_loc1_,668,443);
+         this.createNumPageBarNew(_loc1_,645,431);
       }
       
       protected function createNumPageBarNew(param1:*, param2:int, param3:int) : void
@@ -787,8 +787,8 @@ package modules.backpack.view
          if(saleButton)
          {
             txtSpirit.scaleX = 1;
-            txtSpirit.setTextFormat(new TextFormat(null,txtSpirit.text.length > 8 ? 13 : 16));
-            txtSpirit.scaleX = Math.min(1,85 / (txtSpirit.textWidth + 4));
+            txtSpirit.setTextFormat(new TextFormat(null,txtSpirit.text.length > 13 ? 13 : 16));
+            txtSpirit.scaleX = Math.min(1,143 / (txtSpirit.textWidth + 4));
          }
       }
       

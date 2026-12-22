@@ -132,11 +132,6 @@ package viewers.container
          var _loc2_:MovieClipButton = param1.currentTarget as MovieClipButton;
          var _loc3_:int = _loc2_.getBattleID();
          TipsManager.getIns().removeTips();
-         if(_townParam.Id == 20 && _loc3_ == 81)
-         {
-            CreateComponent.createAutoWarnBar("\u9e92\u9e9f\u5d16\u6682\u672a\u5f00\u653e");
-            return;
-         }
          StageDetails.show(this,_loc3_,UserModelManager.getIns().getCurretPlayerInfo().pMode);
       }
       

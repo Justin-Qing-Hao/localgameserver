@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.0" orientation="orthogonal" renderorder="right-down" width="40" height="30" tilewidth="30" tileheight="30" nextobjectid="68">
+ <imagelayer name="背景">
+  <image source="编辑素材/背景5.png"/>
+  <properties>
+   <property name="layer" type="int" value="1"/>
+  </properties>
+ </imagelayer>
+ <imagelayer name="前景">
+  <image source="编辑素材/前景5.png"/>
+  <properties>
+   <property name="layer" type="int" value="4"/>
+  </properties>
+ </imagelayer>
+ <objectgroup name="screenStart" visible="0">
+  <object id="1" name="第一屏" type="ScreenRange" x="0" y="0" width="1200" height="788">
+   <properties>
+    <property name="screen" type="int" value="1"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="ground">
+  <object id="61" name="地板1" type="ground" x="-632" y="688" width="2630" height="564">
+   <properties>
+    <property name="dynamicFriction" type="int" value="1"/>
+    <property name="elasticity" type="int" value="0"/>
+    <property name="staticFriction" type="int" value="2"/>
+    <property name="tag" value="ground"/>
+   </properties>
+  </object>
+  <object id="3" name="墙壁2" type="ground" x="1200" y="-114" width="496.667" height="1100">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0"/>
+    <property name="elasticity" type="int" value="0"/>
+    <property name="staticFriction" type="int" value="0"/>
+    <property name="tag" value="wall"/>
+   </properties>
+  </object>
+  <object id="4" name="天花板" type="ground" x="-626" y="-466" width="2622.97" height="466">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0"/>
+    <property name="elasticity" type="int" value="0"/>
+    <property name="staticFriction" type="int" value="0"/>
+    <property name="tag" value="wall"/>
+   </properties>
+  </object>
+  <object id="5" name="墙壁2" type="ground" x="-624" y="-100" width="624" height="1100">
+   <properties>
+    <property name="dynamicFriction" type="int" value="0"/>
+    <property name="elasticity" type="int" value="0"/>
+    <property name="staticFriction" type="int" value="0"/>
+    <property name="tag" value="wall"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="revivePoint">
+  <object id="6" name="复活点" type="RevivePoint" x="130" y="645" width="32" height="32">
+   <properties>
+    <property name="screen" type="int" value="1"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="prefabs">
+  <object id="7" name="BOSS" type="BgMusic" x="0" y="0" width="300" height="900">
+   <properties>
+    <property name="url" value="music/bg/ClashAbovetheClouds.swf"/>
+   </properties>
+  </object>
+  <object id="8" name="角色出生点" type="birth" x="130" y="645" width="32" height="32"/>
+  <object id="9" name="出口" type="Gateway" x="1045" y="617" width="110" height="127">
+   <properties>
+    <property name="bId" type="int" value="0"/>
+    <property name="clearStageOnOpen" type="bool" value="true"/>
+    <property name="howEnter_auto" type="bool" value="false"/>
+    <property name="howEnter_key" value="w"/>
+    <property name="howOpen_AllClear" type="bool" value="false"/>
+    <property name="howOpen_BossDead" type="bool" value="true"/>
+    <property name="itemId" type="int" value="1001"/>
+    <property name="opened" type="bool" value="false"/>
+    <property name="prefabs" value="Gateway"/>
+    <property name="whoCanEnterTag" value="player;horse"/>
+    <property name="zSort" type="int" value="0"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup name="triggers">
+  <object id="10" name="100-BOSS-武吉" type="manCreater" x="826" y="650" width="32" height="32">
+   <properties>
+    <property name="delayTime" type="int" value="0"/>
+    <property name="direction" type="float" value="-1"/>
+    <property name="id" type="int" value="100"/>
+    <property name="interval" type="float" value="1.5"/>
+    <property name="isBoss" type="bool" value="true"/>
+    <property name="mIds" value="240501"/>
+    <property name="mNums" value="1"/>
+    <property name="zSort" value="1"/>
+   </properties>
+  </object>
+  <object id="11" name="第一屏怪物触发器" type="monsterTrigger" x="0" y="0" width="360" height="900">
+   <properties>
+    <property name="points" value="100"/>
+    <property name="screen" type="int" value="1"/>
+    <property name="whoTriggerTag" value="player"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

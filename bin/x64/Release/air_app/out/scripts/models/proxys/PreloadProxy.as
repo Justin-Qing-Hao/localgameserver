@@ -30,7 +30,7 @@ package models.proxys
       
       private function loadcg() : void
       {
-         var _loc1_:String = AssetsURL.PATH + "assets/data/gameresources_20260824_1.xml";
+         var _loc1_:String = AssetsURL.PATH + "assets/data/gameresources_20261221_1.xml";
          AssetManager.getIns().loadAsset(_loc1_,"bytes",onc2);
       }
       

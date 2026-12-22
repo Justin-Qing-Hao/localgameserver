@@ -4,6 +4,8 @@ package modules.refine
    import flash.display.Sprite;
    import models.vo.module.ItemVoManager;
    import models.vo.players.ItemVo;
+   import flash.events.MouseEvent;
+   import localfix.YuxuPanel;
    import modules.BasicModule;
    import modules.basic.BasicHelp;
    import modules.utils.Unify;
@@ -27,6 +29,10 @@ package modules.refine
          mainPanel = addMovieClip("mainPanel");
          this.addChildAt(mainPanel,0);
          super.render();
+         if(mainPanel["refineEquip"])
+         {
+            mainPanel["refineEquip"].addEventListener("click",openYuxu,false,10,true);
+         }
          mainPanel.addChild(redContainer);
          help = new BasicHelp(mainPanel);
          help.setHelpTipId(800);
@@ -36,10 +42,20 @@ package modules.refine
          this.updateRed();
       }
       
+      private function openYuxu(event:MouseEvent = null) : void
+      {
+         if(event) event.stopImmediatePropagation();
+         YuxuPanel.open(this,mainPanel,"refineEquip");
+      }
+
       override public function setInitData(param1:Object) : void
       {
          super.setInitData(param1);
-         if(initData.localData != null)
+         if(initData.localData === "yuxu")
+         {
+            openYuxu();
+         }
+         else if(initData.localData != null)
          {
             tabbar.tabbarIndex = initData.localData;
          }

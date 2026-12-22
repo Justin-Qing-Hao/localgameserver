@@ -309,7 +309,7 @@ package modules.tool
                proxy.openModule("heartMedical");
                break;
             case "btn_qh":
-               proxy.openModule("refine");
+               proxy.openModule("refine","yuxu");
                break;
             case "btn_fb":
                proxy.openModule("magicWeapon");
@@ -327,7 +327,7 @@ package modules.tool
                proxy.openModule("systemSet");
                break;
             case "createTeam":
-               proxy.openModule("createTeam");
+               proxy.openModule("createTeam","yuxu");
                break;
             case "btn_sj":
                proxy.openModule("social");

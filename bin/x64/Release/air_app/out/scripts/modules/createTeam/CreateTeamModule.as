@@ -1,6 +1,8 @@
 package modules.createTeam
 {
    import com.ywxgame.face.IData;
+   import flash.events.MouseEvent;
+   import localfix.YuxuPanel;
    import modules.BasicModule;
    import modules.utils.Unify;
    import org.moon.event.MoonEvent;
@@ -21,14 +23,28 @@ package modules.createTeam
          mainPanel = addMovieClip("mainPanel");
          this.addChildAt(mainPanel,0);
          super.render();
+         if(mainPanel["createTeam2"])
+         {
+            mainPanel["createTeam2"].addEventListener("click",openYuxu,false,10,true);
+         }
          tabbar = getMcTabBar(["btn1","btn2"]);
          tabbar.tabbarIndex = 0;
       }
       
+      private function openYuxu(event:MouseEvent = null) : void
+      {
+         if(event) event.stopImmediatePropagation();
+         YuxuPanel.open(this,mainPanel,"createTeam2");
+      }
+
       override public function setInitData(param1:Object) : void
       {
          super.setInitData(param1);
-         if(initData.localData != null)
+         if(initData.localData === "yuxu")
+         {
+            openYuxu();
+         }
+         else if(initData.localData != null)
          {
             tabbar.tabbarIndex = initData.localData;
          }
