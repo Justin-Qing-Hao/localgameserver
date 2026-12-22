@@ -332,6 +332,7 @@ package models.vo.module
          classDictionary["Formation"] = FormationVo;
          classDictionary["FormationFlag"] = FormationFlagVo;
          classDictionary["ToolBottom"] = ToolBottomVo;
+         classDictionary["EntranceEffect"] = EntranceEffectVo;
          classDictionary["WardRobe"] = WardRobeVo;
          classDictionary["WardRobeSkinIndex"] = WardRobeSkinIndexVo;
          classDictionary["Pvp2Grade"] = Pvp2GradeVo;
@@ -554,6 +555,10 @@ package models.vo.module
             else if(_loc3_ == 24)
             {
                _loc2_ = "PetElf";
+            }
+            else if(_loc3_ == 30)
+            {
+               _loc2_ = "EntranceEffect";
             }
             else if(_loc3_ == 29)
             {

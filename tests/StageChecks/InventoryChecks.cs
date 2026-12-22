@@ -39,6 +39,7 @@ internal sealed partial class StageChecks
             var free=Call(activate,outfit);
             Check(free["consume"].AsArray().Count==0 && free["wardRobe"].AsObject().Count==2 && clothes.ContainsKey("wrtest"),"permanent fashion");
             clothes.Remove("wrtest");
+            TestEntranceEffects();
             Console.WriteLine("Wardrobe OK");
         }
         var props = game.FeatureTable("Prop").Select(x=>x.Value)

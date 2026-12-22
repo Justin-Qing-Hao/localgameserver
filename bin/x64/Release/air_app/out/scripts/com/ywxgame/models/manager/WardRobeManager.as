@@ -84,6 +84,8 @@ package com.ywxgame.models.manager
                return getShowWingIds(ClickRoleHead.userVo);
             case 3:
                return getShowTitleIds(ClickRoleHead.userVo);
+            case 4:
+               return getShowEffectIds(ClickRoleHead.userVo);
             default:
                return getShowActives(ClickRoleHead.userVo);
          }
@@ -100,15 +102,9 @@ package com.ywxgame.models.manager
          while(_loc7_ < _loc3_.length)
          {
             _loc6_ = _loc3_[_loc7_];
-            for(var _loc2_:String in wardRobe)
+            if(hasActiveById(_loc6_.id) && (_loc6_.roleConditions == 0 || _loc6_.roleConditions == _loc5_))
             {
-               if(_loc6_.id == Number(_loc2_))
-               {
-                  if(_loc6_.roleConditions === 0 || _loc6_.roleConditions === _loc5_)
-                  {
-                     _loc4_.push(_loc6_);
-                  }
-               }
+               _loc4_.push(_loc6_);
             }
             _loc7_++;
          }
@@ -224,6 +220,36 @@ package com.ywxgame.models.manager
          return _loc3_;
       }
       
+      public function getShowEffectIds(param1:UserVO) : Array
+      {
+         var _loc5_:int = 0;
+         var _loc4_:WardRobeVo = null;
+         var _loc2_:Array = Unify.vos("WardRobe");
+         var _loc3_:Array = [];
+         _loc5_ = 0;
+         while(_loc5_ < _loc2_.length)
+         {
+            _loc4_ = _loc2_[_loc5_];
+            if(_loc4_.type == "entranceEffect")
+            {
+               if(_loc4_.isDoublePlayer)
+               {
+                  if(Unify.hasP2)
+                  {
+                     _loc3_.push(_loc4_);
+                  }
+               }
+               else
+               {
+                  _loc3_.push(_loc4_);
+               }
+            }
+            _loc5_++;
+         }
+         Unify.arraySortByParam(_loc3_,"order");
+         return _loc3_;
+      }
+
       private function getBodyWingFacades(param1:UserVO) : Array
       {
          var _loc2_:ItemVo = null;

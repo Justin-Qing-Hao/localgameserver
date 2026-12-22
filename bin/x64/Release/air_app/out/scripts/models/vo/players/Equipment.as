@@ -86,6 +86,7 @@ package models.vo.players
       public var wardRobeWing:int = -1;
       
       public var wardRobeTitle:int = -1;
+      public var wardRobeEntranceEffect:int = -1;
       
       public function Equipment()
       {
@@ -524,7 +525,7 @@ package models.vo.players
       
       public function get wardRobe() : Array
       {
-         return [wardRobeWeapon,wardRobeArmor,wardRobeHelmet,wardRobeWing,wardRobeTitle];
+         return [wardRobeWeapon,wardRobeArmor,wardRobeHelmet,wardRobeWing,wardRobeTitle,wardRobeEntranceEffect];
       }
       
       public function setWardRobe(param1:Array) : void
@@ -533,6 +534,8 @@ package models.vo.players
          wardRobeArmor = param1[1];
          wardRobeHelmet = param1[2];
          wardRobeWing = param1[3];
+         wardRobeTitle = param1.length > 4 ? param1[4] : -1;
+         wardRobeEntranceEffect = param1.length > 5 ? param1[5] : -1;
       }
       
       public function get hasWardRobe() : Boolean

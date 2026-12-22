@@ -3,6 +3,7 @@ package modules.wardRobe
    import com.ywxgame.models.manager.WardRobeManager;
    import controllers.ClickRoleHead;
    import flash.display.MovieClip;
+   import localfix.EntranceBurst;
    import models.vo.module.TitleVo;
    import models.vo.module.WardRobeVo;
    import models.vo.players.Equipment;
@@ -72,18 +73,21 @@ package modules.wardRobe
       
       private function createTabbar() : void
       {
-         var _loc1_:Array = ["btn1","btn2","btn3","btn4"];
-         if(WardRobeManager.getIns().getVosByIndex(-1).length > 0)
-         {
-            _loc1_.push("btn5");
-            show("btn5");
-         }
-         else
-         {
-            hide("btn5");
-         }
-         tabbar = this.getMcTabBar(_loc1_);
+         // 新版第五页是登场特效，第六页是已激活。隐藏的页签也要先停止时间轴。
+         tabbar = this.getMcTabBar(["btn1","btn2","btn3","btn4","btn5","btn6"]);
          tabbar.tabbarIndex = 0;
+         refreshActiveTab();
+      }
+
+      public function refreshActiveTab() : void
+      {
+         if(!tabbar) return;
+         var available:Boolean = WardRobeManager.getIns().getVosByIndex(5).length > 0;
+         mainPanel.btn6.visible = available;
+         if(!available && tabbar.tabbarIndex == 5)
+         {
+            tabbar.tabbarIndex = 0;
+         }
       }
       
       override protected function onTabbarChange(param1:MoonEvent) : void
@@ -104,6 +108,8 @@ package modules.wardRobe
       {
          if(roleDisplay)
          {
+            refreshActiveTab();
+            EntranceBurst.clear(roleDisplay);
             roleDisplay.createRole(userVo);
             tempEquip = roleDisplay.tempEquip;
             this.updateProp();
@@ -114,7 +120,7 @@ package modules.wardRobe
       {
          var _loc2_:int = 0;
          var _loc1_:PropBody = null;
-         onePageNum = 5;
+         onePageNum = 6;
          this.propMessage = this.createPropBodyMessage(106,440,onePageNum,onePageNum,1);
          _loc2_ = 0;
          while(_loc2_ < onePageNum)
@@ -144,6 +150,13 @@ package modules.wardRobe
                   _loc1_.getPropBg().visible = false;
                   _loc1_.x = 92;
                   _loc1_.y = -286;
+                  break;
+               case 5:
+                  _loc1_.data = "wardRobeEntranceEffect";
+                  _loc1_.addEquipName("");
+                  _loc1_.getPropBg().visible = false;
+                  _loc1_.x = 200;
+                  _loc1_.y = -250;
             }
             _loc2_++;
          }
@@ -209,6 +222,7 @@ package modules.wardRobe
             param1.icon.visible = true;
             param1.removeProp();
             tempEquip[param1.data] = -1;
+            if(param1.data == "wardRobeEntranceEffect") EntranceBurst.clear(roleDisplay);
             this.removePBEvent(param1);
             roleDisplay.updateEquipmentWardRobe();
             this.updateReset();
@@ -252,6 +266,10 @@ package modules.wardRobe
             param1.prop.addChild(_loc3_);
          }
          roleDisplay.updateEquipmentWardRobe();
+         if(param1.data === "wardRobeEntranceEffect")
+         {
+            EntranceBurst.play(roleDisplay,param2);
+         }
          this.updateReset();
       }
       
@@ -350,6 +368,7 @@ package modules.wardRobe
       {
          if(roleDisplay)
          {
+            EntranceBurst.clear(roleDisplay);
             roleDisplay.dispose();
             roleDisplay = null;
          }

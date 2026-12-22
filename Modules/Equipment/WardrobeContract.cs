@@ -21,23 +21,10 @@ internal static class WardrobeContract
 		return info["wardRobe"] is JsonObject jsonObject && (string.Equals(S(jsonObject[id.ToString()]), "true", StringComparison.OrdinalIgnoreCase) || S(jsonObject[id.ToString()]) == "1");
 	}
 
-	private static bool Part(string part)
-	{
-		int result;
-		switch (part)
-		{
-		default:
-			result = ((part == "wardRobeTitle") ? 1 : 0);
-			break;
-		case "wardRobeWeapon":
-		case "wardRobeArmor":
-		case "wardRobeHelmet":
-		case "wardRobeWing":
-			result = 1;
-			break;
-		}
-		return (byte)result != 0;
-	}
+	private const string EntrancePart = "wardRobeEntranceEffect";
+
+	private static bool Part(string part) => part is "wardRobeWeapon" or "wardRobeArmor"
+		or "wardRobeHelmet" or "wardRobeWing" or "wardRobeTitle" or EntrancePart;
 
 	private static JsonObject Error(string text)
 	{
@@ -70,7 +57,20 @@ internal static class WardrobeContract
 		if (info["wardRobe"] is not (null or JsonObject)) return Error("衣柜数据异常");
 		var consume = new JsonArray();
 		int count = N(row["consume_count"], 0);
-		if (S(row["type"]) == "fashion" && count == -1)
+		if (S(row["type"]) == "entranceEffect")
+		{
+			// 衣柜表中的 999 个幻化石是占位值，实际条件在登场特效表中。
+			if (N(row["openT"]) != 3 || N(row["isMonthLife"]) != 0)
+				return Error("该登场特效为上月排行奖励，仅可试穿");
+			string[] cost = S(row["openV"]).Split(',');
+			if (cost.Length != 3 || cost[0] != "item" || !int.TryParse(cost[1], out int material) ||
+				material <= 0 || !int.TryParse(cost[2], out count) || count <= 0)
+				return Error("登场特效激活配置无效");
+			if (game.GetBagItemCount(material) < count) return Error("需要消耗" + S(row["name"]) + "×" + count);
+			game.ConsumeBagItem(material, count);
+			consume.Add(new JsonObject { ["type"]="item", ["subType"]=material, ["count"]=count });
+		}
+		else if (S(row["type"]) == "fashion" && count == -1)
 		{
 			if (!HasPermanentFashion(game, player, id))
 				return Error("需要拥有对应的永久时装");
@@ -119,7 +119,11 @@ internal static class WardrobeContract
 		{
 			return Error("衣柜项目不一致");
 		}
-		if (!(state.FeatureTable("WardRobe")[num3.ToString()] is JsonObject jsonObject6) || S(jsonObject6["wardRobePart"]) != text)
+		bool entrance = text == EntrancePart;
+		var table = entrance ? state.ClientTable("EntranceEffect") : state.FeatureTable("WardRobe");
+		if (table[num3.ToString()] is not JsonObject jsonObject6 ||
+			(entrance ? S(jsonObject6["type"]) != "entranceEffect" || S(jsonObject6["part"]) != "entranceEffect"
+			          : S(jsonObject6["wardRobePart"]) != text))
 		{
 			return Error("衣柜项目或部位不匹配");
 		}

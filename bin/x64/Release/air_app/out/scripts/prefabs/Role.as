@@ -50,6 +50,7 @@ package prefabs
    import prefabs.scripts.roles.bls.Bl;
    import prefabs.scripts.roles.wjs.WJ;
    import viewers.container.BattleMapBase;
+   import localfix.EntranceBurst;
    
    public class Role extends PrefabBasic
    {
@@ -333,6 +334,10 @@ package prefabs
       override protected function endInit() : void
       {
          super.endInit();
+         if(!summonSkill && uservo && uservo.isMe && uservo.equipments && uservo.equipments.wardRobeEntranceEffect > 0)
+         {
+            EntranceBurst.play(gameObject.Display,uservo.equipments.wardRobeEntranceEffect);
+         }
       }
    }
 }

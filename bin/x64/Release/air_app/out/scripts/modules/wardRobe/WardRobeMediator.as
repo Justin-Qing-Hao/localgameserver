@@ -47,6 +47,7 @@ package modules.wardRobe
          super.createNameList();
          nameList.push("UPDATE_ROLE_HEAD");
          nameList.push("REFRESH_DATA");
+         nameList.push("UPDATE_ACTIVE_BAG");
          nameList.push("TRY_ON");
       }
       
@@ -57,6 +58,9 @@ package modules.wardRobe
          {
             case "UPDATE_ROLE_HEAD":
                viewer.updateUserVo();
+               break;
+            case "UPDATE_ACTIVE_BAG":
+               viewer.refreshActiveTab();
                break;
             case "REFRESH_DATA":
                viewer.updateProp(param1.getBody());

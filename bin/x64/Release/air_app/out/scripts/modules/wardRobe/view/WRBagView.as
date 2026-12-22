@@ -71,7 +71,7 @@ package modules.wardRobe.view
          var _loc2_:int = 0;
          var _loc3_:Object = param1.data;
          var _loc4_:WardRobeVo = _loc3_.vo as WardRobeVo;
-         if(_loc3_.type == 0)
+         if(_loc4_ && _loc4_.type != "entranceEffect" && _loc3_.type == 0)
          {
             _loc2_ = BagModelManager.getIns().commonItems.getItemNumById(101026005);
             if(_loc2_ < _loc4_.consume_count)
@@ -149,7 +149,7 @@ package modules.wardRobe.view
          var _loc2_:String = ItemVoManager.getIns().getPropName(101026005);
          var _loc1_:int = BagModelManager.getIns().commonItems.getItemNumById(101026005);
          txtNum.text = _loc2_ + "：" + _loc1_;
-         var _loc4_:Array = ["时装收集进度","装备收集进度","翅膀收集进度","称号收集进度","收集总数量"];
+         var _loc4_:Array = ["时装收集进度","装备收集进度","翅膀收集进度","称号收集进度","登场特效总数量","收集总数量"];
          var _loc3_:int = 0;
          _loc6_ = 0;
          while(_loc6_ < vos.length)
@@ -164,7 +164,7 @@ package modules.wardRobe.view
             }
             _loc6_++;
          }
-         if(index == 4)
+         if(index == 5)
          {
             txtExp.text = _loc4_[index] + "：" + total;
          }
@@ -190,11 +190,13 @@ import com.ywxgame.models.manager.WardRobeManager;
 import controllers.ClickRoleHead;
 import flash.display.MovieClip;
 import flash.text.TextField;
+import models.vo.module.EntranceEffectVo;
 import models.vo.module.ItemVoManager;
 import models.vo.module.TitleVo;
 import models.vo.module.WardRobeVo;
 import models.vo.players.ItemVo;
 import modules.basic.BasicItem;
+import modules.utils.Unify;
 import modules.utils.prop.PropBody;
 import org.moon.TipsManager;
 import org.moon.event.MoonEvent;
@@ -205,38 +207,65 @@ class Item extends BasicItem
    
    protected var txtConsume:TextField;
    
+   protected var txtConsume2:TextField;
+
    protected var btn:McMoreButton;
    
    protected var vo:WardRobeVo;
    
+   protected var effectVo:EntranceEffectVo;
+
    protected var isActive:Boolean;
    
    public function Item(param1:String = null)
    {
       super(param1);
       this.mainPanel = this.addMovieClip("item");
+      this.propMessage = this.createPropBodyMessage(47,47,1);
       this.txtName = this.createTextField(39,10,80,24,"center",18,16706266,true,6684672);
       this.txtConsume = this.createTextField(17,111,119,20,"center",14);
-      this.propMessage = this.createPropBodyMessage(47,47,1);
+      this.txtConsume2 = this.createtTitleTextMultiline(12,100,130,60,"",0,14,6233605,false,0,0);
       btn = this.createMcMoreButton("btn");
       btn.buttonmc.addFrameScript(btn.buttonmc.totalFrames - 3,endFrameHandler);
    }
    
+   private function get isShowBg() : Boolean
+   {
+      if(vo.type == "title" || vo.type == "entranceEffect")
+      {
+         return false;
+      }
+      return true;
+   }
+
    public function setData(param1:Object) : void
    {
       var _loc3_:Boolean = false;
       var _loc5_:Boolean = false;
       var _loc4_:TitleVo = null;
       vo = param1 as WardRobeVo;
+      effectVo = null;
+      if(vo.type == "entranceEffect")
+      {
+         effectVo = Unify.vo(vo.id,"EntranceEffect");
+      }
       var _loc2_:PropBody = propMessage.propBodys[0];
       this.txtName.text = vo.name;
       this.removePropBodyAll(propMessage);
       _loc2_.addPropByItemVo(new ItemVo(vo.id,0));
-      _loc2_.getPropBg().visible = vo.type != "title";
+      _loc2_.getPropBg().visible = isShowBg;
       this.addPropBodyEvent(propMessage);
       btn.currentPage = 0;
       isActive = WardRobeManager.getIns().hasActiveById(vo.id);
       this.txtConsume.textColor = 6233605;
+      this.txtConsume.text = "";
+      this.txtConsume2.text = "";
+      propMessage.y = 47;
+      if(vo.type == "entranceEffect")
+      {
+         propMessage.y = 37;
+      }
+      btn.visible = true;
       if(isActive == true)
       {
          this.txtConsume.text = "已激活";
@@ -250,21 +279,33 @@ class Item extends BasicItem
          {
             btn.currentPage = 2;
          }
-      }
-      else
-      {
-         this.txtConsume.text = "";
-         if(vo.consume_count != -1)
+         if(effectVo && effectVo.isMonthLife)
          {
-            this.txtConsume.text = "消耗：" + ItemVoManager.getIns().getPropName(vo.consume_subType) + "x" + vo.consume_count;
+            this.txtConsume.text = "当月有效";
+         }
+      }
+      else if(effectVo)
+      {
+         btn.visible = effectVo.openT == 3;
+         if(btn.visible)
+         {
+            this.txtConsume.text = effectVo.describe1;
          }
          else
          {
-            _loc5_ = WardRobeManager.getIns().fashionCanActive(vo.id);
-            if(_loc5_)
-            {
-               this.txtConsume.text = "可激活";
-            }
+            this.txtConsume2.htmlText = TipsManager.align("仅供试穿");
+         }
+      }
+      else if(vo.consume_count != -1)
+      {
+         this.txtConsume.text = "消耗：" + ItemVoManager.getIns().getPropName(vo.consume_subType) + "x" + vo.consume_count;
+      }
+      else
+      {
+         _loc5_ = WardRobeManager.getIns().fashionCanActive(vo.id);
+         if(_loc5_)
+         {
+            this.txtConsume.text = "可激活";
          }
       }
       if(vo.type === "title")
@@ -284,7 +325,7 @@ class Item extends BasicItem
    protected function endFrameHandler() : void
    {
       var _loc1_:MovieClip = btn.buttonmc.putonIcon;
-      _loc1_.visible = vo.type != "title";
+      if(_loc1_ && vo) _loc1_.visible = vo.type != "title";
    }
    
    override protected function onMousePropHandler(param1:MoonEvent) : void
@@ -310,6 +351,10 @@ class Item extends BasicItem
          {
             _loc6_ = "名称：" + _loc7_ + "\n";
             _loc6_ = _loc6_ + "单击可试穿";
+            if(effectVo)
+            {
+               _loc6_ = effectVo.openT == 3 || isActive ? effectVo.describe2 : vo.name + "\n单击可试穿";
+            }
             TipsManager.getIns().showSimple(_loc6_,_loc4_);
          }
       }
