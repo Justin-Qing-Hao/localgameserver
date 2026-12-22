@@ -14,6 +14,7 @@ internal sealed partial class StageChecks
         new("routing", "入档、共享路由与关闭入口", c => c.TestRouting(), Quick: true),
         new("modules", "52 条模块响应与兑换", c => c.TestModules(), Quick: true),
         new("power", "八职业、双角色与宠物战力", c => c.TestPower(), Quick: true),
+        new("levels", "170 级、旧档经验、技能门槛与宠物经验", c => c.TestLevels(), Quick: true),
         new("stage", "主线、隐藏关、日常、精英与噩梦", c => c.TestStage(), Quick: true, AcceptsSave: true),
         new("mall", "商城上下架、限购和发货", c => c.TestMall(), Quick: true),
         new("bag", "背包、宠物养成与装备", c => c.TestBag(), Quick: true),

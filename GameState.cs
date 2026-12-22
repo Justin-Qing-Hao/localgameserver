@@ -119,8 +119,9 @@ internal sealed partial class GameState
 	{
 		get
 		{
-			int num = ParsePositiveInt(equipmentForgeCatalog.GetCommon("levelMax", 168.ToString(CultureInfo.InvariantCulture)));
-			return Math.Min(expCatalog.MaxLevel, (num > 0) ? num : 168);
+			const int fallback = 170;
+			int limit = ParsePositiveInt(equipmentForgeCatalog.GetCommon("levelMax", fallback.ToString(CultureInfo.InvariantCulture)));
+			return Math.Min(expCatalog.MaxLevel, limit > 0 ? limit : fallback);
 		}
 	}
 

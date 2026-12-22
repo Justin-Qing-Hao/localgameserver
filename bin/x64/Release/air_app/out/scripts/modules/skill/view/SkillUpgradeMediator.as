@@ -89,7 +89,14 @@ package modules.skill.view
                   viewer.setData(param1.getBody());
                   if(proxy.getIsMoreUpgrade())
                   {
-                     timeId = setTimeout(startSend,500);
+                     if(viewer.canContinueUpgrade)
+                     {
+                        timeId = setTimeout(startSend,500);
+                     }
+                     else
+                     {
+                        onCancel();
+                     }
                   }
                   if(viewer.isShowArrow)
                   {

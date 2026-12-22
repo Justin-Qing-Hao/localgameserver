@@ -478,15 +478,16 @@ package models.vo
       override public function updateExp(param1:int) : void
       {
          var _loc4_:int = 0;
-         this.exp += param1;
+         if(this.level >= CommonConfig.levelMax)
+         {
+            return;
+         }
+         this.exp = Math.min(int.MAX_VALUE,Number(this.exp) + param1);
          var _loc2_:Number = UserModelManager.getIns().getNextLevelExp(this.level);
          var _loc3_:int = this.level;
-         while(this.exp >= _loc2_)
+         while(_loc3_ < CommonConfig.levelMax && _loc2_ > 0 && this.exp >= _loc2_)
          {
-            if(++_loc3_ >= CommonConfig.levelMax)
-            {
-               _loc3_ = CommonConfig.levelMax;
-            }
+            ++_loc3_;
             this.exp -= _loc2_;
             onAddLev(_loc3_,_loc2_);
             _loc2_ = UserModelManager.getIns().getNextLevelExp(_loc3_);

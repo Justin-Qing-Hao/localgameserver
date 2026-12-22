@@ -14,6 +14,7 @@ package
       private var copied:Array = ["Monster","Skill","Drop","DropSvr","TaskType","Compose","Equipment",
          "Equ2Refine","Equ2RefineExp","SpiritOrbAtt","PropWarning","MAi"];
       private var selected:Object = {
+         "Common":[1],
          "Dungeon":[80,81,1096,1097],
          "Reward":[10081],
          "Prop":[101213001,101214001,101215001],
@@ -50,7 +51,13 @@ package
          for each(var id:int in ids)
          {
             if(!updates[id]) throw new Error("缺少 "+current.prefixName+" "+id);
-            rows[id] = updates[id];
+            // 等级上限跟随新版本，其余单机参数保留原值。
+            if(current.prefixName == "Common")
+            {
+               if(!rows[id] || !(updates[id].levelMax > 0)) throw new Error("缺少等级上限");
+               rows[id].levelMax = updates[id].levelMax;
+            }
+            else rows[id] = updates[id];
          }
          oldBytes.clear();
          oldBytes.writeObject(rows);
@@ -91,7 +98,9 @@ package
             }
             output.writeObject(block);
          }
-         if(count != copied.length + 4) throw new Error("合并表数量异常 "+count);
+         var expected:int = copied.length;
+         for(key in selected) ++expected;
+         if(count != expected) throw new Error("合并表数量异常 "+count);
          var file:Object = new streamClass();
          file.open(files.applicationStorageDirectory.resolvePath("cg1_20261221_1_local.swf"),"write");
          file.writeBytes(output);

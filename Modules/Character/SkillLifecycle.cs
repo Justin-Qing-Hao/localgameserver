@@ -147,19 +147,6 @@ internal static class SkillLifecycle
 		RestoreLoadout(cfg, role, baseId, num);
 	}
 
-	internal static void NormalizeExperience(GameState s, JsonObject role)
-	{
-		if (role["level"] == null)
-		{
-			role["level"] = 1;
-		}
-		if (role["exp"] == null)
-		{
-			role["exp"] = 0;
-		}
-		role["expMax"] = s.expCatalog.GetUpgradeExp(N(role["level"], 1));
-	}
-
 	private static JsonObject Coin(int count)
 	{
 		return new JsonObject
@@ -255,20 +242,18 @@ internal static class SkillLifecycle
 		JsonObject jsonObject4 = Table(s, "SkillLev")[num + "_" + (num2 + 1)] as JsonObject;
 		int num3 = Cost(jsonObject4);
 		int num4 = N(jsonObject4?["roleLev"], -1);
-		if (num3 < 0 || num4 < 1)
+		if (num3 < 0 || num4 < 1 || num4 > s.MaxRoleLevel)
 		{
-			return Err("技能已满级或升级配置不存在");
+			return Err("技能已达当前版本上限或升级配置不存在");
 		}
 		if (N(jsonObject["level"]) < num4)
 		{
 			return Err("角色等级不足，需要等级" + num4);
 		}
-		int num5 = s.Wallet.Get("spirit");
-		if (num5 < num3)
+		if (!s.Wallet.TrySpend("spirit", num3))
 		{
 			return Err("灵魂不足");
 		}
-		s.Wallet.Set("spirit", num5 - num3);
 		jsonObject3[num.ToString()] = num2 + 1;
 		Persist(s, jsonObject, index);
 		JsonObject jsonObject5 = new JsonObject();

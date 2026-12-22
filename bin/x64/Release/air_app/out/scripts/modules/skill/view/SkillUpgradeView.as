@@ -2,6 +2,7 @@ package modules.skill.view
 {
    import com.wdcgame.engine.managers.SkillModelManager;
    import com.wdcgame.engine.model.SkillConfigVO;
+   import com.ywxgame.models.manager.JudgmentManager;
    import com.ywxgame.face.IData;
    import controllers.ClickRoleHead;
    import flash.display.SimpleButton;
@@ -100,6 +101,9 @@ package modules.skill.view
          if(ItemVoManager.getIns().hasConfigVoById(_loc2_,"SkillLev"))
          {
             _loc4_ = ItemVoManager.getIns().getConfigVoById(_loc2_,"SkillLev") as SkillLevVo;
+         }
+         if(_loc4_ && _loc4_.roleLev <= CommonConfig.levelMax)
+         {
             txtLevel.text = "角色等级达到：" + _loc4_.roleLev;
             txtSpirit.text = "消耗灵魂：" + _loc4_.consume_count;
             txtDec.htmlText = "<p align=\'center\'>" + vo.describe + "</p>";
@@ -159,6 +163,11 @@ package modules.skill.view
          updateMoney();
       }
       
+      public function get canContinueUpgrade() : Boolean
+      {
+         return mcBtn.visible && btnMoreUpdate.visible && JudgmentManager.getIns().skillIsLearn(vo,userVo.level);
+      }
+
       public function get isShowArrow() : Boolean
       {
          if(CommonConfig.sixSkillId.indexOf(String(vo.id)) >= 0)

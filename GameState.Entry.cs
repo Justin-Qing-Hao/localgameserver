@@ -123,33 +123,27 @@ internal sealed partial class GameState
 
 	internal JsonObject ApplyDropGive(JsonObject drop) => Rewards.GrantDrop(drop);
 
-	internal void AddRoleExperience(JsonObject p1, int amount)
+	internal void AddRoleExperience(JsonObject role, int amount)
 	{
-		if (amount <= 0)
-		{
-			return;
-		}
-		int i = Math.Clamp(ReadInt(p1, "level", 1), 1, MaxRoleLevel);
-		int num = Math.Max(0, ReadInt(p1, "exp", 0));
-		num = checked(num + amount);
-		for (; i < MaxRoleLevel; i++)
-		{
-			int upgradeExp = expCatalog.GetUpgradeExp(i);
-			if (upgradeExp <= 0 || num < upgradeExp)
-			{
-				break;
-			}
-			num -= upgradeExp;
-		}
-		p1["level"] = i;
-		p1["exp"] = num;
-		p1["expMax"] = expCatalog.GetUpgradeExp(i);
-		NormalizeRoleExperience(p1);
+		if (amount > 0) NormalizeRoleExperience(role, amount);
 	}
 
-	private void NormalizeRoleExperience(JsonObject p1)
+	// 旧版满级后仍可能累计经验。入档与领奖按同一张表逐级结算，满级保留余额，停止追加。
+	private void NormalizeRoleExperience(JsonObject role, int reward = 0)
 	{
-		SkillLifecycle.NormalizeExperience(this, p1);
+		int cap = MaxRoleLevel;
+		int level = Math.Clamp(ReadInt(role, "level", 1), 1, cap);
+		long balance = Math.Max(0, ReadInt(role, "exp", 0));
+		if (level < cap) balance += reward;
+		int needed = expCatalog.GetUpgradeExp(level);
+		while (level < cap && needed > 0 && balance >= needed)
+		{
+			balance -= needed;
+			needed = expCatalog.GetUpgradeExp(++level);
+		}
+		role["level"] = level;
+		role["exp"] = (int)Math.Min(balance, int.MaxValue);
+		role["expMax"] = needed;
 	}
 
 	internal static uint StableHash(params int[] values)
@@ -188,6 +182,8 @@ internal sealed partial class GameState
 		{
 			ApplyRoleLoadout(jsonObject, num);
 		}
+		if (info["p2"] is JsonObject second && second["level"] != null)
+			NormalizeRoleExperience(second);
 		NormalizePetMountState();
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);

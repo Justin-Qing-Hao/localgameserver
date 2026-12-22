@@ -111,7 +111,7 @@ internal sealed partial class PetModule
         {
             int level=ReadInt(pet,"level",1);
             int owner=ReadInt(game.info["p1"].AsObject(),"level",1);
-            int cap=Math.Min(owner,ReadInt(game.FeatureRow("Common",1),"levelMax",168));
+            int cap=Math.Min(owner,game.MaxRoleLevel);
             long exp=ReadInt(pet,"petEXP",0);
             int used=0;
             while(used<count && level<cap)
