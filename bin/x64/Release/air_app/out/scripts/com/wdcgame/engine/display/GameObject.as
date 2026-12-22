@@ -112,6 +112,9 @@ package com.wdcgame.engine.display
       
       private var _timeScale:Number = 1;
       
+      // 北冥的鲲背也是战斗地面，死亡后禁止物理同步继续移动它。
+      public var lockPosition:Boolean;
+
       public function GameObject()
       {
          this.cacheAsBitmap = true;
@@ -575,6 +578,10 @@ package com.wdcgame.engine.display
       
       public function set Position(param1:Vector2D) : void
       {
+         if(this.lockPosition)
+         {
+            return;
+         }
          _position = param1;
          x = param1.x;
          y = param1.y;
@@ -582,6 +589,10 @@ package com.wdcgame.engine.display
       
       public function setPosition(param1:Vector2D) : void
       {
+         if(this.lockPosition)
+         {
+            return;
+         }
          Position = param1;
          for each(var _loc2_:IComponent in _components)
          {
@@ -594,6 +605,10 @@ package com.wdcgame.engine.display
       
       public function setPositionXY(param1:Number, param2:Number) : void
       {
+         if(this.lockPosition)
+         {
+            return;
+         }
          _position.setXY(param1,param2);
          x = param1;
          y = param2;
@@ -1113,4 +1128,3 @@ package com.wdcgame.engine.display
       }
    }
 }
-

@@ -138,6 +138,21 @@ internal sealed partial class StageChecks
             game.info["p1"]["equipments"]["weapon"]["recast"]["atk"]["level"]=6;
             Check((int)Call("scene.equipHandler.recastSkill",skillWild)["skillId"]==7100101,"skill two");
             game.info["p1"]["equipments"]["weapon"]=savedWeapon;
+            // 北冥入口映射到单人关卡，宝箱只扣一次共享次数，材料按北冥表结算。
+            Check(Call("canEnterCopy",new(){["mid"]=1410113})["canEnter"]?.ToString()=="false","北冥前置");
+            ProgressConsistency.RecordWin(game,1400111,1,1);
+            Start(1410112);
+            Finish();
+            Check(Call("canEnterCopy",new(){["mid"]=1410113})["canEnter"]?.ToString()!="false","北冥入口");
+            Start(1410113);
+            var kunItems=Enumerable.Range(101045121,6).ToDictionary(id=>id,id=>game.GetBagItemCount(id));
+            var kunChest=Call("getDungeonTreasureDrop")["drop"].AsArray();
+            Check(kunChest.Select(x=>(int.Parse(x["subType"].ToString()),(int)x["count"]))
+                .SequenceEqual(kunItems.Keys.Select(id=>(id,100))),"北冥宝箱材料");
+            Check((int)Call("getDungeonTreasureDrop")["dungeonTreasure"]["1400100"]["remainCnt"]==1,"北冥重复开箱");
+            Finish();
+            foreach(var (id,before) in kunItems)
+                Check(game.GetBagItemCount(id)>=before+100,$"北冥结算 {id}");
             Console.WriteLine("Wild challenge OK");
         }
         const int premium=101012004;
