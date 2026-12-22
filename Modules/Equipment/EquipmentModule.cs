@@ -102,7 +102,7 @@ internal sealed partial class EquipmentModule(GameState game)
 		routes.Add("scene.haloHandler.buyHaloRewardCnt", BuyHaloReward);
 		routes.Add("scene.characterHandler.setShowWing", RepairWingVisibility);
 		routes.Add("scene.playerHandler.setShowWing", RepairWingVisibility);
-		routes.Add("scene.characterHandler.setShowHalo", payload => SetFeatureVisibility(payload, "showHalo"));
+		routes.Add("scene.characterHandler.setShowHalo", SetHaloVisibility);
 	}
 
 	private JsonObject LegacyInlay(JsonObject payload, bool remove)

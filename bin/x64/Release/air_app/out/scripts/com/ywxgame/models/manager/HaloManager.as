@@ -36,11 +36,12 @@ package com.ywxgame.models.manager
       
       public static function getHaloFacade(param1:int, param2:Object) : Number
       {
-         param2 ||= {};
-         var _loc4_:Object = param2.bag || {};
-         _loc4_ = _loc4_ || {};
-         var _loc5_:Boolean = _loc4_[param1] || {};
-         return Number(_loc5_.haloFacade || -1);
+         if(param1 <= 0 || !param2 || !param2.bag)
+         {
+            return -1;
+         }
+         var equipped:Object = param2.bag[param1];
+         return equipped && equipped.haloFacade > 0 ? Number(equipped.haloFacade) : -1;
       }
       
       public function initData(param1:Object) : void
@@ -127,7 +128,10 @@ package com.ywxgame.models.manager
       
       public function getHaloAllAttribute(param1:Object = null) : ItemVo
       {
-         param1 ||= data.bag;
+         if(!param1)
+         {
+            param1 = data.bag;
+         }
          var _loc2_:ItemVo = new ItemVo(230000001);
          for each(var _loc3_:Object in param1)
          {

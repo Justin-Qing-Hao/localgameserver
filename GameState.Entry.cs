@@ -184,6 +184,7 @@ internal sealed partial class GameState
 		}
 		if (info["p2"] is JsonObject second && second["level"] != null)
 			NormalizeRoleExperience(second);
+		SyncHaloAppearance();
 		NormalizePetMountState();
 		NormalizeForgeEquipmentTree(jsonObject["equipments"]?.AsObject());
 		SaveActiveRoleLoadout(jsonObject);
@@ -306,9 +307,6 @@ internal sealed partial class GameState
 	{
 		JsonObject jsonObject = new JsonObject();
 		JsonObject jsonObject2 = info["p1"]?.AsObject()?.DeepClone().AsObject() ?? new JsonObject();
-		jsonObject2.Remove("showHalo");
-		jsonObject2.Remove("haloId");
-		jsonObject2.Remove("haloFacadeId");
 		jsonObject2.Remove("halo");
 		if (jsonObject2["equipments"] is JsonObject jsonObject3)
 		{

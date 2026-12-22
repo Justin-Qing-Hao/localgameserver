@@ -105,7 +105,7 @@ package modules.halo.view
       
       public function updateEquipment(param1:EquipmentParam) : void
       {
-         if(param1.type != 10)
+         if(!param1 || param1.type != 10 || !_userVo)
          {
             return;
          }
@@ -116,6 +116,7 @@ package modules.halo.view
             {
                this._userVo.showHalo = 1;
             }
+            btnSz.currentPage = this._userVo.showHalo;
             roleDisplay.ChangeEquipment(param1);
          }
       }
@@ -124,6 +125,7 @@ package modules.halo.view
       {
          if(mainPanel)
          {
+            btnSz.currentPage = ClickRoleHead.userVo.showHalo;
             this.createRole(ClickRoleHead.userVo);
             mainPanel.roleContainer.addChild(roleDisplay);
             mainPanel.roleContainer.mouseEnabled = false;

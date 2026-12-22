@@ -5,9 +5,19 @@ using static GameState;
 
 internal sealed partial class StageModule
 {
+	private const int WildMaterialMultiplier = 100;
+
 	internal JsonArray BuildCopyDrops(int mid, int rnd)
 	{
-		return BlessingRewards.BuildDrops(game, mid, rnd);
+		var drops = BlessingRewards.BuildDrops(game, mid, rnd);
+		if (!WildStage(mid)) return drops;
+
+		// 只放大怪物实际掉落的蛮荒材料，宝箱在请求时另行生成，避免拾取和结算再次乘倍数。
+		foreach (var node in drops)
+			if (node is JsonObject drop && drop["type"]?.ToString() == "item" &&
+				ReadInt(drop, "subType", 0) is >= 101045001 and <= 101045999)
+				drop["count"] = checked(ReadInt(drop, "count", 1) * WildMaterialMultiplier);
+		return drops;
 	}
 
 	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed)

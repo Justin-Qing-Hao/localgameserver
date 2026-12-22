@@ -12,7 +12,11 @@ internal sealed partial class GameState
 	internal void RefreshHalos()
 	{
 		var bag = info["halo"]["bag"].AsObject();
-		if (bag.Count == 0) return;
+		if (bag.Count == 0)
+		{
+			SyncHaloAppearance();
+			return;
+		}
 		var halos = ClientTable("Halo");
 		var skins = ClientTable("HaloFacade");
 		var nodes = ClientTable("HaloTrain");
@@ -59,6 +63,23 @@ internal sealed partial class GameState
 					rows.Add(skinRow);
 			foreach (string attr in CombatPowerService.RoleKeys)
 				item[attr] = rows.Sum(row => ReadInt(row,attr,0));
+		}
+		SyncHaloAppearance();
+	}
+
+	// 穿戴和外观由存档共用，显示开关属于角色。隐藏时保留外观编号和所有属性。
+	private void SyncHaloAppearance()
+	{
+		var halo = info["halo"].AsObject();
+		int body = ReadInt(halo, "body", -1);
+		var equipped = halo["bag"]?[body.ToString(CultureInfo.InvariantCulture)] as JsonObject;
+		int facade = equipped == null ? -1 : ReadInt(equipped, "haloFacade", -1);
+		foreach (string key in new[] { "p1", "p2" })
+		{
+			if (info[key] is not JsonObject role) continue;
+			role["showHalo"] = ReadInt(role, "showHalo", 1) == 0 ? 0 : 1;
+			role["haloId"] = equipped == null ? -1 : body;
+			role["haloFacadeId"] = facade;
 		}
 	}
 

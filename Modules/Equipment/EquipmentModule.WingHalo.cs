@@ -539,21 +539,21 @@ internal sealed partial class EquipmentModule
 		};
 	}
 
-	private JsonObject SetFeatureVisibility(JsonObject payload, string key)
+	private JsonObject SetHaloVisibility(JsonObject payload)
 	{
-		int num = Math.Clamp(ReadInt(payload, "index", 0), 0, 1);
-		int num2 = Math.Clamp(ReadInt(payload, "show", 0), 0, 1);
-		JsonObject jsonObject = ((num != 0) ? null : game.info["p1"]?.AsObject());
-		if (jsonObject != null)
-		{
-			jsonObject[key] = num2;
-		}
+		int index = ReadInt(payload, "index", 0);
+		int show = ReadInt(payload, "show", -1);
+		if (index is not (0 or 1) || show is not (0 or 1) ||
+			game.info[index == 0 ? "p1" : "p2"] is not JsonObject role)
+			return Error(400, "角色或光环显示选项无效");
+		role["showHalo"] = show;
+		if (index == 0) game.SaveActiveRoleLoadout(role);
 		game.Save();
 		return new JsonObject
 		{
 			["code"] = 200,
-			["index"] = num,
-			["show"] = num2
+			["index"] = index,
+			["show"] = show
 		};
 	}
 

@@ -70,11 +70,30 @@ internal sealed partial class StageChecks
         HaloCall("activeFacade","facadeId",231010002,false);
         HaloCall("changeFacade","facadeId",231010002);
         HaloCall("equipHalo","haloId",230010001);
+        const string toggle="scene.characterHandler.setShowHalo";
+        void Show(int value) => Call(toggle,new(){["show"]=value,["index"]=0});
+        void Appearance(JsonNode role,int show,int id,int facade)
+        {
+            Check((int)role["showHalo"]==show && (int)role["haloId"]==id &&
+                (int)role["haloFacadeId"]==facade,"光环显示或外观不一致");
+        }
+        JsonNode SceneRole() => Call("scene.userHandler.enterScene",new(){["sceneId"]=1})["curRecord"]["p1"];
+        Show(0);
+        Appearance(SceneRole(),0,230010001,231010002);
+        game=new GameState(path,cfg);
+        Appearance(Enter()["p1"],0,230010001,231010002);
         HaloCall("changeFacade","facadeId",231010001);
+        Appearance(SceneRole(),0,230010001,231010001);
         Check(Score()==finalScore,"skin switch");
+        Show(1);
+        Call(toggle,new(){["index"]=0,["show"]=2},false);
         game=new GameState(path,cfg);
         var reloaded=Enter();
+        Appearance(reloaded["p1"],1,230010001,231010001);
         Check((int)reloaded["p1"]["fightPower"]==finalScore && (int)reloaded["halo"]["bag"]["230010001"]["hit"]==95,"halo reload");
+        HaloCall("equipHalo","haloId",0);
+        Appearance(SceneRole(),1,-1,-1);
+        Check(Score()==finalScore,"卸下或隐藏光环影响战力");
         Console.WriteLine($"Halo OK {baselineHalo} {activated} {nodeScore} {finalScore}");
     }
 

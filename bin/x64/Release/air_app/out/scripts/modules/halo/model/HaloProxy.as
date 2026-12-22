@@ -4,6 +4,7 @@ package modules.halo.model
    import models.EquipmentParam;
    import models.managers.UserModelManager;
    import models.proxys.RequestProxy;
+   import models.vo.UserVO;
    
    public class HaloProxy extends RequestProxy
    {
@@ -49,24 +50,7 @@ package modules.halo.model
       private function upDownBack(param1:Object) : void
       {
          HaloManager.getIns().setBody(param1.haloId);
-         var _loc3_:Number = 0;
-         if(UserModelManager.getIns().playerUserVo1)
-         {
-            UserModelManager.getIns().playerUserVo1.haloId = HaloManager.getIns().getBody();
-            _loc3_ = HaloManager.getIns().getMyHaloFacade(UserModelManager.getIns().playerUserVo1.haloId);
-            UserModelManager.getIns().playerUserVo1.haloFacadeId = _loc3_;
-         }
-         if(UserModelManager.getIns().playerUserVo2)
-         {
-            UserModelManager.getIns().playerUserVo2.haloId = HaloManager.getIns().getBody();
-            _loc3_ = HaloManager.getIns().getMyHaloFacade(UserModelManager.getIns().playerUserVo2.haloId);
-            UserModelManager.getIns().playerUserVo2.haloFacadeId = _loc3_;
-         }
-         var _loc2_:EquipmentParam = new EquipmentParam();
-         _loc2_.ChangeHalo(UserModelManager.getIns().getCurretPlayerInfo().uid,1,_loc3_);
-         facade.sendNotification("CMD_CHANGE_EQUIP",_loc2_);
-         _loc2_.ChangeHalo(UserModelManager.getIns().getCurretPlayerInfo().uid,2,_loc3_);
-         facade.sendNotification("CMD_CHANGE_EQUIP",_loc2_);
+         refreshEquippedHalo();
          facade.sendNotification("UPDATE_UP_DOWN");
       }
       
@@ -91,22 +75,30 @@ package modules.halo.model
       private function useFacadeBack(param1:Object) : void
       {
          HaloManager.getIns().initData(param1);
-         var _loc2_:Number = 0;
-         if(UserModelManager.getIns().playerUserVo1)
-         {
-            UserModelManager.getIns().playerUserVo1.haloId = HaloManager.getIns().getBody();
-            _loc2_ = HaloManager.getIns().getMyHaloFacade(UserModelManager.getIns().playerUserVo1.haloId);
-            UserModelManager.getIns().playerUserVo1.haloFacadeId = _loc2_;
-         }
-         if(UserModelManager.getIns().playerUserVo2)
-         {
-            UserModelManager.getIns().playerUserVo2.haloId = HaloManager.getIns().getBody();
-            _loc2_ = HaloManager.getIns().getMyHaloFacade(UserModelManager.getIns().playerUserVo2.haloId);
-            UserModelManager.getIns().playerUserVo2.haloFacadeId = _loc2_;
-         }
+         refreshEquippedHalo();
          facade.sendNotification("UPDATE_ATTR");
       }
       
+      private function refreshEquippedHalo() : void
+      {
+         var manager:UserModelManager = UserModelManager.getIns();
+         refreshPlayer(manager.playerUserVo1,1);
+         refreshPlayer(manager.playerUserVo2,2);
+      }
+
+      private function refreshPlayer(player:UserVO,slot:int) : void
+      {
+         if(!player)
+         {
+            return;
+         }
+         player.haloId = HaloManager.getIns().getBody();
+         player.haloFacadeId = HaloManager.getIns().getMyHaloFacade(player.haloId);
+         var change:EquipmentParam = new EquipmentParam();
+         change.ChangeHalo(player.userId,slot,player.showHalo == 1 ? player.haloFacadeId : -1);
+         facade.sendNotification("CMD_CHANGE_EQUIP",change);
+      }
+
       public function setHaloShow(param1:Object) : void
       {
          sendMessage("scene.characterHandler.setShowHalo",setHaloShowBack,param1);
@@ -114,23 +106,16 @@ package modules.halo.model
       
       private function setHaloShowBack(param1:*) : void
       {
-         var _loc3_:Number = NaN;
-         trace(param1);
-         var _loc2_:int = param1.index + 1;
-         var _loc5_:Boolean = param1.show == 1;
-         if(param1.index == 0)
+         var manager:UserModelManager = UserModelManager.getIns();
+         var player:UserVO = param1.index == 0 ? manager.playerUserVo1 : manager.playerUserVo2;
+         if(!player)
          {
-            UserModelManager.getIns().playerUserVo1.showHalo = param1.show;
-            _loc3_ = UserModelManager.getIns().playerUserVo1.userId;
+            return;
          }
-         else
-         {
-            UserModelManager.getIns().playerUserVo2.showHalo = param1.show;
-            _loc3_ = UserModelManager.getIns().playerUserVo1.userId;
-         }
-         var _loc4_:EquipmentParam = new EquipmentParam();
-         _loc4_.ChangeShowHalo(_loc3_,_loc2_,_loc5_);
-         facade.sendNotification("CMD_CHANGE_EQUIP",_loc4_);
+         player.showHalo = int(param1.show);
+         var change:EquipmentParam = new EquipmentParam();
+         change.ChangeShowHalo(player.userId,int(param1.index) + 1,player.showHalo == 1);
+         facade.sendNotification("CMD_CHANGE_EQUIP",change);
       }
    }
 }

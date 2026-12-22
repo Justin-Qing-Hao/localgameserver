@@ -51,7 +51,8 @@ internal sealed partial class StageModule
             }
             else if(left>0)
             {
-                foreach(int id in materials) drops.Add(CreateDrop(drops.Count,8998,0,"item",id.ToString(),20));
+                // 上古蛮荒固定掉落关卡配置的六种材料，每种原版 1 份，按 100 倍发放。
+                foreach(int id in materials) drops.Add(CreateDrop(drops.Count,8998,0,"item",id.ToString(),WildMaterialMultiplier));
                 game.info["wildRemaining"]=left-1;
                 game.Save();
             }

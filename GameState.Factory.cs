@@ -733,8 +733,6 @@ internal sealed partial class GameState
 		Ensure(jsonObject8, "showWing", 1);
 		Ensure(jsonObject8, "showHalo", 1);
 		Ensure(jsonObject8, "wingSkill", 9000101);
-		Ensure(jsonObject8, "haloId", ReadInt(info["halo"]?.AsObject(), "body", 230010001));
-		Ensure(jsonObject8, "haloFacadeId", 231010001);
 		jsonObject8["pointTicket"] = ReadInt(recordInfo, "ticket", 0);
 		jsonObject8["yuanbao"] = ReadInt(recordInfo, "yuanbao", 0);
 		jsonObject8["spirit"] = recordInfo["jingshu"]?.DeepClone() ?? JsonValue.Create(0);

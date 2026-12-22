@@ -98,17 +98,24 @@ internal sealed partial class StageChecks
             ProgressConsistency.RecordWin(game,48,1,1);
             var gateWild=Call("canEnterCopy",new(){["mid"]=1410101});
             Check(gateWild["canEnter"]?.ToString()!="false","wild gate "+gateWild);
-            Start(1410101);
+            var wildDrops=Start(1410101)["drops"].AsArray();
+            var extra=wildDrops.Where(x=>x["type"]?.ToString()=="item" &&
+                int.Parse(x["subType"].ToString()) is >=101045001 and <=101045006).ToArray();
+            Check(extra.Length>0 && extra.All(x=>(int)x["count"]==100),"wild monster materials");
             var chestWild=Call("getDungeonTreasureDrop");
             var six=chestWild["drop"].AsArray();
-            Check(six.Count==6 && six.All(x=>(int)x["count"]==20) &&
+            Check(six.Count==6 && six.All(x=>(int)x["count"]==100) &&
                 six.Select(x=>int.Parse(x["subType"].ToString())).SequenceEqual(Enumerable.Range(101045001,6)),"wild six materials");
             Check((int)Call("getDungeonTreasureDrop")["dungeonTreasure"]["1400100"]["remainCnt"]==1,"repeat chest");
             int wildItem=int.Parse(chestWild["drop"][0]["subType"].ToString());
-            int priorWild=game.GetBagItemCount(wildItem);
+            var priorWild=Enumerable.Range(101045001,6).ToDictionary(id=>id,id=>game.GetBagItemCount(id));
             Call("getDungeonTreasureReward",new(){["i"]=chestWild["drop"][0]["dropIndex"].DeepClone()});
-            Check(game.GetBagItemCount(wildItem)==priorWild+20,"wild 20x pickup");
+            Call("getDungeonTreasureReward",new(){["i"]=chestWild["drop"][0]["dropIndex"].DeepClone()});
+            Check(game.GetBagItemCount(wildItem)==priorWild[wildItem]+100,"wild 100x pickup");
             Finish();
+            foreach (var (id,before) in priorWild)
+                Check(game.GetBagItemCount(id)==before+100+100*extra.Count(x=>x["subType"].ToString()==id.ToString()),
+                    $"wild six 100x settlement {id}");
             Start(1410102);
             Finish(0);
             game.SetMoney("ticket",300);

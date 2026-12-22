@@ -304,16 +304,11 @@ internal sealed partial class GameState
 			NormalizeClientStackedItems(jsonObject3);
 			NormalizeClientFashionItems(jsonObject);
 		}
-		jsonObject["halo"] = CreateHaloState();
-		if (jsonObject["p1"] is JsonObject jsonObject9)
-		{
-			string[] array = new string[3] { "showHalo", "haloId", "haloFacadeId" };
-			foreach (string propertyName in array)
-			{
-				jsonObject9.Remove(propertyName);
-			}
-			jsonObject9["showWing"] = jsonObject["showWing"].DeepClone();
-		}
+		// 光环属性由客户端从顶层 halo 统一装配，角色只传显示开关和穿戴编号。
+		foreach (string key in new[] { "p1", "p2" })
+			if (jsonObject[key] is JsonObject role) role.Remove("halo");
+		if (jsonObject["p1"] is JsonObject player)
+			player["showWing"] = jsonObject["showWing"].DeepClone();
 		return jsonObject;
 	}
 
