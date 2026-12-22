@@ -4,7 +4,6 @@ package modules.backpack.view
    import com.ywxgame.models.manager.BagModelManager;
    import com.ywxgame.models.manager.JudgmentManager;
    import controllers.ClickRoleHead;
-   import flash.display.Sprite;
    import flash.events.MouseEvent;
    import flash.text.TextField;
    import flash.text.TextFormat;
@@ -12,7 +11,6 @@ package modules.backpack.view
    import localfix.LocalBagCapacityUI;
    import models.configs.CommonConfig;
    import models.managers.UserModelManager;
-   import models.proxys.RequestProxy;
    import models.vo.module.ItemVoManager;
    import models.vo.module.OpenPackVo;
    import models.vo.players.ItemVo;
@@ -51,38 +49,6 @@ package modules.backpack.view
       
       protected var numberBar:McNextPrevNumBar;
       
-      private var saleButton:Sprite;
-      
-      private var salePanel:Sprite;
-      
-      private var saleOptions:Array = [];
-      
-      private var saleQualities:Array = [];
-      
-      private var saleLabels:Array = ["白装","绿装","蓝装","紫装","黄装","红装","橙装","粉装","黑装","黑红装"];
-      
-      private var saleStatus:TextField;
-      
-      private var salePreviewButton:Sprite;
-      
-      private var saleCommitButton:Sprite;
-      
-      private var saleCloseButton:Sprite;
-      
-      private var saleToken:String = "";
-      
-      private var saleCount:int = 0;
-      
-      private var saleBusy:Boolean = false;
-      
-      private var saleClosed:Boolean = false;
-      
-      private var saleProxy:RequestProxy;
-      
-      private var salePlayer:Object;
-      
-      private var saleIndex:int = 0;
-      
       public function BagView()
       {
          super();
@@ -101,288 +67,7 @@ package modules.backpack.view
          tabbar.tabbarIndex = 0;
          txtSpirit = createTextField(539,511,147,22,"left",16,6233605,false);
          updateSpirit();
-         createSaleButton();
          mainPanel["btn_ldl"].y = mainPanel["btn_szhc"].y = mainPanel["btn_yjcs"].y = mainPanel["btn_ajsz"].y;
-      }
-      
-      private function saleText(parent:Sprite, text:String, xPos:Number, yPos:Number, widthValue:Number, heightValue:Number, size:int = 16) : TextField
-      {
-         var field:TextField = new TextField();
-         field.defaultTextFormat = new TextFormat("Microsoft YaHei",size,6436623,true);
-         field.x = xPos;
-         field.y = yPos;
-         field.width = widthValue;
-         field.height = heightValue;
-         field.selectable = false;
-         field.mouseEnabled = false;
-         field.multiline = true;
-         field.wordWrap = true;
-         field.text = text;
-         parent.addChild(field);
-         return field;
-      }
-      
-      private function saleControl(parent:Sprite, label:String, xPos:Number, yPos:Number, widthValue:Number, handler:Function) : Sprite
-      {
-         var button:Sprite = new Sprite();
-         button.x = xPos;
-         button.y = yPos;
-         button.graphics.lineStyle(2,11037989);
-         button.graphics.beginFill(16371576);
-         button.graphics.drawRoundRect(0,0,widthValue,30,8,8);
-         button.graphics.endFill();
-         var text:TextField = saleText(button,label,2,3,widthValue - 4,25,14);
-         var format:TextFormat = text.defaultTextFormat;
-         format.align = "center";
-         text.defaultTextFormat = format;
-         text.setTextFormat(format);
-         button.buttonMode = true;
-         button.mouseChildren = false;
-         button.addEventListener(MouseEvent.CLICK,handler);
-         parent.addChild(button);
-         return button;
-      }
-      
-      private function createSaleButton() : void
-      {
-         if(getQualifiedClassName(this) != "modules.backpack.view::BagView")
-         {
-            return;
-         }
-         txtSpirit.autoSize = "left";
-         saleButton = saleControl(this,"批量出售",711,508,82,openSalePanel);
-         saleButton.visible = !tabbar || tabbar.tabbarIndex == 0;
-         updateSpirit();
-      }
-      
-      private function openSalePanel(event:MouseEvent) : void
-      {
-         if(salePanel || saleBusy || saleClosed)
-         {
-            return;
-         }
-         if(parent)
-         {
-            parent.setChildIndex(this,parent.numChildren - 1);
-         }
-         salePlayer = UserModelManager.getIns().playerUserVo1;
-         saleIndex = ClickRoleHead.index;
-         saleQualities = [];
-         saleOptions = [];
-         saleToken = "";
-         saleCount = 0;
-         salePanel = new Sprite();
-         salePanel.graphics.beginFill(0,0.35);
-         salePanel.graphics.drawRect(0,0,940,590);
-         salePanel.graphics.endFill();
-         salePanel.graphics.lineStyle(3,1474185);
-         salePanel.graphics.beginFill(16109995);
-         salePanel.graphics.drawRoundRect(250,140,470,310,18,18);
-         salePanel.graphics.endFill();
-         saleText(salePanel,"按品质批量出售装备",277,155,400,30,22);
-         saleText(salePanel,"选择品质，可出售背包所有分页的对应装备",277,193,420,25,15);
-         var i:int = 0;
-         while(i < saleLabels.length)
-         {
-            var option:Sprite = saleControl(salePanel,"□ " + saleLabels[i],277 + i % 5 * 84,228 + int(i / 5) * 40,76,onSaleQuality);
-            option.name = String(i);
-            saleOptions.push(option);
-            i++;
-         }
-         saleText(salePanel,"跳过穿戴、锁定、淬炼、强化受限及不可出售装备。",277,310,420,25,14);
-         saleStatus = saleText(salePanel,"请先选择品质，再点击预览。",277,342,420,42,15);
-         salePreviewButton = saleControl(salePanel,"预览",277,400,115,onSalePreview);
-         saleCommitButton = saleControl(salePanel,"确认出售",412,400,135,onSaleCommit);
-         saleCloseButton = saleControl(salePanel,"关闭",572,400,115,onSaleClose);
-         addChild(salePanel);
-         updateSaleControls();
-      }
-      
-      private function onSaleQuality(event:MouseEvent) : void
-      {
-         if(saleBusy)
-         {
-            return;
-         }
-         var quality:int = int(event.currentTarget.name);
-         var existing:int = saleQualities.indexOf(quality);
-         if(existing < 0)
-         {
-            saleQualities.push(quality);
-         }
-         else
-         {
-            saleQualities.splice(existing,1);
-         }
-         saleQualities.sort(Array.NUMERIC);
-         saleToken = "";
-         saleCount = 0;
-         saleStatus.text = "已选 " + saleQualities.length + " 种品质，请点击预览核对。";
-         updateSaleControls();
-      }
-      
-      private function updateSaleControls() : void
-      {
-         var i:int = 0;
-         while(i < saleOptions.length)
-         {
-            var option:Sprite = saleOptions[i] as Sprite;
-            var field:TextField = option.getChildAt(0) as TextField;
-            field.text = (saleQualities.indexOf(i) >= 0 ? "■ " : "□ ") + saleLabels[i];
-            option.alpha = saleBusy ? 0.5 : 1;
-            option.mouseEnabled = !saleBusy;
-            i++;
-         }
-         if(salePreviewButton)
-         {
-            salePreviewButton.mouseEnabled = !saleBusy && saleQualities.length > 0;
-            salePreviewButton.alpha = salePreviewButton.mouseEnabled ? 1 : 0.45;
-         }
-         if(saleCommitButton)
-         {
-            saleCommitButton.mouseEnabled = !saleBusy && saleToken.length > 0 && saleCount > 0;
-            saleCommitButton.alpha = saleCommitButton.mouseEnabled ? 1 : 0.45;
-         }
-         if(saleCloseButton)
-         {
-            saleCloseButton.mouseEnabled = true;
-            saleCloseButton.alpha = 1;
-         }
-      }
-      
-      private function onSalePreview(event:MouseEvent) : void
-      {
-         if(saleBusy || saleQualities.length == 0)
-         {
-            return;
-         }
-         saleBusy = true;
-         saleToken = "";
-         saleCount = 0;
-         saleStatus.text = "正在核对装备与售价……";
-         updateSaleControls();
-         saleProxy = new RequestProxy();
-         saleProxy.sendMessage("scene.itemHandler.sellObject",onSalePreviewResult,{
-            "mode":"preview",
-            "qualities":saleQualities.concat(),
-            "index":saleIndex
-         },onSaleRequestResult,onSaleRequestCancelled);
-      }
-      
-      private function onSalePreviewResult(data:Object) : void
-      {
-         saleBusy = false;
-         if(saleClosed || !salePanel || UserModelManager.getIns().playerUserVo1 !== salePlayer)
-         {
-            return;
-         }
-         saleCount = int(data.count);
-         saleToken = data.token ? String(data.token) : "";
-         saleStatus.text = saleCount > 0 ? "共 " + saleCount + " 件，预计获得 " + data.spirit + " 灵魂。\n确认后出售，其他品质装备保留。" : "没有符合条件的可出售装备。";
-         updateSaleControls();
-      }
-      
-      private function onSaleCommit(event:MouseEvent) : void
-      {
-         if(saleBusy || saleToken.length == 0 || saleCount <= 0)
-         {
-            return;
-         }
-         if(UserModelManager.getIns().playerUserVo1 !== salePlayer || ClickRoleHead.index != saleIndex)
-         {
-            saleToken = "";
-            saleStatus.text = "角色已切换，请关闭后重新预览。";
-            updateSaleControls();
-            return;
-         }
-         var token:String = saleToken;
-         saleToken = "";
-         saleBusy = true;
-         saleStatus.text = "正在出售并保存……";
-         updateSaleControls();
-         saleProxy = new RequestProxy();
-         saleProxy.sendMessage("scene.itemHandler.sellObject",onSaleCommitResult,{
-            "mode":"commit",
-            "qualities":saleQualities.concat(),
-            "token":token,
-            "index":saleIndex
-         },onSaleRequestResult,onSaleRequestCancelled);
-      }
-      
-      private function onSaleCommitResult(data:Object) : void
-      {
-         saleBusy = false;
-         saleToken = "";
-         saleCount = 0;
-         if(UserModelManager.getIns().playerUserVo1 !== salePlayer)
-         {
-            return;
-         }
-         var oldType:String = bm.type;
-         bm.type = "equipment";
-         if(data.sales is Array)
-         {
-            for each(var sold:Object in data.sales)
-            {
-               if(sold.type == "equipment")
-               {
-                  bm.removeItemByEntityId(String(sold.id),int(sold.count));
-               }
-            }
-         }
-         bm.type = oldType;
-         Unify.sendNotification("CMD_GIVE_ITEM",data);
-         Unify.sendNotification("CMD_SHOW_ITEM",data);
-         Unify.sendNotification("UPDATE_ITEM");
-         if(saleClosed || !salePanel)
-         {
-            return;
-         }
-         saleStatus.text = "已出售 " + data.count + " 件，获得 " + data.spirit + " 灵魂。\n已保存当前存档。";
-         updateSaleControls();
-      }
-      
-      private function onSaleRequestResult(data:Object) : void
-      {
-         if(data && int(data.code) == 200)
-         {
-            return;
-         }
-         saleBusy = false;
-         saleToken = "";
-         saleCount = 0;
-         if(saleClosed || !salePanel)
-         {
-            return;
-         }
-         saleStatus.text = data && data.error ? String(data.error) : "出售未完成，请重新预览。";
-         updateSaleControls();
-      }
-      
-      private function onSaleRequestCancelled(data:Object = null) : void
-      {
-         onSaleRequestResult(data);
-      }
-      
-      private function onSaleClose(event:MouseEvent) : void
-      {
-         closeSalePanel();
-      }
-      
-      private function closeSalePanel() : void
-      {
-         if(salePanel && salePanel.parent)
-         {
-            salePanel.parent.removeChild(salePanel);
-         }
-         salePanel = null;
-         saleOptions = [];
-         saleToken = "";
-         saleCount = 0;
-         salePreviewButton = null;
-         saleCommitButton = null;
-         saleCloseButton = null;
-         saleStatus = null;
       }
       
       protected function createBarNum() : void
@@ -426,11 +111,6 @@ package modules.backpack.view
       override protected function onTabbarChange(param1:MoonEvent) : void
       {
          this.hides(["btn_ajsz","btn_yjcs","btn_szhc","btn_ldl"]);
-         if(saleButton)
-         {
-            saleButton.visible = tabbar.tabbarIndex == 0;
-         }
-         closeSalePanel();
          bm.type = types[tabbar.tabbarIndex];
          createBarNum();
          if(tabbar.tabbarIndex == 0)
@@ -784,8 +464,9 @@ package modules.backpack.view
       protected function updateSpirit() : void
       {
          txtSpirit.text = UserModelManager.getIns().getCurretPlayerInfo().spirit + "";
-         if(saleButton)
+         if(getQualifiedClassName(this) == "modules.backpack.view::BagView")
          {
+            txtSpirit.autoSize = "left";
             txtSpirit.scaleX = 1;
             txtSpirit.setTextFormat(new TextFormat(null,txtSpirit.text.length > 13 ? 13 : 16));
             txtSpirit.scaleX = Math.min(1,143 / (txtSpirit.textWidth + 4));
@@ -812,20 +493,10 @@ package modules.backpack.view
             numberBar.setCurrentPaget(recordPage + 1);
          }
          updateViewer(recordPage);
-         if(salePanel && salePanel.parent == this)
-         {
-            setChildIndex(salePanel,numChildren - 1);
-         }
       }
       
       override public function dispose() : void
       {
-         saleClosed = true;
-         closeSalePanel();
-         if(saleButton)
-         {
-            saleButton.removeEventListener(MouseEvent.CLICK,openSalePanel);
-         }
          var _loc2_:int = 0;
          var _loc1_:PropBody = null;
          if(propMessage)
