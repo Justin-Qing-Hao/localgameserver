@@ -1,5 +1,7 @@
 package modules.utils
 {
+   import com.ywxgame.models.vo.ConsumeVo;
+   import com.ywxgame.models.manager.ConsumeManager;
    import com.greensock.TweenMax;
    import com.peachpit.aas3wdp.iterators.IIterator;
    import com.wdcgame.frame.ApplicationFacade;
@@ -70,7 +72,21 @@ package modules.utils
    
    public class Unify
    {
+      public static function deepClone(data:Object) : Object
+      {
+         return JSON.parse(JSON.stringify(data));
+      }
       
+      public static function getConsumeVo(id:Number, count:Number) : ConsumeVo
+      {
+         return ConsumeManager.getIns().getConsumeVoById(id,count);
+      }
+
+      public static function updateStrongLucky(data:Object) : void
+      {
+         if(data.strongLuck) Object(player)["strongLuck"] = data.strongLuck;
+      }
+
       private static var _showTime:Number;
       
       private static var seed:Number = 1;

@@ -312,7 +312,7 @@ package modules.tool
                proxy.openModule("heartMedical");
                break;
             case "btn_qh":
-               proxy.openModule("refine",viewer.isShowRefineEquip ? "yuxu" : null);
+               proxy.openModule(viewer.isShowRefineEquip ? "refineEquip" : "refine");
                break;
             case "btn_fb":
                proxy.openModule("magicWeapon");

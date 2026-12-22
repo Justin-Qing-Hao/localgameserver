@@ -4870,5 +4870,173 @@
     "consume_count": "26,39,5",
     "id": "110508031",
     "name": "无极裳"
+  },
+  "113001001": {
+    "name": "玄虚灵甲",
+    "id": "113001001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113001002": {
+    "name": "玄虚灵冠",
+    "id": "113001002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113001003": {
+    "name": "玄虚灵棒",
+    "id": "113001003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113002001": {
+    "name": "玄虚袈裟",
+    "id": "113002001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113002002": {
+    "name": "玄虚僧帽",
+    "id": "113002002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113002003": {
+    "name": "玄虚禅杖",
+    "id": "113002003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113003001": {
+    "name": "玄虚灵袍",
+    "id": "113003001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113003002": {
+    "name": "玄虚灵扣",
+    "id": "113003002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113003003": {
+    "name": "玄虚灵刃",
+    "id": "113003003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113004001": {
+    "name": "玄虚仙袍",
+    "id": "113004001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113004002": {
+    "name": "玄虚冠帽",
+    "id": "113004002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113004003": {
+    "name": "玄虚灵枪",
+    "id": "113004003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113005001": {
+    "name": "玄虚铠",
+    "id": "113005001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113005002": {
+    "name": "玄虚盔",
+    "id": "113005002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113005003": {
+    "name": "玄虚钉耙",
+    "id": "113005003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113006001": {
+    "name": "玄虚衫",
+    "id": "113006001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113006002": {
+    "name": "玄虚箍",
+    "id": "113006002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113006003": {
+    "name": "玄虚铲",
+    "id": "113006003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113007001": {
+    "name": "玄虚锦衣",
+    "id": "113007001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113007002": {
+    "name": "玄虚玉冠",
+    "id": "113007002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113007003": {
+    "name": "玄虚剑",
+    "id": "113007003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
+  },
+  "113008001": {
+    "name": "玄虚裳",
+    "id": "113008001",
+    "consume_subType": "101002028,101004028,101006082",
+    "consume_type": "item",
+    "consume_count": "26,39,5"
+  },
+  "113008002": {
+    "name": "玄虚发饰",
+    "id": "113008002",
+    "consume_subType": "101003028,101004028,101006083",
+    "consume_type": "item",
+    "consume_count": "26,26,5"
+  },
+  "113008003": {
+    "name": "玄虚伞",
+    "id": "113008003",
+    "consume_subType": "101003028,101002028,101006084",
+    "consume_type": "item",
+    "consume_count": "39,39,5"
   }
 }

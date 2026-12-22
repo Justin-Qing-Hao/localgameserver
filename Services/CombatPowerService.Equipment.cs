@@ -18,6 +18,14 @@ internal sealed partial class CombatPowerService
         int level = Math.Max(0, ReadInt(item, "level", 0));
         bool forged = !legacy || type == "equipment";
         catalog.TryGetEquipment(id, out var config);
+        string part = ReadString(config, "part", "");
+        JsonObject progress = null;
+        if (EquipmentContract.IsSpiritSlot(part))
+        {
+            // 灵装按角色部位成长。换下装备后保留槽位进度，空槽不计属性。
+            progress = role?["equipments"]?["strengthPart"]?[part] as JsonObject;
+            level = Math.Clamp(ReadInt(progress, "lv", 0), 0, ReadInt(config, "refineMax", 0));
+        }
         foreach (string key in PanelKeys)
         {
             double value = Number(item, key);
@@ -27,6 +35,19 @@ internal sealed partial class CombatPowerService
                 value += Round(Number(item["recast"]?[key] as JsonObject, "add"));
             }
             stats[key] = value;
+        }
+
+        if (progress != null)
+        {
+            foreach (var (slot, node) in progress)
+            {
+                if (node is not JsonObject orb || ReadInt(orb, "orvId", 0) <= 0) continue;
+                var row = game.Config.Game("SpiritOrbAtt")[orb["orvId"].ToString()] as JsonObject;
+                if (ReadString(row, "part", "") != slot) continue;
+                int rank = Math.Clamp(ReadInt(orb, "lv", 0), 0, ReadInt(row, "maxLevel", 0));
+                foreach (string key in PanelKeys)
+                    stats[key] += Number(row, key) + Round(rank * Number(row, key + "Add"));
+            }
         }
 
         // 未开孔的旧装备也可能已经重铸或升级，只有镶嵌加成依赖 inlay。

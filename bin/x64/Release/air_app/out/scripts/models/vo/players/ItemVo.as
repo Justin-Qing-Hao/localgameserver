@@ -62,6 +62,7 @@ package models.vo.players
       
       public var buyTime:Number = 0;
       
+      public var orgData:Object;
       public var level:int = 0;
       
       public var injectLevel:int = 0;
@@ -291,6 +292,7 @@ package models.vo.players
          {
             super.buildFromObject(param1);
          }
+         orgData = param1;
          // A full equipment refresh also clears the previous seal on removal.
          if(param1.hasOwnProperty("sealedSoul") || param1.hasOwnProperty("entityId") && param1.hasOwnProperty("id"))
             sealedSoul = param1.hasOwnProperty("sealedSoul") ? param1.sealedSoul : null;

@@ -70,6 +70,8 @@ package models.vo.module
    import models.vo.refine.EquRecastOpenVo;
    import models.vo.refine.EquRefineVo;
    import models.vo.refine.EquResetVo;
+   import models.vo.refine.Equ2RefineVo;
+   import models.vo.refine.Equ2RefineExpVo;
    import models.vo.wing.DungeonWingHelperVo;
    import models.vo.wing.FeatherAdvanceVo;
    import models.vo.wing.FeatherVo;
@@ -143,6 +145,11 @@ package models.vo.module
          classDictionary["EquAdvance"] = EquAdvanceVo;
          classDictionary["EquRefine"] = EquRefineVo;
          classDictionary["EquReset"] = EquResetVo;
+         classDictionary["Equ2Refine"] = Equ2RefineVo;
+         classDictionary["Equ2RefineExp"] = Equ2RefineExpVo;
+         classDictionary["SpiritOrbAtt"] = SpiritOrbAttVo;
+         classDictionary["SpiritCore"] = SpiritCoreVo;
+         classDictionary["EquInherit"] = EquInheritVo;
          classDictionary["Medical"] = MedicalVo;
          classDictionary["Heart"] = HeartVo;
          classDictionary["HeartLev"] = HeartLevVo;

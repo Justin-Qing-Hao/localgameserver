@@ -1,5 +1,6 @@
 package org.moon
 {
+   import modules.utils.Unify;
    import org.moon.basic.BasicBar;
    import org.moon.basic.BasicButton;
    import org.moon.event.MoonEvent;
@@ -11,6 +12,8 @@ package org.moon
       
       protected var btnNoEvents:Array = [];
       
+      protected var closes:Array = [];
+
       public function TabBar()
       {
          super();
@@ -21,6 +24,11 @@ package org.moon
          this.btnNoEvents = param1;
       }
       
+      public function setCloses(param1:Array) : void
+      {
+         this.closes = param1;
+      }
+
       public function addItem(param1:BasicButton) : void
       {
          var _loc2_:BasicButton = param1;
@@ -48,6 +56,11 @@ package org.moon
          if(param1 >= buttons.length)
          {
             trace("====================索引超过========================");
+            return;
+         }
+         if(closes.indexOf(param1) > -1)
+         {
+            Unify.alert(0,"功能暂未开放");
             return;
          }
          _loc4_ = 0;

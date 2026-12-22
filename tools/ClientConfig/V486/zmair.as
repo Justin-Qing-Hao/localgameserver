@@ -17,7 +17,7 @@ package
          "Dungeon":[80,81,1096,1097],
          "Reward":[10081],
          "Prop":[101213001,101214001,101215001],
-         "Tips":[1295]
+         "Tips":[1295,1296,1297,1298,1299,1300,1301,1302,1303]
       };
 
       private function load(name:String) : ByteArray

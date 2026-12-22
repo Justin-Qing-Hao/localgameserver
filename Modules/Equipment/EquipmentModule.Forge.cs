@@ -138,7 +138,7 @@ internal sealed partial class EquipmentModule
 		}
 		JsonArray consume = game.ConsumeConfigured(config, separator);
 		jsonObject["attr"] = jsonObject2;
-		if (singleAttribute && !petGear)
+		if (singleAttribute && !petGear && !EquipmentContract.IsSpiritSlot(ReadString(value,"part","")))
 		{
 			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
 			{

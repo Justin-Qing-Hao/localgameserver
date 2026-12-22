@@ -17,6 +17,7 @@ internal sealed partial class StageChecks
         new("stage", "主线、隐藏关、日常、精英与噩梦", c => c.TestStage(), Quick: true, AcceptsSave: true),
         new("mall", "商城上下架、限购和发货", c => c.TestMall(), Quick: true),
         new("bag", "背包、宠物养成与装备", c => c.TestBag(), Quick: true),
+        new("forge", "玄铸台、灵装背包和灵玉", c => c.TestSpiritGear(), Quick: true),
         new("trial", "神兽森林、丹熏山与灵宠试炼", c => c.TestTrial(), AcceptsSave: true),
         new("secret", "技能秘籍", c => c.TestSecret(), AcceptsSave: true),
         new("titles", "称号激活、升级与穿戴", c => c.TestTitles()),

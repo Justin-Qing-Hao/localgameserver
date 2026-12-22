@@ -17,6 +17,9 @@ internal sealed partial class EquipmentModule(GameState game)
 		routes.Add("scene.fashionHandler.fashionInheritNew", FashionInherit);
 		routes.Add("scene.characterHandler.putOnEquip", PutOnEquip);
 		routes.Add("scene.characterHandler.takeOffEquip", TakeOffEquip);
+		routes.Add("scene.characterHandler.strengthPart", StrengthPart);
+		routes.Add("scene.characterHandler.equOrvPart", ToggleSpiritOrb);
+		routes.Add("scene.characterHandler.setShowNewEquip", SetShowNewEquip);
 		routes.Add("scene.equipHandler.refine", RefineEquipment);
 		routes.Add("scene.equipHandler.intensify", IntensifyEquipment);
 		routes.Add("scene.equipHandler.reset", payload => MutateEquipment(payload, "reset"));

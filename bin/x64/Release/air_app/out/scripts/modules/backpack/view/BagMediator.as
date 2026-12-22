@@ -11,6 +11,7 @@ package modules.backpack.view
    import modules.backpack.model.BackpackProxy;
    import modules.utils.Unify;
    import modules.utils.prop.PropType;
+   import modules.utils.prop.ItemPart;
    import org.moon.event.MoonEvent;
    import org.puremvc.as3.interfaces.INotification;
    
@@ -55,6 +56,13 @@ package modules.backpack.view
          switch(type)
          {
             case 1:
+               itemVo = e.data.itemVo;
+               var spirit:Boolean = ClickRoleHead.userVo.equipments.showNewEquip == 1;
+               if((spirit && ItemPart.isRoleEquipByPart(itemVo.part)) || (!spirit && ItemPart.isRoleEquip2ByPart(itemVo.part)))
+               {
+                  viewer.alert(0,spirit ? "请切换到普通装备再穿戴" : "请切换到灵装再穿戴");
+                  return;
+               }
                if(proxy.checkOpenPet(e.data.itemVo))
                {
                   facade.sendNotification("CMD_PUT_ON_ITEM",{
@@ -111,7 +119,7 @@ package modules.backpack.view
                facade.sendNotification("CMD_CREATE_MODULE",{"type":"-1"},"gemResolve");
          }
       }
-      
+
       override protected function buttonHandler(param1:String) : void
       {
          if(param1 == "btn_ajsz")
@@ -145,12 +153,12 @@ package modules.backpack.view
             }
          }
       }
-      
+
       override public function listNotificationInterests() : Array
       {
          return ["UPDATE_ITEM","BAG_UPDATE_EQU"];
       }
-      
+
       override public function handleNotification(param1:INotification) : void
       {
          switch(param1.getName())

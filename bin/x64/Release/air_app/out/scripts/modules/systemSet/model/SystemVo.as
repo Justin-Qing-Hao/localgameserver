@@ -42,6 +42,10 @@ package modules.systemSet.model
       
       public var hideEmoji:int = 0;
       
+      public var hideMakeRed:int = 0;
+
+      public var hideNewStrongRed:int = 0;
+
       public var openActivityDate:String = "";
       
       public var recordIndex:Object;
@@ -110,6 +114,16 @@ package modules.systemSet.model
          hideNew = param1;
       }
       
+      public function setHideMakeRed(param1:Number) : void
+      {
+         hideMakeRed = 1 - param1;
+      }
+
+      public function setHideNewStrongRed(param1:Number) : void
+      {
+         hideNewStrongRed = 1 - param1;
+      }
+
       public function setAutoPick(param1:Number) : void
       {
          autoPick = 1 - param1;

@@ -2,6 +2,8 @@ package models.vo.players
 {
    import com.wdcgame.engine.managers.SkillModelManager;
    import com.wdcgame.utils.VoBasic;
+   import com.ywxgame.models.manager.RefineEquipManager;
+   import modules.utils.prop.ItemPart;
    import models.managers.ModelManager;
    import models.vo.fairy.FairyVo;
    import models.vo.module.ItemVoManager;
@@ -12,6 +14,23 @@ package models.vo.players
       
       public var amulet:ItemVo;
       
+      public var armor_1:ItemVo;
+      public var helmet_1:ItemVo;
+      public var weapon_1:ItemVo;
+      public var ornament_1:ItemVo;
+      public var core:ItemVo;
+      public var strengthPart:Object = {};
+      public var showNewEquip:int;
+
+      public function get realEquip_1() : Vector.<ItemVo>
+      {
+         var list:Vector.<ItemVo> = new Vector.<ItemVo>();
+         for each(var it:ItemVo in _itemVos)
+         {
+            if(ItemPart.isRoleEquip2ByPart(it.part)) list.push(it);
+         }
+         return list;
+      }
       public var armor:ItemVo;
       
       public var title:ItemVo;
@@ -80,9 +99,12 @@ package models.vo.players
          var _loc3_:ItemVo = null;
          var _loc5_:String = null;
          super.buildFromObject(param1);
+         strengthPart = param1.strengthPart || {};
+         showNewEquip = int(param1.showNewEquip);
          _itemVos = new Vector.<ItemVo>();
          for(var _loc2_:String in param1)
          {
+            if(_loc2_ == "strengthPart" || _loc2_ == "showNewEquip") continue;
             _loc4_ = param1[_loc2_];
             if(_loc4_ is Number == false)
             {
@@ -131,7 +153,12 @@ package models.vo.players
       {
          var _loc2_:String = param1.part;
          _itemVos.push(param1);
-         if(_loc2_ == "amulet")
+         if(ItemPart.isRoleEquip2ByPart(_loc2_) || _loc2_ == "core")
+         {
+            this[_loc2_] = param1;
+            RefineEquipManager.getIns().calcLevelAttr(param1,strengthPart);
+         }
+         else if(_loc2_ == "amulet")
          {
             amulet = param1;
          }
@@ -242,7 +269,11 @@ package models.vo.players
                _loc3_ = _loc5_;
                _loc4_ = _loc3_.part;
                _loc2_ = true;
-               if(_loc4_ == "amulet")
+               if(ItemPart.isRoleEquip2ByPart(_loc4_) || _loc4_ == "core")
+               {
+                  this[_loc4_] = null;
+               }
+               else if(_loc4_ == "amulet")
                {
                   amulet = null;
                }

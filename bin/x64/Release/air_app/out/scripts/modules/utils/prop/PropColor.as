@@ -27,10 +27,12 @@ package modules.utils.prop
       
       public static const BLACK_RED:uint = 9830412;
       
-      public static const COLORS:Array = new Array(16777215,65280,1991679,12320978,16187136,15335424,16741120,15944573,6579300,9830412);
-      
-      public static const TYPES:Array = new Array("普通","优秀","精良","史诗","传说","神器","上古","圣器","邪灵","深渊");
-      
+      public static const GREEN_BLUE:uint = 3404785;
+
+      public static const COLORS:Array = new Array(16777215,65280,1991679,12320978,16187136,15335424,16741120,15944573,6579300,9830412,3404785);
+
+      public static const TYPES:Array = new Array("普通","优秀","精良","史诗","传说","神器","上古","圣器","邪灵","深渊","玄天");
+
       public function PropColor()
       {
          super();
@@ -39,7 +41,6 @@ package modules.utils.prop
       public static function getColorType(param1:int) : Object
       {
          var _loc2_:Object = null;
-         param1 = int(String(param1).substr(0,1));
          if(param1 >= 0 && param1 < COLORS.length)
          {
             _loc2_ = {

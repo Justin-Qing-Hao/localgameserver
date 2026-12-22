@@ -1,5 +1,7 @@
 package modules.utils
 {
+   import modules.abc.RoleHeadView;
+   import flash.geom.Point;
    import com.greensock.TweenMax;
    import com.wdcgame.net.AssetItem;
    import com.wdcgame.net.AssetManager;
@@ -39,6 +41,18 @@ package modules.utils
    
    public class CreateComponent
    {
+      public static function createTwoHead(param1:DisplayObjectContainer, param2:Function, param3:Point = null, param4:Point = null) : void
+      {
+         if(param3 == null && param4 == null)
+         {
+            param3 = new Point(10,200);
+            param4 = new Point(10,315);
+         }
+         var _loc5_:RoleHeadView = new RoleHeadView(param3,param4);
+         _loc5_.newAddEventListener("change",param2);
+         _loc5_.selectIndex = 0;
+         param1.addChild(_loc5_);
+      }
       
       public static var autoWarnBar:AutoWarnBar;
       

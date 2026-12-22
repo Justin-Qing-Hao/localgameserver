@@ -10,6 +10,12 @@ package org.moon.sun
    
    public class McButton extends BasicButton
    {
+      public function setButtonMcXY(xPos:Number,yPos:Number) : void
+      {
+         if(!buttonmc) return;
+         if(!isNaN(xPos)) buttonmc.x = xPos;
+         if(!isNaN(yPos)) buttonmc.y = yPos;
+      }
       
       private var _hasIcon:Boolean;
       

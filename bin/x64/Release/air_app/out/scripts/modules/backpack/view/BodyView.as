@@ -85,7 +85,7 @@ package modules.backpack.view
       
       protected var qlRedPoint:Sprite;
 
-      private var spiritSlots:Sprite;
+      private var spiritLevels:Array = [];
       private var showSpirit:Boolean = false;
       private var currentBag:int = 0;
       
@@ -138,9 +138,14 @@ package modules.backpack.view
             toggle.buttonMode = Unify.isPassLevel(CommonConfig.refineStoneDayMaxNum);
             toggle.mouseChildren = false;
             if(toggle.buttonMode) toggle.addEventListener("click",switchEquip,false,0,true);
-            spiritSlots = new Sprite();
-            spiritSlots.visible = false;
-            addChild(spiritSlots);
+            for each(var pos:int in [1,2,4,5])
+            {
+               var slot:PropBody = propMessage.propBodys[pos];
+               var label:TextField = createTextField(slot.x + 55,slot.y + 4,1,1,"right",15,16777215,true,5905925);
+               label.mouseEnabled = false;
+               spiritLevels.push(label);
+               propMessage.addChild(label);
+            }
          }
          updateText();
          updateProp();
@@ -516,6 +521,7 @@ package modules.backpack.view
          var _loc3_:ItemVo = null;
          var _loc5_:Boolean = false;
          var _loc2_:Equipment = userVo.equipments;
+         bindEquipmentSlots();
          removePropBodyAll(propMessage);
          removeFashionBtn();
          _loc6_ = 0;
@@ -539,9 +545,9 @@ package modules.backpack.view
             _loc6_++;
          }
          addPropBodyEvent(propMessage);
-         if(showSpirit) displaySpirit();
+
       }
-      
+
       protected function createProp() : void
       {
          var _loc2_:int = 0;
@@ -629,38 +635,37 @@ package modules.backpack.view
       
       private function switchEquip(event:MouseEvent) : void
       {
-         showSpirit = !showSpirit;
-         checkFashion(0);
+         var gear:Equipment = userVo.equipments;
+         gear.showNewEquip = showSpirit ? 0 : 1;
+         updateProp();
+         var request:RequestVO = new RequestVO("scene.characterHandler.setShowNewEquip",{
+            "show":gear.showNewEquip,
+            "index":ClickRoleHead.index
+         });
+         Unify.sendNotification("cmdRequestServer",request);
       }
 
-      // 灵装使用独立的部位名，切换时不修改原有装备或时装的绑定。
-      private function displaySpirit() : void
+      // 两页共用原版格子的点击、提示和卸下事件。更换角色时按各自的选择和槽位等级刷新。
+      private function bindEquipmentSlots() : void
       {
-         if(!spiritSlots) return;
-         mainPanel["btnChangeEquip"].visible = currentBag == 0 && mainPanel["btnChangeEquip"].buttonMode;
-         mainPanel["btnChangeEquip"].gotoAndStop(showSpirit ? 4 : 1);
-         spiritSlots.visible = showSpirit;
-         if(!showSpirit) return;
-         spiritSlots.removeChildren();
-         var indices:Array = [1,2,4,5];
-         var names:Array = ["武器","头盔","防具","宝饰"];
-         for(var i:int = 0; i < indices.length; ++i)
+         if(!roleLevel) return;
+         var toggle:MovieClip = mainPanel["btnChangeEquip"];
+         toggle.visible = currentBag == 0 && toggle.buttonMode;
+         var gear:Equipment = userVo.equipments;
+         showSpirit = toggle.buttonMode && gear.showNewEquip == 1;
+         toggle.gotoAndStop(showSpirit ? 4 : 1);
+         var slots:Array = [1,2,4,5];
+         var parts:Array = ["weapon","helmet","armor","ornament"];
+         for(var i:int = 0; i < slots.length; ++i)
          {
-            var normal:PropBody = propMessage.propBodys[indices[i]];
-            normal.visible = false;
-            var slot:PropBody = new PropBody(MaterialManager.getIns().getMovieClip("min_body"));
-            slot.x = propMessage.x + normal.x;
-            slot.y = propMessage.y + normal.y;
-            slot.addEquipName(names[i]);
-            spiritSlots.addChild(slot);
-            for each(var item:ItemVo in userVo.equipments.itemVos)
-            {
-               if(item.part == String(normal.data) + "_1")
-               {
-                  slot.addPropByItemVo(item);
-                  slot.icon.visible = false;
-               }
-            }
+            var slot:PropBody = propMessage.propBodys[slots[i]];
+            var key:String = parts[i] + (showSpirit ? "_1" : "");
+            slot.data = key;
+            if(i == 3) TextField(slot.icon).text = showSpirit ? "宝饰" : "饰品";
+            var level:int = gear.strengthPart[key] ? int(gear.strengthPart[key].lv) : 0;
+            var label:TextField = spiritLevels[i];
+            label.text = showSpirit && level > 0 ? "+" + level : "";
+            label.visible = currentBag != 3;
          }
       }
 
@@ -669,11 +674,6 @@ package modules.backpack.view
          var _loc3_:PropBody = null;
          var _loc4_:int = 0;
          currentBag = param1;
-         if(param1 != 0 && showSpirit)
-         {
-            showSpirit = false;
-            if(param1 != 3) param1 = 0;
-         }
          if(param1 == 0 || param1 == 3)
          {
             hide("btn_sz");
@@ -713,7 +713,7 @@ package modules.backpack.view
             }
             show("btn_sz");
          }
-         displaySpirit();
+         bindEquipmentSlots();
          propMessage.propBodys[onePageNum - 1].visible = true;
          _loc4_ = 0;
          while(_loc4_ < onePageNum)
@@ -959,6 +959,7 @@ package modules.backpack.view
       
       override public function dispose() : void
       {
+         if(roleLevel && mainPanel) mainPanel["btnChangeEquip"].removeEventListener("click",switchEquip);
          var panel:MovieClip = this.parent ? this.parent.getChildByName("__localNicknamePanel") as MovieClip : null;
          if(panel && panel["owner"] === this)
          {

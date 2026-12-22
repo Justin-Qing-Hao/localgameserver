@@ -99,6 +99,17 @@ internal sealed partial class ItemModule
 		int num4 = Math.Clamp(ReadInt(payload, "count", 1), 1, 999);
 		string text = ReadString(value, "targetType", "item").ToLowerInvariant();
 		int num5 = ReadInt(value, "targetId", 0);
+		if (ReadInt(value, "labelType", 0) == 6)
+		{
+			int job = ReadInt(value, "roleConditions", 0);
+			if (num4 != 1 || text != "equipment" || !game.equipmentForgeCatalog.TryGetEquipment(num5, out var gear)
+				|| !EquipmentContract.IsSpiritSlot(ReadString(gear,"part","")))
+				return Error(400, "请逐件打造灵装");
+			if (!new[] { "p1", "p2" }.Any(key => game.info[key] is JsonObject role && ReadInt(role,"charId",0) % 10 == job))
+				return Error(400, "灵装与当前角色不匹配");
+			if (game.info["bag"] is not JsonObject bag || bag["equip"] is not JsonObject items || items.Count >= ReadInt(bag,"equipBagMax",500))
+				return Error(400, "装备背包已满");
+		}
 		bool flag = num5 <= 0;
 		if (!flag)
 		{
@@ -199,6 +210,16 @@ internal sealed partial class ItemModule
 			if (count <= 0) return;
 			var reward = new JsonObject { ["type"]=type, ["subType"]=id, ["count"]=count };
 			game.Rewards.Grant(reward);
+			if (type == "equipment" && ReadInt(value, "labelType", 0) == 6)
+			{
+				// 玄铸台按装备表逐项随机，客户端首次入包和重登使用同一份属性。
+				var item = game.info["bag"]["equip"][reward["entityId"].ToString()].AsObject();
+				var row = game.Config.Server("Equipment")[id.ToString()].AsObject();
+				foreach (string key in EquipmentAttributeNames)
+					if (TryReadRange(row, key, out int low, out int high))
+						item[key] = Random.Shared.Next(low, high + 1);
+				reward["data"] = item.DeepClone();
+			}
 			jsonArray2.Add(reward);
 		}
 		if (text == "item") Grant(text, num5, num9);

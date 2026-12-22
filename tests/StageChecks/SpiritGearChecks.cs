@@ -1,0 +1,92 @@
+using System.Text.Json.Nodes;
+
+internal sealed partial class StageChecks
+{
+    private void TestSpiritGear()
+    {
+        PrepareRecord("forge");
+        Enter();
+        const string role = "scene.characterHandler.", make = "scene.itemHandler.compose";
+        const string wash = "scene.equipHandler.", part = "armor_1";
+        JsonObject Gear() => game.info["p1"]["equipments"].AsObject();
+        int Power() => game.Power.Refresh().P1;
+        for (int recipe = 6001; recipe <= 6024; recipe++)
+        {
+            var row = game.Config.Game("Compose")[recipe.ToString()];
+            string id = row["targetId"].ToString();
+            Check(game.Config.Server("Equipment")[id]["quality"].ToString()=="10" &&
+                game.Config.Server("EquReset")[id]!=null, "配方关联 " + recipe);
+        }
+        game.Inventory.AddItem(101002028, 234);
+        game.Inventory.AddItem(101004028, 351);
+        Call(make, new() { ["composeId"]=6001 }, false);
+        Check(game.Inventory.Count(101002028)==234,"缺第三种材料不扣费");
+        game.Inventory.AddItem(101006082, 33);
+        Call(make, new() { ["composeId"]=6004 }, false);
+        var crafted = Call(make, new() { ["composeId"]=6001 });
+        string entity = crafted["give"][0]["entityId"].ToString();
+        var data = crafted["give"][0]["data"];
+        Check((int)data["hpMax"] is >=576 and <=1007 && (int)data["phyDef"] is >=11 and <=17 &&
+            JsonNode.DeepEquals(data,game.info["bag"]["equip"][entity]),"打造属性和背包实体同步");
+        Check(game.Inventory.Count(101002028)==26 && game.Inventory.Count(101004028)==39 &&
+            game.Inventory.Count(101006082)==5 && crafted["consume"].AsArray().Count==3,"三种打造材料");
+        var put = new JsonObject { ["entityId"]=entity, ["index"]=0, ["type"]="equipment" };
+        int baseline = Power();
+        Call(role+"putOnEquip",put);
+        Check(Gear()[part]["id"].ToString()=="113001001" && Power()>baseline,"灵装属性");
+        Call(role+"setShowNewEquip",new(){["index"]=0,["show"]=1});
+        int baseGear = Power();
+        game.Inventory.AddItem(101005301, 200);
+        var strength = new JsonObject { ["index"]=0, ["part"]=part, ["itemId"]=101005301, ["count"]=31 };
+        game.Wallet.SetSpirit(0);
+        Call(role+"strengthPart",strength,false);
+        game.Wallet.SetSpirit(6000000000L);
+        Call(role+"strengthPart",new(){["part"]=part,["count"]=1,["itemId"]=101005302},false);
+        Call(wash+"refine",put,false);
+        Check(game.Inventory.Count(101005301)==200,"强化失败不扣料");
+        var result = Call(role+"strengthPart",strength);
+        Check((int)result["strengthPart"][part]["lv"]==1 && (int)result["strengthPart"][part]["exp"]==10 &&
+            game.Wallet.Spirit==6000000000L-30*1187401-1256193 && Power()>baseGear,"跨级价格与属性");
+        int enhanced = Power();
+        game.Inventory.AddItem(101213001,10);
+        var orb = new JsonObject { ["index"]=0, ["part"]=part, ["itemId"]=101213001, ["isDown"]=0 };
+        Call(role+"equOrvPart",orb);
+        Call(role+"equOrvPart",orb,false);
+        int inlaid = Power();
+        Check(inlaid>enhanced && game.Inventory.Count(101213001)==9,"灵玉镶嵌");
+        var gem = orb.DeepClone().AsObject();
+        gem["count"]=9; gem["orvPart"]="orvRed";
+        Call(role+"strengthPart",gem);
+        int upgraded = Power();
+        Check(upgraded>inlaid && game.Inventory.Count(101213001)==0,"灵玉强化");
+        orb["isDown"]=1;
+        Call(role+"equOrvPart",orb);
+        Call(role+"equOrvPart",orb,false);
+        Check(Power()==enhanced && game.Inventory.Count(101213001)==1,"卸玉返还");
+        orb["isDown"]=0;
+        Call(role+"equOrvPart",orb);
+        Check(Power()==upgraded,"卸玉保留等级");
+        Call(role+"takeOffEquip",new(){["part"]=part,["index"]=0});
+        Check(Power()==baseline,"空槽不计属性");
+        Call(role+"putOnEquip",put);
+        game = new GameState(path,cfg);
+        var entry = Enter()["p1"]["equipments"];
+        Check(Power()==upgraded && (int)entry["showNewEquip"]==1 &&
+            (int)entry["strengthPart"][part]["orvRed"]["lv"]==1,"重进存档");
+        var preview = Call(wash+"reset",put);
+        Check(preview["consume"].AsArray().Count==3 && game.Inventory.Count(101006082)==0,"材料洗练");
+        Call(wash+"confirmReset",new(){["entityId"]=entity,["sure"]=0});
+        Check(Power()==upgraded,"放弃洗练");
+        game.Inventory.AddItem(101026008,10);
+        var old = Gear()[part]["hpMax"].ToString();
+        var single = Call(wash+"resetAttr",new(){["entityId"]=entity,["attr"]="hpMax"});
+        Check(Gear()[part]["hpMax"].ToString()==old,"单条预览");
+        Call(wash+"confirmReset",new(){["entityId"]=entity,["sure"]=1});
+        Check(Gear()[part]["hpMax"].ToString()==single["attr"]["hpMax"].ToString(),"替换洗练");
+        strength["count"]=150;
+        Call(role+"strengthPart",strength,false);
+        strength["count"]=149;
+        Call(role+"strengthPart",strength);
+        Check((int)Gear()["strengthPart"][part]["lv"]==6 && game.Inventory.Count(101005301)==20,"满级上限");
+    }
+}

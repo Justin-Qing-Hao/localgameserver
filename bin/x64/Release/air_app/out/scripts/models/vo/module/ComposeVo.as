@@ -4,6 +4,7 @@ package models.vo.module
    
    public class ComposeVo extends VoBasic
    {
+      public var roleConditions:Number;
       
       public var id:Number;
       

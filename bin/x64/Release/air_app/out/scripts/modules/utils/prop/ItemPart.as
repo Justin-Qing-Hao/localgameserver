@@ -4,6 +4,11 @@ package modules.utils.prop
    
    public class ItemPart
    {
+      public static const core:String = "core";
+      public static function isRoleEquip2ByPart(part:String) : Boolean
+      {
+         return ["armor_1","helmet_1","weapon_1","ornament_1"].indexOf(part) >= 0;
+      }
       
       public static const WEAPON:String = "weapon";
       

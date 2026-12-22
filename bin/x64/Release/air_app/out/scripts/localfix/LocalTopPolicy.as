@@ -49,8 +49,8 @@ package localfix
          "petWar":"灵宠乱斗"
       };
       
-      private static const READY:Object = {"nineTower":true,"tenYama":true,"treeKing":true,"petTower":true,"forest":true,"teamThree":true};
-      
+      private static const READY:Object = {"nineTower":true,"tenYama":true,"treeKing":true,"petTower":true,"forest":true,"teamThree":true,"refineEquip":true};
+
       private static const CORE:Array = ["level","dungeonId","taskId","hideAfterDungeonId","roleConditions"];
       
       private static var panels:Dictionary = new Dictionary(true);

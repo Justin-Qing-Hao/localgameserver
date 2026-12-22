@@ -68,6 +68,7 @@ internal static class EquipmentContract
 			return false;
 		}
 		string text = S(row["part"]);
+		if (IsSpiritSlot(text)) return true;
 		int result;
 		switch (text)
 		{
@@ -82,6 +83,8 @@ internal static class EquipmentContract
 		}
 		return (byte)result != 0;
 	}
+
+	internal static bool IsSpiritSlot(string part) => part is "weapon_1" or "armor_1" or "helmet_1" or "ornament_1";
 
 	private static bool Allowed(JsonObject row, int charId)
 	{

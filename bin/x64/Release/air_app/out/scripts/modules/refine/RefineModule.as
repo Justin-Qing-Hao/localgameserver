@@ -5,7 +5,6 @@ package modules.refine
    import models.vo.module.ItemVoManager;
    import models.vo.players.ItemVo;
    import flash.events.MouseEvent;
-   import localfix.YuxuPanel;
    import models.configs.CommonConfig;
    import modules.BasicModule;
    import modules.basic.BasicHelp;
@@ -47,7 +46,7 @@ package modules.refine
       private function openYuxu(event:MouseEvent = null) : void
       {
          if(event) event.stopImmediatePropagation();
-         YuxuPanel.open(this,mainPanel,"refineEquip");
+         Unify.openModule("refineEquip",null,true);
       }
 
       override public function setInitData(param1:Object) : void

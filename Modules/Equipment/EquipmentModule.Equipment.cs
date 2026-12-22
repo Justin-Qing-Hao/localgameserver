@@ -137,6 +137,8 @@ internal sealed partial class EquipmentModule
 		{
 			return Error(404, "Equipment configuration was not found");
 		}
+		if (EquipmentContract.IsSpiritSlot(ReadString(value, "part", "")))
+			return Error(400, "请在玄铸台强化灵装部位");
 		game.NormalizeForgeItem(jsonObject, initializeBaseAttributes: false);
 		int num = Math.Max(0, ReadInt(jsonObject, "level", 0));
 		int num2 = Math.Max(0, ReadInt(value, "refineMax", 0));

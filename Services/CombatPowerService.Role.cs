@@ -99,7 +99,7 @@ internal sealed partial class CombatPowerService
         {
             foreach (var (slot, node) in gear)
             {
-                if (node is not JsonObject item || slot is "pet" or "fairy") continue;
+                if (node is not JsonObject item || slot is "pet" or "fairy" or "strengthPart") continue;
                 if (slot == "wing")
                 {
                     if (legacy)

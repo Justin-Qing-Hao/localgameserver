@@ -1,5 +1,6 @@
 package com.ywxgame.models.manager
 {
+   import models.vo.GameDataSystemData;
    import com.peachpit.aas3wdp.iterators.IIterator;
    import com.wdcgame.engine.managers.LevelModelManager;
    import com.wdcgame.engine.model.LevelConfigVO;
@@ -37,17 +38,44 @@ package com.ywxgame.models.manager
    
    public class JudgmentManager extends Singleton
    {
+      public function equipIsStrong_1(item:ItemVo) : Boolean
+      {
+         if(!item || GameDataSystemData.systemData.readSo().hideNewStrongRed) return false;
+         var state:Object = RefineEquipManager.getIns().getPartItem(item.part,null,item.tempPos == 2 ? 1 : 0);
+         if(!Unify.vo(1001 + int(state.lv),"Equ2RefineExp")) return false;
+         for each(var stone:Object in Unify.vos("Equ2Refine"))
+         {
+            if(stone.part.split(";").indexOf(item.part) >= 0 && Unify.getItemNumById(stone.id) > 0) return true;
+         }
+         return false;
+      }
       
+      public function equipIsMake_1(recipe:int = 0) : Boolean
+      {
+         if(GameDataSystemData.systemData.readSo().hideMakeRed) return false;
+         var manager:RefineEquipManager = RefineEquipManager.getIns();
+         if(recipe == 0)
+         {
+            for each(var group:Object in manager.getComposeByLabelType(6))
+               for each(var entry:Object in group.list) if(equipIsMake_1(entry.id)) return true;
+            return false;
+         }
+         var data:Object = manager.getMakeData(recipe);
+         for(var i:int = 1; i < data.ids.length; i++)
+            if(Unify.getItemNumById(data.ids[i]) < int(data.nums[i])) return false;
+         return true;
+      }
+
       public function JudgmentManager()
       {
          super();
       }
-      
+
       public static function getIns() : JudgmentManager
       {
          return Singleton.getIns(JudgmentManager);
       }
-      
+
       public function skillIsLearn(param1:SkillConfigVO, param2:int) : Boolean
       {
          var _loc5_:Boolean = false;
@@ -138,7 +166,7 @@ package com.ywxgame.models.manager
          }
          return false;
       }
-      
+
       public function checkHeartMedical() : Boolean
       {
          var checkMedical:*;
