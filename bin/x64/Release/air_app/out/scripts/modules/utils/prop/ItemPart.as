@@ -75,6 +75,7 @@ package modules.utils.prop
       
       public static function getPartName(param1:String) : String
       {
+         if(isRoleEquip2ByPart(param1)) param1 = param1.split("_")[0];
          switch(param1)
          {
             case "weapon":

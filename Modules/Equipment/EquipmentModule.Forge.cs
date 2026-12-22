@@ -188,8 +188,17 @@ internal sealed partial class EquipmentModule
 			jsonObject.Remove("pendingResetAttr");
 			jsonObject.Remove("attr");
 		}
+		var reply = EquipmentMutationResponse(jsonObject, new JsonArray());
+		// 洗练界面用的是临时位置编号，按实体实际所在的角色槽位刷新。背包预览不计入人物战力。
+		string part = ReadString(jsonObject, "part", "");
+		if (EquipmentContract.IsSpiritSlot(part))
+		{
+			for (int index = 0; index < 2; index++)
+				if (ReferenceEquals(SpiritLoadout(index)?[part], jsonObject))
+					RefreshSpiritPower(reply, part, index);
+		}
 		game.SaveEquipmentMutation(jsonObject);
-		return EquipmentMutationResponse(jsonObject, new JsonArray());
+		return reply;
 	}
 
 	private JsonObject InjectEquipment(JsonObject payload)

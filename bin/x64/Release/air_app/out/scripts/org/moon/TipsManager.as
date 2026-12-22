@@ -1100,7 +1100,7 @@ class BackpackTips extends BasicTips
          this.addChild(_loc87_);
          _loc87_.x = _loc64_;
          _loc87_.y = 90;
-         _loc35_ = setTextField(_loc16_.refineName,_loc67_,90,16777215);
+         _loc35_ = setTextField(_loc27_.refineLabel(_loc16_),_loc67_,90,16777215);
          _loc84_.text = ItemPart.getPartName(prop.equipmentVo.part) + "·" + ItemPart.getRoleName(prop.equipmentVo.roleConditions);
          if(_loc62_ > 0)
          {
@@ -1121,7 +1121,8 @@ class BackpackTips extends BasicTips
             _loc74_++;
          }
          _loc46_ = _loc55_ + 23;
-         if(_loc27_.inlayInfo)
+         _loc12_ = _loc27_.appendSpiritOrbs(setTextField,_loc55_,_loc12_);
+         if(_loc27_.hasGemTooltip())
          {
             _loc12_ += 23;
             _loc24_ = setTextField("宝石加成",_loc55_,_loc12_,15553536);

@@ -19,6 +19,7 @@ internal sealed partial class EquipmentModule
 		}
 		JsonObject result = EquipmentContract.Put(game, payload);
 		game.RefreshEquippedFashionBaoZhu();
+		RefreshSpiritPower(result, ReadString(result["equip"] as JsonObject, "part", ""), ReadInt(result, "index", 0));
 		game.Save();
 		return result;
 	}
@@ -27,6 +28,7 @@ internal sealed partial class EquipmentModule
 	{
 		JsonObject result = EquipmentContract.Take(game, payload);
 		game.RefreshEquippedFashionBaoZhu();
+		RefreshSpiritPower(result, ReadString(payload, "part", ""), ReadInt(result, "index", 0));
 		game.Save();
 		return result;
 	}

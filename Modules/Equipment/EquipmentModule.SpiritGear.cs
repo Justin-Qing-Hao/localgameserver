@@ -7,6 +7,13 @@ internal sealed partial class EquipmentModule
     private JsonObject SpiritLoadout(int index) =>
         index is 0 or 1 ? game.info["p" + (index + 1)]?["equipments"] as JsonObject : null;
 
+    // 穿脱、确认洗练和部位成长统一使用人物面板的计算结果。power 始终是主角，fightPower 对应操作角色。
+    private void RefreshSpiritPower(JsonObject reply, string part, int index)
+    {
+        if (EquipmentContract.IsSpiritSlot(part) && index is 0 or 1 && ReadInt(reply, "code", 0) == 200)
+            game.Power.Refresh().Attach(reply, index + 1);
+    }
+
     private JsonObject SetShowNewEquip(JsonObject request)
     {
         int index = ReadInt(request, "index", 0);
@@ -128,7 +135,7 @@ internal sealed partial class EquipmentModule
             ["code"] = 200, ["index"] = index, ["part"] = part, ["strengthPart"] = all.DeepClone(),
             ["consume"] = consume, ["give"] = give
         };
-        game.Power.Refresh().Attach(reply);
+        RefreshSpiritPower(reply, part, index);
         game.SaveEquipmentMutation();
         return reply;
     }

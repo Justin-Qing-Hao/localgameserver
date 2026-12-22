@@ -168,6 +168,42 @@ package models.vo.players
          return gear;
       }
 
+      // 灵装按角色部位强化，旧装备等级表中没有这一系列。
+      public function refineLabel(ordinary:Object) : String
+      {
+         var row:Object = ordinary;
+         if(ItemPart.isRoleEquip2ByPart(part ? part : configVo.part))
+         {
+            row = Unify.vo(1000 + level,"Equ2RefineExp");
+         }
+         if(row && row.refineName) return row.refineName;
+         return "Lv." + level;
+      }
+
+      public function hasGemTooltip() : Boolean
+      {
+         return !ItemPart.isRoleEquip2ByPart(part ? part : configVo.part) && inlayInfo != null;
+      }
+
+      // 已穿戴的实例包含本角色当前槽位的灵玉属性，避免跨角色读取或二次叠加。
+      public function appendSpiritOrbs(write:Function,x:int,y:int) : int
+      {
+         if(!ItemPart.isRoleEquip2ByPart(part ? part : configVo.part) || !inlayInfo || !inlayInfo.length) return y;
+         y += 23;
+         write("灵玉加成",x,y,15553536);
+         for each(var orb:ItemVo in inlayInfo)
+         {
+            var column:int = 0;
+            for each(var stat:Object in AttributeValue.getNameValues(orb))
+            {
+               if(column == 0) y += 22;
+               write(stat.name + "+" + stat.num,x + 105 * column,y,15553536,14);
+               column = 1 - column;
+            }
+         }
+         return y;
+      }
+
       public function appendSeal(write:Function,x:int,y:int) : int
       {
          if(!sealedSoul || !sealedSoul.id) return y;

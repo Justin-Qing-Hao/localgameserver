@@ -13,6 +13,8 @@ package models.vo.refine
 
       public var exp:Number;
 
+      public var refineName:String;
+
       public var refineStage:Number;
 
       public var spirit:Number;
