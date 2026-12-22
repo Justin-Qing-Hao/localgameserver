@@ -3,6 +3,7 @@ package modules.createTeam
    import com.ywxgame.face.IData;
    import flash.events.MouseEvent;
    import localfix.YuxuPanel;
+   import models.configs.CommonConfig;
    import modules.BasicModule;
    import modules.utils.Unify;
    import org.moon.event.MoonEvent;
@@ -25,6 +26,7 @@ package modules.createTeam
          super.render();
          if(mainPanel["createTeam2"])
          {
+            mainPanel["createTeam2"].visible = Unify.isPassLevel(CommonConfig.refineStoneDayMaxNum);
             mainPanel["createTeam2"].addEventListener("click",openYuxu,false,10,true);
          }
          tabbar = getMcTabBar(["btn1","btn2"]);

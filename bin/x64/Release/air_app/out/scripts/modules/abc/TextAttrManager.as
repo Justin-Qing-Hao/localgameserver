@@ -111,9 +111,10 @@ package modules.abc
       public function role() : void
       {
          level = createText(129,299,57,28,20,16777011,true);
-         exp = createText(247,304,163);
+         var modern:Boolean = contaier.getChildByName("btnChangeEquip") != null;
+         exp = createText(modern ? 262 : 247,modern ? 326 : 304,163);
          var _loc5_:int = 178;
-         var _loc3_:int = 334;
+         var _loc3_:int = modern ? 356 : 334;
          var _loc4_:int = 0;
          var _loc2_:int = 27;
          var _loc1_:int = 111;

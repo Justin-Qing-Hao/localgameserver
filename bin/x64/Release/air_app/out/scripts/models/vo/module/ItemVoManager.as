@@ -694,8 +694,7 @@ package models.vo.module
       
       public function getPropQuality(param1:int, param2:int = 1) : int
       {
-         var _loc3_:int = int(getPropAttribute(param1,"quality"));
-         return int(String(_loc3_).substr(0,param2));
+         return int(getPropAttribute(param1,"quality"));
       }
       
       public function getPropPart(param1:int) : String

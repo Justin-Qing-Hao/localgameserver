@@ -53,24 +53,44 @@ package modules.tool
          super();
       }
       
-      // 复用底栏原有入口，保留解锁检查、红点和鼠标事件。
-      private function updateSkin(button:SimpleButton, skin:SimpleButton) : void
+      private var forgeSkin:SimpleButton;
+      private var challengeSkin:SimpleButton;
+      private var yuxu:Boolean = false;
+
+      public function get isShowRefineEquip() : Boolean
       {
-         if(button && skin)
+         return yuxu;
+      }
+
+      // 单机底栏会按已解锁的功能重排。交换四态保留原按钮的位置、点击和解锁逻辑。
+      private function swapSkin(button:SimpleButton, skin:SimpleButton) : void
+      {
+         for each(var state:String in ["upState","overState","downState","hitTestState"])
          {
-            button.upState = skin.upState;
-            button.overState = skin.overState;
-            button.downState = skin.downState;
-            button.hitTestState = skin.hitTestState;
-            mainPanel.removeChild(skin);
+            var saved:DisplayObject = button[state];
+            button[state] = skin[state];
+            skin[state] = saved;
          }
+      }
+
+      public function updateScene(town:Object) : void
+      {
+         if(!town || !town.sceneConfig || !forgeSkin || !challengeSkin) return;
+         var next:Boolean = town.sceneConfig.assetName == "scene7";
+         if(yuxu == next) return;
+         yuxu = next;
+         swapSkin(mainPanel.btn_qh,forgeSkin);
+         swapSkin(mainPanel.createTeam,challengeSkin);
+         removeEffect("btn_qh");
       }
 
       override protected function render() : void
       {
          mainPanel = addMovieClip("mainPanel");
-         updateSkin(mainPanel["btn_qh"],mainPanel["refineEquip"]);
-         updateSkin(mainPanel["createTeam"],mainPanel["createTeam2"]);
+         forgeSkin = mainPanel["refineEquip"];
+         challengeSkin = mainPanel["createTeam2"];
+         if(forgeSkin) mainPanel.removeChild(forgeSkin);
+         if(challengeSkin) mainPanel.removeChild(challengeSkin);
          super.render();
          btnShowHide = createMcMoreButton("btn_yc");
          btnCityWorld = createMcMoreButton("btn_zc");
@@ -134,6 +154,7 @@ package modules.tool
       {
          var _loc3_:int = int(param1.sceneId);
          var _loc2_:SceneConfigVO = ItemVoManager.getIns().getSceneConfigVo(_loc3_);
+         updateScene({sceneConfig:_loc2_});
          txtName.text = _loc2_.name;
          if(_loc2_.dungeonId > 0)
          {

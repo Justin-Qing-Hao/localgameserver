@@ -58,6 +58,8 @@ package modules.backpack.view
       protected var progress:McProgressBar;
       
       protected var fightPower:NumberCom;
+
+      protected var roleLevel:NumberCom;
       
       protected var onePageNum:int = 11;
       
@@ -105,7 +107,8 @@ package modules.backpack.view
          btnSz = createMcMoreButton("btn_sz",mainPanel);
          btnSz.currentPage = userVo.showFashion;
          progress = getMcProgress(mainPanel["progress"]);
-         txtName = new TextName(185,69,140,25,18);
+         var modern:Boolean = mainPanel.getChildByName("btnChangeEquip") != null;
+         txtName = modern ? new TextName(189,70,133,25,18) : new TextName(185,69,140,25,18);
          this.addChild(txtName);
          txtName.name = "__localNicknameOpen";
          txtName.mouseChildren = false;
@@ -113,26 +116,28 @@ package modules.backpack.view
          txtName.addEventListener("click",onOver,false,0,true);
          tm = new TextAttrManager(mainPanel);
          tm.isAddEvent = true;
-         // 新背包在装备下方留出切换栏，数值与鼠标提示热区应随底图一起下移。
-         var firstStat:int = mainPanel.numChildren;
          tm.role();
-         if(mainPanel["btnChangeEquip"])
+         if(modern)
          {
-            for(var stat:int = firstStat; stat < mainPanel.numChildren; ++stat)
-            {
-               mainPanel.getChildAt(stat).y += 21;
-            }
+            roleLevel = new NumberCom();
+            roleLevel.x = 164;
+            roleLevel.y = 315;
+            mainPanel.addChild(roleLevel);
+            roleLevel.setTextures(MaterialManager.getIns().getClass("level_number"));
+            roleLevel.intervel = -4;
+            roleLevel.name = "roleLevel";
+            roleLevel.isCenter = true;
          }
          fightPower = CreateComponent.getFightNumber(251,522,this.mainPanel);
          fightPower.name = "fightPower";
          createProp();
-         if(mainPanel["btnChangeEquip"])
+         if(modern)
          {
             var toggle:MovieClip = mainPanel["btnChangeEquip"];
             toggle.gotoAndStop(1);
-            toggle.buttonMode = true;
+            toggle.buttonMode = Unify.isPassLevel(CommonConfig.refineStoneDayMaxNum);
             toggle.mouseChildren = false;
-            toggle.addEventListener("click",switchEquip,false,0,true);
+            if(toggle.buttonMode) toggle.addEventListener("click",switchEquip,false,0,true);
             spiritSlots = new Sprite();
             spiritSlots.visible = false;
             addChild(spiritSlots);
@@ -196,7 +201,7 @@ package modules.backpack.view
                   return;
                }
                btn.x = 355;
-               btn.y = 110;
+               btn.y = 95;
                qlRedPoint.x = btn.x + 10;
                qlRedPoint.y = btn.y + 10;
                self.addChildAt(btn,2);
@@ -498,7 +503,7 @@ package modules.backpack.view
       protected function createRole() : void
       {
          removeRole();
-         roleDisplay = new ManDisplay(userVo.charId,userVo,270,280);
+         roleDisplay = new ManDisplay(userVo.charId,userVo,270,roleLevel ? 290 : 280);
          setNoMouseEvent(roleDisplay.gameObject);
          this.addChild(roleDisplay.gameObject);
       }
@@ -541,7 +546,7 @@ package modules.backpack.view
       {
          var _loc2_:int = 0;
          var _loc1_:PropBody = null;
-         propMessage = createPropBodyMessage(129,165,onePageNum,3,156,11);
+         propMessage = createPropBodyMessage(129,roleLevel ? 155 : 165,onePageNum,3,156,roleLevel ? 16 : 11);
          _loc2_ = 0;
          while(_loc2_ < onePageNum)
          {
@@ -632,13 +637,13 @@ package modules.backpack.view
       private function displaySpirit() : void
       {
          if(!spiritSlots) return;
-         mainPanel["btnChangeEquip"].visible = currentBag == 0;
+         mainPanel["btnChangeEquip"].visible = currentBag == 0 && mainPanel["btnChangeEquip"].buttonMode;
          mainPanel["btnChangeEquip"].gotoAndStop(showSpirit ? 4 : 1);
          spiritSlots.visible = showSpirit;
          if(!showSpirit) return;
          spiritSlots.removeChildren();
          var indices:Array = [1,2,4,5];
-         var names:Array = ["武器","头盔","防具","饰品"];
+         var names:Array = ["武器","头盔","防具","宝饰"];
          for(var i:int = 0; i < indices.length; ++i)
          {
             var normal:PropBody = propMessage.propBodys[indices[i]];
@@ -739,7 +744,8 @@ package modules.backpack.view
       {
          var _loc1_:int = 2000 + int(String(userVo.charId).substr(3,1));
          icon.setIdAndName(_loc1_,"name");
-         tm.level.text = Unify.getLevelFormat(userVo.level);
+         if(roleLevel) roleLevel.number = userVo.level;
+         else tm.level.text = Unify.getLevelFormat(userVo.level);
          updateExp();
          requestFight();
          tm.hpMax.text = "" + Unify.round(userVo.allhpMax);

@@ -6,6 +6,7 @@ package modules.refine
    import models.vo.players.ItemVo;
    import flash.events.MouseEvent;
    import localfix.YuxuPanel;
+   import models.configs.CommonConfig;
    import modules.BasicModule;
    import modules.basic.BasicHelp;
    import modules.utils.Unify;
@@ -31,6 +32,7 @@ package modules.refine
          super.render();
          if(mainPanel["refineEquip"])
          {
+            mainPanel["refineEquip"].visible = Unify.isPassLevel(CommonConfig.refineStoneDayMaxNum);
             mainPanel["refineEquip"].addEventListener("click",openYuxu,false,10,true);
          }
          mainPanel.addChild(redContainer);

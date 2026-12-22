@@ -48,6 +48,7 @@ package controllers
          UserModelManager.getIns().clearPetForestPos();
          UserModelManager.getIns().clearTownMapPos();
          JobRankProxy.setNewRankRewardState(_loc4_.info.newRank);
+         ClickRoleHead.index = 0;
          if(!_loc4_.info.p1)
          {
             _loc7_.pMode = 1;
@@ -86,7 +87,8 @@ package controllers
          if(GameData.isNewPlayer)
          {
          }
-         PetModelManamger.getIns().init();
+         var pets:PetModelManamger = PetModelManamger.getIns();
+         pets.init();
       }
    }
 }

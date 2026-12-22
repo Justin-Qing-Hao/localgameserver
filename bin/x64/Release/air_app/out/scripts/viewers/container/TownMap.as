@@ -1,7 +1,9 @@
 package viewers.container
 {
    import com.wdcgame.engine.managers.LevelModelManager;
+   import com.wdcgame.engine.managers.ResourceManager;
    import com.wdcgame.engine.model.LevelConfigVO;
+   import com.wdcgame.engine.model.SceneConfigVO;
    import com.wdcgame.frame.ApplicationFacade;
    import com.wdcgame.net.vo.AssetVO;
    import com.ywxgame.models.manager.EventManager;
@@ -191,6 +193,12 @@ package viewers.container
             ApplicationFacade.getInstance().sendNotification("CMD_CREATE_MODULE",null,"teamThree");
             return;
          }
+         var scene:SceneConfigVO = LevelModelManager.getIns().getSceneConfigVo(param1);
+         if(!scene || scene.type == 1 && !ResourceManager.getIns().getAssetURLByName(scene.assetName))
+         {
+            CreateComponent.createAutoWarnBar("暂未开放");
+            return;
+         }
          CommandModelManager.goToTown(param1);
       }
       
@@ -307,7 +315,7 @@ package viewers.container
                else
                {
                   _loc2_.enabled(true);
-                  if(_loc6_ != 490 && _lastBid < _loc6_)
+                  if(_loc6_ != 490 && (_loc6_ != 81 || LevelModelManager.getIns().getSceneConfigVo(20) != null) && _lastBid < _loc6_)
                   {
                      _lastBid = _loc6_;
                   }

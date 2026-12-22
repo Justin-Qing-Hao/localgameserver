@@ -75,7 +75,7 @@ package modules.backpack.view
          LocalBagCapacityUI.select(this.bm,this.types,this.tabbar);
          var _loc1_:int = bm.itemMax + 25;
          _loc1_ = _loc1_ > CommonConfig.packMaxNum ? CommonConfig.packMaxNum : _loc1_;
-         this.createNumPageBarNew(_loc1_,645,431);
+         this.createNumPageBarNew(_loc1_,668,428);
       }
       
       protected function createNumPageBarNew(param1:*, param2:int, param3:int) : void
@@ -446,7 +446,7 @@ package modules.backpack.view
          var _loc6_:int = 0;
          var _loc2_:ItemVo = null;
          var _loc5_:String = param1.prop.part;
-         var _loc4_:Vector.<ItemVo> = ClickRoleHead.userVo.equipments.realEquip;
+         var _loc4_:Vector.<ItemVo> = _loc5_.indexOf("_1") >= 0 ? ClickRoleHead.userVo.equipments.itemVos : ClickRoleHead.userVo.equipments.realEquip;
          _loc6_ = 0;
          while(_loc6_ < _loc4_.length)
          {

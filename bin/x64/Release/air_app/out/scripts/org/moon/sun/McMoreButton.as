@@ -14,6 +14,7 @@ package org.moon.sun
          this.gotoStop(_loc2_);
          this.currentPage = param1;
          this.isButtonModel = true;
+         this.removeEvent();
          this.addEvent();
       }
       
