@@ -17,11 +17,35 @@ internal sealed partial class StageChecks
             Check(game.Config.Server("Equipment")[id]["quality"].ToString()=="10" &&
                 game.Config.Server("EquReset")[id]!=null, "配方关联 " + recipe);
         }
-        game.Inventory.AddItem(101002028, 234);
-        game.Inventory.AddItem(101004028, 351);
+        // 玄铸台缺料弹窗走普通商店，先复现缺 57 个樵青枝的订单，再验证全部材料能用于打造。
+        void Buy(int shop, int item, int count, int price)
+        {
+            int before = game.Inventory.Count(item), tickets = game.GetMoney("ticket");
+            var result = Call("scene.shopHandler.buy", new() { ["shopId"]=shop, ["count"]=count });
+            var cost = result["consume"][0];
+            var give = result["give"][0];
+            Check(cost["subType"].ToString()=="ticket" && (int)cost["count"]==price*count &&
+                game.GetMoney("ticket")==tickets-price*count, "材料扣券 " + shop);
+            Check(give["type"].ToString()=="item" && (int)give["subType"]==item && (int)give["count"]==count &&
+                game.Inventory.Count(item)==before+count, "材料到账 " + shop);
+        }
+        game.SetMoney("ticket",170);
+        Call("scene.shopHandler.buy", new(){["shopId"]=99782, ["count"]=57}, false);
+        Check(game.GetMoney("ticket")==170 && game.Inventory.Count(101002028)==0, "点券不足不扣券不发货");
+        game.SetMoney("ticket",171);
+        Buy(99782,101002028,57,3);
+        game = new GameState(path,cfg);
+        Enter();
+        Check(game.GetMoney("ticket")==0 && game.Inventory.Count(101002028)==57, "玄虚材料重登入账");
+        game.SetMoney("ticket",3000);
+        Buy(99782,101002028,177,3);
+        Buy(99783,101003028,1,3);
+        Buy(99784,101004028,351,3);
         Call(make, new() { ["composeId"]=6001 }, false);
         Check(game.Inventory.Count(101002028)==234,"缺第三种材料不扣费");
-        game.Inventory.AddItem(101006082, 33);
+        Buy(99682,101006082,33,16);
+        Buy(99683,101006083,1,16);
+        Buy(99684,101006084,1,16);
         Call(make, new() { ["composeId"]=6004 }, false);
         var crafted = Call(make, new() { ["composeId"]=6001 });
         string entity = crafted["give"][0]["entityId"].ToString();
