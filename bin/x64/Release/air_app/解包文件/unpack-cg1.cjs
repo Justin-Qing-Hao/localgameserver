@@ -136,7 +136,8 @@ function decodeTable(file) {
     return new Reader(data).read();
 }
 
-function* unpack(bytes) {
+// 回写时只解码待修改的表，其他表直接按原始边界复制，连同文件头一起保留。
+function* blocks(bytes) {
     const input = new Reader(bytes);
     const count = input.read(false)?.fn;
     check(Number.isInteger(count) && count > 0 && count <= 10000, '没有找到有效的 cg1 文件头');
@@ -144,6 +145,7 @@ function* unpack(bytes) {
     for (let i = 1; i <= count; i++) {
         let name;
         try {
+            const start = input.pos;
             const block = input.read(i === count);
             check(Buffer.isBuffer(block), '缺少 ByteArray');
             const file = new Reader(zlib.inflateRawSync(block, { maxOutputLength: maxBlock })).read();
@@ -151,11 +153,17 @@ function* unpack(bytes) {
             check(name && /^[a-z0-9_-]+$/i.test(name) && !/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(name), '非法表名');
             check(!names.has(name.toLowerCase()), '重复表名');
             names.add(name.toLowerCase());
-            const rows = decodeTable(file);
-            yield { name, rows };
+            yield { name, file, start, end: input.pos };
         } catch (err) {
             throw new Error('第 ' + i + '/' + count + ' 张表 ' + (name || '') + ' 解析失败，' + err.message);
         }
+    }
+}
+
+function* unpack(bytes) {
+    for (const { name, file } of blocks(bytes)) {
+        try { yield { name, rows: decodeTable(file) }; }
+        catch (err) { throw new Error(name + ' 解析失败，' + err.message); }
     }
 }
 
@@ -305,6 +313,8 @@ function run({ source, config, out, tables }) {
     console.log('结果', out);
     console.log('未改动服务端。请先查看“配置对比.txt”，备份后使用“单机合并”。');
 }
+
+module.exports = { blocks, check, currentSource, decodeTable, maxBlock, record, serialize };
 
 if (require.main === module) {
     if (process.argv.includes('--help')) {
