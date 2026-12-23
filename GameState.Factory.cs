@@ -732,7 +732,8 @@ internal sealed partial class GameState
 		Ensure(jsonObject8, "walkSpeed", 80);
 		Ensure(jsonObject8, "showWing", 1);
 		Ensure(jsonObject8, "showHalo", 1);
-		Ensure(jsonObject8, "wingSkill", 9000101);
+		// 未指定出战技能时，客户端跟随当前穿戴的翅膀。
+		Ensure(jsonObject8, "wingSkill", 0);
 		jsonObject8["pointTicket"] = ReadInt(recordInfo, "ticket", 0);
 		jsonObject8["yuanbao"] = ReadInt(recordInfo, "yuanbao", 0);
 		jsonObject8["spirit"] = recordInfo["jingshu"]?.DeepClone() ?? JsonValue.Create(0);

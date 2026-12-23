@@ -432,18 +432,24 @@ internal sealed partial class EquipmentModule
 		}
 		JsonArray value2 = game.ConsumeConfigured(jsonObject3, DetectConsumeSeparator(jsonObject3));
 		jsonObject["wingSkillId"] = num2;
-		JsonObject jsonObject4 = game.info["p1"] as JsonObject;
-		if (jsonObject4 != null && ReadInt(jsonObject4, "wingSkill", 0) == num && num > 0)
+		// WingProxy 只读取第一个非零的出战技能。只返回本次升级影响的角色，
+		// 保留 0 表示的“跟随穿戴”，避免升级其他翅膀时自动出战。
+		int UpgradeSelected(string player)
 		{
-			jsonObject4["wingSkill"] = num2;
+			if (num <= 0 || game.info[player] is not JsonObject role || ReadInt(role, "wingSkill", 0) != num)
+				return 0;
+			role["wingSkill"] = num2;
+			return num2;
 		}
+		int p1Skill = UpgradeSelected("p1");
+		int p2Skill = UpgradeSelected("p2");
 		PersistWing(jsonObject);
 		return new JsonObject
 		{
 			["code"] = 200,
 			["wing"] = BuildClientWing(jsonObject),
-			["p1SkillId"] = ReadInt(jsonObject4, "wingSkill", 0),
-			["p2SkillId"] = 0,
+			["p1SkillId"] = p1Skill,
+			["p2SkillId"] = p2Skill,
 			["consume"] = value2,
 			["give"] = new JsonArray()
 		};
@@ -451,23 +457,36 @@ internal sealed partial class EquipmentModule
 
 	private JsonObject RepairWingSkillEquip(JsonObject payload)
 	{
-		int num = ReadInt(payload, "index", 0);
-		if (!(game.info[(num == 1) ? "p2" : "p1"] is JsonObject jsonObject))
+		int index = ReadInt(payload, "index", 0);
+		if (index is < 0 or > 1 || game.info[index == 0 ? "p1" : "p2"] is not JsonObject role)
+			return Error(400, "角色位置无效");
+
+		// 原版按钮提交 wingId，回调和战斗读取的是该翅膀当前等级的 skillId。
+		// 只有显式传 0 才卸下，找不到翅膀或技能时保留原选择。
+		int skill;
+		if (payload.ContainsKey("wingId"))
 		{
-			return Error(400, "Player was not found");
+			int wingId = ReadInt(payload, "wingId", -1);
+			skill = wingId == 0 ? 0 : ReadInt(FindWingById(wingId), "wingSkillId", -1);
+			if (wingId != 0 && skill <= 0)
+				return Error(400, "该翅膀的技能尚未激活");
 		}
-		int skill = ReadInt(payload, "skillId", 0);
-		if (skill > 0 && !((game.info["bag"]?["wing"] as JsonObject) ?? new JsonObject()).Any((KeyValuePair<string, JsonNode> p) => p.Value is JsonObject obj && ReadInt(obj, "wingSkillId", 0) == skill))
+		else
 		{
-			return Error(400, "Wing skill is not unlocked");
+			// 兼容旧请求，已穿戴的翅膀通常不在背包里。
+			skill = ReadInt(payload, "skillId", -1);
+			if (skill < 0 || skill > 0 && !game.OwnedWings().Any(wing => ReadInt(wing, "wingSkillId", 0) == skill))
+				return Error(400, "请选择已激活的翅膀技能");
 		}
-		jsonObject["wingSkill"] = skill;
-		game.SaveActiveRoleLoadout(jsonObject);
+		if (skill > 0 && game.FeatureRow("WingSkill", skill) == null)
+			return Error(400, "翅膀技能配置不存在");
+
+		role["wingSkill"] = skill;
 		game.Save();
 		return new JsonObject
 		{
 			["code"] = 200,
-			["index"] = num,
+			["index"] = index,
 			["skillId"] = skill
 		};
 	}

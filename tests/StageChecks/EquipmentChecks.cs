@@ -177,6 +177,58 @@ internal sealed partial class StageChecks
         Check((int)removed["feather"]["power"]==displayed,"bag display");
         Check(removed["feather"]["entityId"].ToString()==featherKey && PowerWing()==basePower,"feather removal");
         Console.WriteLine($"wing {startPower} -> {basePower} -> {mounted} -> {PowerWing()}");
+        TestWingSkill(wingEntity);
+    }
+
+    private void TestWingSkill(string swallow)
+    {
+        const string select = "scene.characterHandler.setWingSkillInWar";
+        const string upgrade = "scene.wingHandler.upgradeWingSkill";
+        const int flagId = 150040001, swallowId = 150010001;
+        void Seed(int id,int count) => game.AddGiveToBag(new(){["type"]="item",["subType"]=id,["count"]=count});
+        void Select(int wingId,int expected)
+        {
+            var reply = Call(select,new(){["index"]=0,["wingId"]=wingId});
+            Check((int)reply["index"]==0 && (int)reply["skillId"]==expected &&
+                  (int)game.info["p1"]["wingSkill"]==expected,"wing skill selection");
+        }
+        void Wear(string entity) => Call("scene.characterHandler.putOnEquip",
+            new(){["index"]=0,["type"]="wing",["part"]="wing",["entityId"]=entity});
+        void Reload(int wingId,int selected)
+        {
+            game = new GameState(path,cfg);
+            var player = Enter()["p1"];
+            Check((int)player["equipments"]["wing"]["id"]==wingId &&
+                  (int)player["wingSkill"]==selected,"wing skill reload");
+        }
+
+        // 燕之翼只在装备栏。旗之翼留在背包，升至满级技能后换装。
+        Select(swallowId,9000101);
+        Call(select,new(){["index"]=0,["skillId"]=9000101});
+        Seed(101030007,1);
+        var flag = Call("scene.equipSecondHandler.activeWing",new(){["wingId"]=flagId})["wing1"]["entityId"].ToString();
+        game.info["bag"]["wing"][flag]["level"]=7;
+        Seed(101047011,100);
+        Seed(101047001,500);
+        Select(flagId,9000401);
+        for(int level=2;level<=5;level++)
+        {
+            var updated = Call(upgrade,new(){["wingId"]=flagId});
+            Check((int)updated["p1SkillId"]==9000400+level && (int)updated["p2SkillId"]==0,"selected skill upgrade");
+        }
+        Call(select,new(){["index"]=0,["wingId"]=150070001},false);
+        Call(select,new(){["index"]=0,["skillId"]=9000401},false);
+        Call(select,new(){["index"]=2,["wingId"]=0},false);
+        Call(select,new(){["index"]=0},false);
+        Reload(swallowId,9000405);
+        Wear(flag);
+        Select(flagId,9000405);
+        Wear(swallow);
+        Reload(swallowId,9000405);
+        Select(0,0);
+        Reload(swallowId,0);
+        Check((int)game.info["p1"]["equipments"]["wing"]["wingSkillId"]==9000101,"default wing skill");
+        Console.WriteLine("Wing skill selection, upgrade, swap and fallback OK");
     }
 
     // 阵旗、阵眼与洗练
