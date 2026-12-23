@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LicenseChecks" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <EmbeddedResource Include="Admin.html" LogicalName="Admin.html" />
+    <Compile Include="../../Services/Licensing/LicenseProtocol.cs" Link="LicenseProtocol.cs" />
+  </ItemGroup>
+</Project>

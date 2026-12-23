@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏授权管理</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#1a2941;font:15px/1.55 "Microsoft YaHei",sans-serif}
+main{max-width:1180px;margin:5vh auto;padding:0 24px}header,form,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:26px}h2{font-size:18px;margin:0 auto 0 0}
+section{padding:22px;background:white;border:1px solid #dae2ec;border-radius:14px;margin:16px 0}
+input,button,select{font:inherit;border-radius:7px;padding:9px 13px;border:1px solid #cad5e4;min-width:0}
+input{flex:1}button{background:#224ca3;color:white;cursor:pointer;border-color:transparent}button:hover{filter:brightness(.92)}
+.light{background:#edf2fa;color:#264779}.danger{background:#fff0ed;color:#ab3721}small,#summary{color:#53667d}
+#machine{flex:2;min-width:min(100%,330px)}#login{max-width:540px;margin:12vh auto}#login form{margin-top:15px}
+#issued{background:#ecf9f2;border-color:#afdac4}code{font-size:17px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}td,th{padding:12px 9px;text-align:left;border-bottom:1px solid #e6ebf2}
+th{color:#556888;background:#f7f9fc}td button{padding:5px 10px;font-size:13px}
+#status{color:#a03220}#list{overflow:auto;margin-top:16px}.ok{color:#08794a}.off{color:#a03220}
+</style>
+<main>
+<header><h1>游戏授权管理</h1><button hidden id="exit" class="light">退出管理</button></header>
+<p id="status" role="alert"></p>
+<section id="login"><h2>管理员登录</h2><small>使用授权数据目录中 admin.txt 的管理口令</small>
+<form id="signin"><input id="password" type="password" placeholder="管理口令" autocomplete="off" required><button>登录</button></form></section>
+<div id="panel" hidden>
+<section><h2>签发激活码</h2><p><small>粘贴玩家启动窗口中的机器码。每台电脑同时只能持有一个有效码。</small></p>
+<form id="issue"><input id="machine" placeholder="32 位机器码" required><input id="note" maxlength="80" placeholder="玩家备注（可选）"><button>生成激活码</button></form></section>
+<section id="issued" hidden><div class="row"><strong id="issuedId"></strong><code id="code"></code><button id="copy">复制</button><button class="light" id="hide">收起</button></div>
+<small>请立即复制给对应玩家。收起或刷新页面后无法再次查看完整激活码。</small></section>
+<section><div class="row"><h2>授权记录</h2><input id="search" placeholder="搜索编号、备注、机器码或尾号"><select id="filter"><option>全部状态</option><option>已激活</option><option>待激活</option><option>已作废</option></select><button id="refresh" class="light">刷新</button></div>
+<p id="summary"></p><div id="list"><table><thead><tr><th>编号 / 尾号</th><th>备注 / 机器码</th><th>状态</th><th>签发时间</th><th>首次激活</th><th>最近校验</th><th>作废时间</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section></div></main>
+<script>
+const el=id=>document.getElementById(id)
+let key='',data=[],timer
+function err(e){el('status').textContent=e.message}
+async function api(path='',body){
+ const r=await fetch('/admin/licenses'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error(({401:'管理口令无效',400:'机器码格式不正确',409:'该机器已有有效码，请先作废再补发',429:'操作频繁，请稍后重试'})[r.status]||'操作失败，请刷新核对授权记录')
+ return r.status===200&&r.headers.get('content-type')?.includes('json')?r.json():null
+}
+function state(x){return x.revoked?'已作废':x.firstUse?'已激活':'待激活'}
+function date(s){return s?new Date(s.replace(' ','T')+'Z').toLocaleString('zh-CN',{hour12:false}):'—'}
+function render(){
+ const rows=el('rows'),q=el('search').value.toUpperCase().trim()
+ rows.replaceChildren()
+ for(const x of data){
+   if(el('filter').selectedIndex && state(x)!==el('filter').value)continue
+   if(![x.machine,x.note,x.tail,String(x.id)].some(s=>s.toUpperCase().includes(q)))continue
+   const row=rows.insertRow()
+   row.insertCell().textContent='#'+x.id+' · '+x.tail
+   const cell=row.insertCell(),small=document.createElement('small')
+   small.textContent=x.machine;cell.append(x.note||'未备注',document.createElement('br'),small)
+   const badge=row.insertCell();badge.textContent=state(x);badge.className=x.revoked?'off':x.firstUse?'ok':''
+   for(const s of [x.issued,x.firstUse,x.lastSeen,x.revoked])row.insertCell().textContent=date(s)
+   const btn=document.createElement('button');row.insertCell().append(btn)
+   btn.className=x.revoked?'light':'danger';btn.textContent=x.revoked?'填入机器码':'作废'
+   btn.onclick=async()=>{
+     if(x.revoked){el('machine').value=x.machine;el('note').value=x.note;el('machine').focus();return}
+     if(!confirm('确定永久作废 #'+x.id+' 尾号 '+x.tail+'？玩家下次校验将停止游戏，旧码不能恢复。'))return
+     try{await api('/'+x.id+'/revoke',{});if(el('issued').dataset.id==x.id)hide();el('status').textContent='';await refresh()}catch(e){err(e)}
+   }
+ }
+ el('summary').textContent='已激活 '+data.filter(x=>state(x)==='已激活').length+' 台 · 显示 '+rows.rows.length+' / '+data.length+' 条 · 每 15 秒刷新 · 本地时间'
+}
+async function refresh(){data=await api();render()}
+el('signin').onsubmit=async e=>{
+ e.preventDefault();key=el('password').value.trim();el('password').value=''
+ try{await refresh();el('login').hidden=true;el('panel').hidden=el('exit').hidden=false;el('status').textContent=''
+ timer=setInterval(()=>refresh().catch(err),15000)}catch(ex){key='';err(ex)}
+}
+function hide(){el('issued').hidden=true;el('code').textContent=''}
+el('issue').onsubmit=async e=>{
+ e.preventDefault()
+ if(!el('issued').hidden&&!confirm('上一个激活码将不再显示，确定已复制？'))return
+ try{let x=await api('',{machine:el('machine').value,note:el('note').value})
+ el('code').textContent=x.code;el('issuedId').textContent='#'+x.id;el('issued').dataset.id=x.id;el('issued').hidden=false
+ el('copy').textContent='复制';el('status').textContent='';el('issue').reset();await refresh()}catch(ex){err(ex)}
+}
+el('search').oninput=el('filter').onchange=render
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('code').textContent);el('copy').textContent='已复制'}catch{err(Error('请选中激活码手动复制'))}}
+el('hide').onclick=hide
+el('refresh').onclick=()=>refresh().then(()=>el('status').textContent='').catch(err)
+el('exit').onclick=()=>{clearInterval(timer);key='';location.reload()}
+</script></html>

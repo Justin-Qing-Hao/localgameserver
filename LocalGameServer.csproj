@@ -16,6 +16,14 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <EmbeddedResource Include="Modules\SaveEditor\Editor.html" LogicalName="SaveEditor.html" />
-    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs;Services\*.cs;Modules\**\*.cs" />
+    <EmbeddedResource Include="Services/Licensing/AuthorityPublic.pem" LogicalName="AuthorityPublic.pem" />
+    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs;Services\*.cs;Services\Licensing\*.cs;Modules\**\*.cs" />
+    <None Include="tools/Launcher/license-server.txt" Link="license-server.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="BuildLicensePrompt" AfterTargets="Build" Condition="'$(OS)'=='Windows_NT'">
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /out:&quot;$(TargetDir)LicensePrompt.exe&quot; &quot;$(ProjectDir)tools\Launcher\LicensePrompt.cs&quot;" />
+  </Target>
+  <Target Name="PublishLicensePrompt" AfterTargets="Publish" Condition="'$(OS)'=='Windows_NT'">
+    <Copy SourceFiles="$(TargetDir)LicensePrompt.exe" DestinationFolder="$(PublishDir)" />
+  </Target>
 </Project>

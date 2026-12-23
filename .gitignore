@@ -2,6 +2,11 @@
 /obj/
 /tests/**/obj/
 /tests/**/bin/
+/tools/LicenseAuthority/bin/
+/tools/LicenseAuthority/obj/
+**/signing.pem
+**/admin.txt
+**/licenses.db*
 /publish/
 /_analysis/
 /_run*/

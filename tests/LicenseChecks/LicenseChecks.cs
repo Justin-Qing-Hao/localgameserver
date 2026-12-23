@@ -1,0 +1,95 @@
+extern alias issuer;
+using Authority = issuer::ZmLicense.Authority;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text.Json.Nodes;
+using Licensing;
+using Microsoft.Extensions.Hosting;
+
+internal static class LicenseChecks
+{
+    private sealed class Clock : TimeProvider
+    {
+        public long Time;
+        public override long GetTimestamp()=>Time;
+        public override long TimestampFrequency=>1;
+    }
+
+    private static void Check(bool value,string label)
+    {
+        if(!value) throw new Exception(label);
+    }
+
+    public static async Task Main()
+    {
+        var dir=Directory.CreateTempSubdirectory("zm5-auth-");
+        try { await Exercise(dir.FullName); }
+        finally { dir.Delete(true); }
+    }
+
+    private static async Task Exercise(string dir)
+    {
+        Authority.Initialize(dir);
+        using var a=new TcpListener(IPAddress.Loopback,0);
+        using var b=new TcpListener(IPAddress.Loopback,0);
+        a.Start();b.Start();
+        int checkPort=((IPEndPoint)a.LocalEndpoint).Port, adminPort=((IPEndPoint)b.LocalEndpoint).Port;
+        a.Stop();b.Stop();
+        await using var service=Authority.Create(dir,checkPort,adminPort);
+        await service.StartAsync();
+        using var admin=new HttpClient { BaseAddress=new Uri($"http://127.0.0.1:{adminPort}/") };
+        using var player=new HttpClient { BaseAddress=new Uri($"http://127.0.0.1:{checkPort}/") };
+        var endpoint=GameLicense.Endpoint(player.BaseAddress+"v1/check");
+        string pub=File.ReadAllText(Path.Combine(dir,"public.pem"));
+        var clock=new Clock();
+        const string path="admin/licenses", machine="00112233445566778899AABBCCDDEEFF";
+        string html=await admin.GetStringAsync("/");
+        Check(html.Contains("游戏授权管理") && html.Contains("生成激活码") && html.Contains("授权记录"),"admin page");
+        Check((await player.GetAsync("/")).StatusCode==HttpStatusCode.NotFound,"public page isolated");
+        Check((await player.GetAsync(path)).StatusCode==HttpStatusCode.NotFound,"admin isolated");
+        Check((await admin.GetAsync(path)).StatusCode==HttpStatusCode.Unauthorized,"admin login");
+        Check((await admin.PostAsJsonAsync(path,new{machine})).StatusCode==HttpStatusCode.Unauthorized,"issue needs admin");
+        admin.DefaultRequestHeaders.Authorization=new("Bearer",File.ReadAllText(Path.Combine(dir,"admin.txt")));
+        async Task<string> Issue()
+        {
+            var r=await admin.PostAsJsonAsync(path,new{machine,note="测试"});
+            r.EnsureSuccessStatusCode();
+            return LicenseQuery.Digest((await r.Content.ReadFromJsonAsync<JsonObject>())["code"].ToString().Replace("-",""));
+        }
+        async Task<JsonNode> Latest()=>(await admin.GetFromJsonAsync<JsonArray>(path))[0];
+        string proof=await Issue();
+        Check((await admin.PostAsJsonAsync(path,new{machine})).StatusCode==HttpStatusCode.Conflict,"one active code");
+        GameLicense Session(string device,string digest)=>new(endpoint,pub,device,digest,clock);
+        var game=Session(machine,proof);
+        Check(await Session(new string('F',32),proof).CheckAsync(default)==Verdict.Denied,"wrong machine");
+        Check((await Latest())["firstUse"].ToString()=="","not activated");
+        Check(await game.CheckAsync(default)==Verdict.Active,"activation");
+        var row=await Latest();
+        Check(row["firstUse"].ToString()!="" && row["lastSeen"].ToString()!="" && row["proof"]==null,"audit");
+        var query=new LicenseQuery(machine,proof,new string('1',32));
+        var check=await player.PostAsJsonAsync(endpoint,query);
+        var response=await check.Content.ReadFromJsonAsync<LicenseReply>();
+        Check(GameLicense.Verify(pub,query with {Nonce=new string('2',32)},response)==Verdict.Unavailable,"fresh response required");
+        Check(GameLicense.Verify(pub,query,response with {Status="denied"})==Verdict.Unavailable,"signed status");
+        await service.StopAsync();
+        Check(await game.CheckAsync(default)==Verdict.Unavailable && !game.Expired(Verdict.Unavailable),"outage");
+        clock.Time+=180;
+        Check(game.Expired(Verdict.Unavailable),"timeout");
+        await using var restart=Authority.Create(dir,checkPort,adminPort);
+        await restart.StartAsync();
+        Check(await game.CheckAsync(default)==Verdict.Active,"persistence");
+        await using var host=Program.CreateServer("bin/x64/Release/air_app",Path.Combine(dir,"game"),0,0,0,game);
+        await host.StartAsync();
+        var shutdown=host.WaitForShutdownAsync();
+        (await admin.PostAsync(path+"/"+row["id"]+"/revoke",null)).EnsureSuccessStatusCode();
+        Check((await Latest())["revoked"].ToString()!="","revocation history");
+        string next=await Issue();
+        Check(next!=proof && await game.CheckAsync(default)==Verdict.Denied,"old code revoked");
+        Check(await Session(machine,next).CheckAsync(default)==Verdict.Active,"new code works");
+        Console.WriteLine("PASS issue, bind, history, restart, signed checks, outage, revoke and reissue. Waiting for live check.");
+        await shutdown.WaitAsync(TimeSpan.FromSeconds(80));
+        await restart.StopAsync();
+        Console.WriteLine("PASS revoked session stopped by the game host.");
+    }
+}

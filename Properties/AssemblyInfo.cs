@@ -14,3 +14,4 @@ using System.Runtime.Versioning;
 // 两个测试程序直接引用服务端程序集，保证回归执行的业务逻辑与发布项目一致。
 [assembly: InternalsVisibleTo("StageChecks")]
 [assembly: InternalsVisibleTo("NetworkChecks")]
+[assembly: InternalsVisibleTo("LicenseChecks")]
