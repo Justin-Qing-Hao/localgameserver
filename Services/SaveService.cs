@@ -76,4 +76,32 @@ internal sealed class SaveService(GameState state, string path)
             snapshot.WriteTo(writer);
         });
     }
+
+    // 编辑器只写校验过的副本，不执行日常重置和任务结算。跨档编辑还要同步主文件中的角色摘要、共享钱包。
+    internal string SaveEdited(string key, JsonObject slot)
+    {
+        string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + "-" + Guid.NewGuid().ToString("N")[..6];
+        string backup = Path.Combine(Path.GetDirectoryName(path), "editor-backups", stamp);
+        Directory.CreateDirectory(backup);
+        File.Copy(path, Path.Combine(backup, "savegame.json"));
+        string old = null;
+        if (slot != null)
+        {
+            string dir = Directory.CreateDirectory(Path.Combine(backup,"independent-records")).FullName;
+            old = Path.Combine(dir, Path.GetFileName(SlotPath(key)));
+            File.Copy(SlotPath(key), old);
+            WriteSlot(key, slot);
+        }
+        try
+        {
+            SnapshotWriter.WriteAtomic(path, output => SnapshotWriter.WriteDocument(output, state.user, state.info));
+        }
+        catch
+        {
+            if (old != null)
+                SnapshotWriter.WriteAtomic(SlotPath(key), output => { using var stream = File.OpenRead(old); stream.CopyTo(output); });
+            throw;
+        }
+        return stamp;
+    }
 }

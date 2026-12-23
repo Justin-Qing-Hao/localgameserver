@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Modules\SaveEditor\Editor.html" LogicalName="SaveEditor.html" />
     <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs;Services\*.cs;Modules\**\*.cs" />
   </ItemGroup>
 </Project>

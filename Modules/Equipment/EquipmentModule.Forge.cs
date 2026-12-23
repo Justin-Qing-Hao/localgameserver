@@ -129,7 +129,7 @@ internal sealed partial class EquipmentModule
 		{
 			if ((!singleAttribute || string.Equals(text, b, StringComparison.Ordinal)) && TryReadRange(value, text, out var min, out var max))
 			{
-				jsonObject2[text] = Random.Shared.Next(min, max + 1) + game.Power.SoulBonus(jsonObject["sealedSoul"] as JsonObject,text);
+				jsonObject2[text] = WashLimits.Roll(jsonObject, text, min, max) + game.Power.SoulBonus(jsonObject["sealedSoul"] as JsonObject,text);
 			}
 		}
 		if (jsonObject2.Count == 0)

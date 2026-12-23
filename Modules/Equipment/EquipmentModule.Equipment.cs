@@ -851,7 +851,7 @@ internal sealed partial class EquipmentModule
             if (range?.Length!=2 || !int.TryParse(range[0],out int low) ||
                 !int.TryParse(range[1],out int high) || low<0 || high<low)
                 return Error(400,"洗练范围配置异常");
-            next[key] = Random.Shared.Next(low,high+1);
+            next[key] = WashLimits.Roll(current, key, low, high);
         }
 
         var daily = WashDay();

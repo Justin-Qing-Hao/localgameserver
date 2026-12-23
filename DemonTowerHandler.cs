@@ -634,7 +634,7 @@ internal static class DemonTowerHandlerContract
 		return int.Parse(array[^1], CultureInfo.InvariantCulture);
 	}
 
-	internal static JsonObject RuneValues(GameState s, int id)
+	internal static JsonObject RuneValues(GameState s, int id, JsonObject rune = null)
 	{
 		JsonObject jsonObject = Row(s, "Rune", id);
 		string[] array = S(jsonObject["attributes"]).Split(';');
@@ -645,6 +645,7 @@ internal static class DemonTowerHandlerContract
 		string[] array2 = S(jsonObject[array[0]]).Split(';');
 		int num = int.Parse(array2[0], CultureInfo.InvariantCulture);
 		int num2 = int.Parse(array2[1], CultureInfo.InvariantCulture);
+		(num, num2) = WashLimits.Get(rune, "total", num, num2);
 		if (num < array.Length || num2 < num || num2 == int.MaxValue)
 		{
 			throw new InvalidOperationException("Tower rune total budget");

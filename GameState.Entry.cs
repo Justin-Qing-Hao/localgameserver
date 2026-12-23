@@ -129,7 +129,7 @@ internal sealed partial class GameState
 	}
 
 	// 旧版满级后仍可能累计经验。入档与领奖按同一张表逐级结算，满级保留余额，停止追加。
-	private void NormalizeRoleExperience(JsonObject role, int reward = 0)
+	internal void NormalizeRoleExperience(JsonObject role, int reward = 0)
 	{
 		int cap = MaxRoleLevel;
 		int level = Math.Clamp(ReadInt(role, "level", 1), 1, cap);

@@ -171,7 +171,7 @@ internal sealed partial class PetModule
                     var preview=new JsonObject();
                     foreach(string k in CombatPowerService.PetKeys)
                         if((action!="single" || ReadString(q,"source","")==k) && TryReadRange(SoulConfig(soul),k,out int lo,out int hi) && hi>0)
-                            preview[k]=Random.Shared.Next(lo,hi+1);
+                            preview[k]=WashLimits.Roll(soul,k,lo,hi);
                     if(preview.Count==0) return Error(400,"无效洗魂属性");
                     consume=game.ConsumeConfigured(cost,DetectConsumeSeparator(cost));
                     soul["pendingResetAttr"]=preview;
@@ -202,6 +202,7 @@ internal sealed partial class PetModule
             {
                 string k=fields[i];
                 if(!TryReadRange(cfg,k,out int min,out int max) || max<=0) continue;
+                (min,max)=WashLimits.Get(item,k,min,max);
                 attrs.Add(new JsonObject{["key"]=k,["name"]=names[i],["value"]=ReadInt(item,k,0),["add"]=ReadInt(cfg,k+"Add",0),
                     ["min"]=min,["max"]=max,["preview"]=item["pendingResetAttr"]?[k]?.DeepClone()});
             }

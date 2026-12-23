@@ -49,6 +49,14 @@ internal static class NetworkChecks
             Check((await http.GetAsync("/__zm5st/S17_error")).Content.Headers.ContentType.MediaType == "image/gif", "trace");
             Check(await http.GetStringAsync("/activity-display.json") == "{}", "activity");
             Check((await http.GetStringAsync("/recharge/")).Contains("充值"), "recharge");
+            Check((await http.GetStringAsync("/save-editor")).Contains("战力预览"), "editor");
+            using var editor = new HttpRequestMessage(HttpMethod.Post, "/save-editor");
+            editor.Headers.Add("Origin", http.BaseAddress.GetLeftPart(UriPartial.Authority));
+            editor.Content = new StringContent("{\"action\":\"slots\"}", Encoding.UTF8, "application/json");
+            using var response = await http.SendAsync(editor, token);
+            Check(response.IsSuccessStatusCode && !response.Headers.Contains("Access-Control-Allow-Origin"), "editor origin");
+            Check((await http.PostAsync("/save-editor", new StringContent("{}",Encoding.UTF8,"application/json"),token))
+                .StatusCode == HttpStatusCode.Forbidden, "editor rejects missing origin");
             Check((await http.GetAsync("/recharge/pay")).StatusCode == HttpStatusCode.MethodNotAllowed, "pay method");
             Console.WriteLine("PASS HTTP");
 

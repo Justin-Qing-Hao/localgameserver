@@ -46,7 +46,7 @@ internal sealed partial class GameState
 			int[] array2 = ItemModule.ParseIntRange(ReadString(rule, (vip && rule[item + "_VIP"] != null) ? (item + "_VIP") : item, "0;0"), ';');
 			int num2 = ((array2.Length != 0) ? Math.Max(0, array2[0]) : 0);
 			int num3 = ((array2.Length > 1) ? Math.Max(num2, array2[1]) : num2);
-			feather[item] = Random.Shared.Next(num2, num3 + 1);
+			feather[item] = WashLimits.Roll(feather, item, num2, num3);
 		}
 	}
 

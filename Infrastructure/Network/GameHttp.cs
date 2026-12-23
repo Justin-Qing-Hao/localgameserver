@@ -20,7 +20,7 @@ internal static class GameHttp
             headers.CacheControl = "no-store, no-cache, must-revalidate";
             headers.Pragma = "no-cache";
             headers.Expires = "0";
-            headers.AccessControlAllowOrigin = "*";
+            if (!context.Request.Path.StartsWithSegments("/save-editor")) headers.AccessControlAllowOrigin = "*";
             try
             {
                 await next(context);
@@ -33,6 +33,7 @@ internal static class GameHttp
             }
         });
 
+        SaveEditor.Map(app);
         app.MapGet("/recharge", () => Results.Bytes(RechargePage.Html, RechargePage.ContentType));
         app.MapGet("/recharge/state", (GameState game) => Results.Json(RechargeService.Snapshot(game)));
         app.MapGet("/recharge/open", (HttpContext context) => Results.Json(

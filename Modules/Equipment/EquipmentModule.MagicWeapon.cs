@@ -215,7 +215,7 @@ internal sealed partial class EquipmentModule
 		}
 		game.pendingRune = rune.DeepClone().AsObject();
 		game.pendingRuneEntityId = key;
-		foreach (var pair in DemonTowerHandlerContract.RuneValues(game,id))
+		foreach (var pair in DemonTowerHandlerContract.RuneValues(game,id,rune))
 			game.pendingRune[pair.Key] = pair.Value.DeepClone();
 		game.Save();
 		return new JsonObject { ["code"]=200, ["newAttr"]=game.pendingRune.DeepClone(),
@@ -242,8 +242,9 @@ internal sealed partial class EquipmentModule
 		if (game.Wallet.Get("ticket")<price) return Error(400,"继承点券不足");
 		var attrs = from["attributes"].ToString().Split(';');
 		int first = ReadInt(source,attrs[0],0), second = ReadInt(source,attrs[1],0);
-		int max = int.Parse(from[attrs[0]].ToString().Split(';')[1]);
+		int max = WashLimits.Get(source,"total",0,int.Parse(from[attrs[0]].ToString().Split(';')[1])).Max;
 		var range = to[attrs[0]].ToString().Split(';').Select(int.Parse).ToArray();
+		(range[0], range[1]) = WashLimits.Get(target,"total",range[0],range[1]);
 		if (first<=0 || second<=0 || first+second>max) return Error(400,"灵符属性异常");
 		double total = Math.Max(range[0],(first+second)/(double)max*range[1]);
 		int larger = first>second ? 0 : 1;

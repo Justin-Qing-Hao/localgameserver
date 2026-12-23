@@ -68,10 +68,12 @@ internal sealed partial class PetModule
             if(parts.Length!=2 || !int.TryParse(parts[0],out int min) || !int.TryParse(parts[1],out int max) || min>max)
                 return null;
             int bonus=qualification ? 0 : ReadInt(pet[field+"Progress"] as JsonObject,"level",0);
-            values[field]=Random.Shared.Next(min,max+1)+bonus;
+            values[field]=WashLimits.Roll(pet,field,min,max)+bonus;
         }
         return values;
     }
+
+    internal void ClearPetRoll() => pendingPetRoll = null;
 
     private JsonObject ResetPetAttribute(JsonObject payload,bool confirm)
     {

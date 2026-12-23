@@ -11,6 +11,7 @@ internal sealed partial class StageChecks
     private static readonly Case[] Cases =
     [
         new("services", "公共服务、切档与写入失败回滚", c => c.TestServices(), Quick: true),
+        new("editor", "存档编辑、洗练范围、备份与重登战力", c => c.TestEditor(), Quick: true, AcceptsSave: true),
         new("routing", "入档、共享路由与关闭入口", c => c.TestRouting(), Quick: true),
         new("modules", "52 条模块响应与兑换", c => c.TestModules(), Quick: true),
         new("power", "八职业、双角色与宠物战力", c => c.TestPower(), Quick: true),

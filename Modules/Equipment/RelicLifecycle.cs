@@ -97,6 +97,7 @@ internal static class RelicLifecycle
 		int num = N(item["level"]);
 		int num2 = N(item["growthRate"]);
 		int[] array = Range(cfg["growthRate"]);
+		(array[0], array[1]) = WashLimits.Get(item, "growthRate", array[0], array[1]);
 		if (num2 < array[0] || num2 > array[1])
 		{
 			item["growthRate"] = (num2 = Math.Clamp(num2, array[0], array[1]));
@@ -428,6 +429,7 @@ internal static class RelicLifecycle
 		}
 		int value = N(jsonObject["growthRate"]);
 		int[] array = Range(jsonObject2["growthRate"]);
+		(array[0], array[1]) = WashLimits.Get(jsonObject, "growthRate", array[0], array[1]);
 		value = Math.Clamp(value, array[0], array[1]);
 		Consume(s, jsonArray);
 		if (advance)

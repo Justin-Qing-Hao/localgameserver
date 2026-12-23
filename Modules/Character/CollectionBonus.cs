@@ -104,7 +104,8 @@ internal static class CollectionBonus
 
 	internal static int NativeRelicCap(GameState P_0, JsonObject P_1)
 	{
-		JsonObject jsonObject = Row(P_0, "Magicweapon", Relic(P_0, P_1)?["id"]);
+		var relic = Relic(P_0, P_1);
+		JsonObject jsonObject = Row(P_0, "Magicweapon", relic?["id"]);
 		double num = 0.0;
 		string[] array = S(jsonObject?["growthRate"]).Replace(",", ";").Split(';');
 		foreach (string s in array)
@@ -114,7 +115,7 @@ internal static class CollectionBonus
 				num = Math.Max(num, result);
 			}
 		}
-		return Math.Max(1, (int)num);
+		return WashLimits.Get(relic, "growthRate", 1, Math.Max(1, (int)num)).Max;
 	}
 
 	internal static string NativeRelicElements(GameState P_0, JsonObject P_1)
