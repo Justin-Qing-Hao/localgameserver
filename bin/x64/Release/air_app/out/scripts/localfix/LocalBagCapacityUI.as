@@ -255,7 +255,7 @@ package localfix
          var index:int;
          var item:int;
          var syncFail:Function;
-         if(!isLocal() || !p)
+         if(!isLocal())
          {
             return;
          }
@@ -266,15 +266,23 @@ package localfix
             warn("仓库存取处理中，请稍候");
             return;
          }
+         // 普通仓库传入封闭的 ItemVo，只有至尊仓库的数量选择结果使用 itemId。
+         // 先检查字段再锁定请求，避免读取不存在的属性后界面一直等待。
+         item = p && "itemId" in p ? int(p.itemId) : (p && "id" in p ? int(p.id) : 0);
+         count = p && "count" in p ? int(p.count) : 0;
+         if(item <= 0 || count <= 0)
+         {
+            notify();
+            warn("物品信息已变化，请重新选择");
+            return;
+         }
+         index = int(cls("controllers.ClickRoleHead").index);
          serial = ++generation;
          busy = {
             "owner":o,
             "rid":id,
             "serial":serial
          };
-         item = int(p.itemId || p.id);
-         count = int(p.count);
-         index = int(cls("controllers.ClickRoleHead").index);
          syncFail = function(r:Object = null):void
          {
             if(serial != generation || !same(o,id))
@@ -282,13 +290,13 @@ package localfix
                return;
             }
             busy = null;
+            notify();
             warn(r && (r.error || r.msg) ? String(r.error || r.msg) : "背包回复未确认，请重新打开仓库刷新");
          };
          request("scene.recordHandler.getLocalBag",{"localRecord":id},o,id,serial,function(snapshot:Object):void
          {
             var m:Object;
             var q:Object;
-            accept(snapshot);
             m = snapshot.localBagCapacity;
             q = {
                "itemId":item,
@@ -301,15 +309,15 @@ package localfix
             };
             request("scene.recordHandler." + action,q,o,id,serial,function(r:Object):void
             {
-               accept(r);
                busy = null;
+               accept(r);
             },function(r:Object = null):void
             {
                var message:String = r && (r.error || r.msg) ? String(r.error || r.msg) : "存取回复未确认，正在同步已保存的背包";
                request("scene.recordHandler.getLocalBag",{"localRecord":id},o,id,serial,function(current:Object):void
                {
-                  accept(current);
                   busy = null;
+                  accept(current);
                   warn(message);
                },syncFail);
             });

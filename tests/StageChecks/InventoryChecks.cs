@@ -2,6 +2,42 @@ using System.Text.Json.Nodes;
 
 internal sealed partial class StageChecks
 {
+    // 普通仓库点击整组存取。模拟客户端先取当前档的序号，再使用同一凭据重试。
+    private void TestWarehouse()
+    {
+        const string prefix = "scene.recordHandler.";
+        Call("connector.roleHandler.createRecord",new(){["index"]=0,["roleId1"]=2001});
+        var entry = Enter();
+        var record = entry["bag"]["_localCapacity"]["record"].ToString();
+        foreach (int id in new[] { 101002000, 101012001 })
+        {
+            game.AddGiveToBag(new() { ["type"]="item", ["subType"]=id, ["count"]=7 });
+            int total = game.GetBagItemCount(id);
+            int Stored(JsonNode bag) => (int?)bag["warehouseItem"]?[id.ToString()]?["count"] ?? 0;
+            foreach (bool deposit in new[] { true, false })
+            {
+                var snapshot = Call(prefix+"getLocalBag", new() { ["localRecord"]=record });
+                var capacity = snapshot["localBagCapacity"];
+                string route = prefix + (deposit ? "bagToWarehouse" : "warehouseToBag");
+                var request = new JsonObject
+                {
+                    ["localRecord"]=record, ["localOwner"]=capacity["owner"].ToString(),
+                    ["localRequest"]=Guid.NewGuid().ToString("N"), ["localSequence"]=(int)capacity["sequence"]+1,
+                    ["index"]=0, ["itemId"]=id, ["count"]=total
+                };
+                int expected = deposit ? total : 0;
+                var reply = Call(route, request);
+                Check(Stored(reply["bag"])==expected && game.GetBagItemCount(id)==total-expected, route+" 数量错误");
+                var retry = Call(route, request);
+                Check(Stored(retry["bag"])==expected && (int)retry["localBagCapacity"]["sequence"]==(int)request["localSequence"], route+" 重试重复执行");
+                request["localRequest"]=Guid.NewGuid().ToString("N");
+                Call(route, request, false);
+                game = new GameState(path,cfg);
+                Check(Stored(Enter()["bag"])==expected && game.GetBagItemCount(id)==total-expected, route+" 重登数量错误");
+            }
+        }
+    }
+
     // 在同一角色上连续验证扣料、入包、装备和重载，防止后续操作覆盖前一步的数据。
     private void TestBag()
     {
