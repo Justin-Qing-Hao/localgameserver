@@ -2,12 +2,14 @@ package models.vo.players
 {
    import com.wdcgame.engine.model.SkillConfigVO;
    import com.wdcgame.utils.VoBasic;
+   import flash.text.TextField;
    import models.GameData;
    import models.vo.module.ItemVoManager;
    import modules.fashion.model.FashionProxy;
    import modules.utils.AttributeValue;
    import modules.utils.Unify;
    import modules.utils.prop.ItemPart;
+   import modules.utils.prop.TipsGemStone;
    
    public class ItemVo extends VoBasic
    {
@@ -185,20 +187,43 @@ package models.vo.players
          return !ItemPart.isRoleEquip2ByPart(part ? part : configVo.part) && inlayInfo != null;
       }
 
-      // 已穿戴的实例包含本角色当前槽位的灵玉属性，避免跨角色读取或二次叠加。
+      // 用装备实例已计算的属性，避免读取另一角色的槽位或重复计算强化。
       public function appendSpiritOrbs(write:Function,x:int,y:int) : int
       {
          if(!ItemPart.isRoleEquip2ByPart(part ? part : configVo.part) || !inlayInfo || !inlayInfo.length) return y;
-         y += 23;
-         write("灵玉加成",x,y,15553536);
+         var sockets:Object = {};
          for each(var orb:ItemVo in inlayInfo)
          {
-            var column:int = 0;
-            for each(var stat:Object in AttributeValue.getNameValues(orb))
+            if(!orb || orb.id <= 0) continue;
+            var cfg:Object = ItemVoManager.getIns().getConfigVoById(orb.id,"SpiritOrbAtt");
+            if(cfg) sockets[cfg.part] = orb;
+         }
+
+         // 存档中的槽位是无序对象。固定黄、红、蓝的显示顺序，空槽不占行。
+         // 590 像素高的窗口内，五条基础属性、三颗玉和两行装备说明同时出现时收紧行距。
+         var compact:Boolean = y >= 205 && sockets.orvYellow && sockets.orvRed && sockets.orvBlue
+            && configVo.describe && configVo.describe.length > 13;
+         var spacing:int = compact ? 18 : 20;
+         var title:TextField;
+         for each(var slot:String in ["orvYellow","orvRed","orvBlue"])
+         {
+            var gem:ItemVo = sockets[slot] as ItemVo;
+            if(!gem) continue;
+            var stats:Array = AttributeValue.getNameValues(gem);
+            if(!stats.length) continue;
+            if(!title) title = write("灵玉加成",x,y += 23,15553536);
+            for(var i:int = 0; i < stats.length; i++)
             {
-               if(column == 0) y += 22;
-               write(stat.name + "+" + stat.num,x + 105 * column,y,15553536,14);
-               column = 1 - column;
+               y += spacing;
+               if(i == 0)
+               {
+                  var icon:TipsGemStone = new TipsGemStone(gem.id);
+                  if(compact) icon.scaleX = icon.scaleY = 0.9;
+                  icon.x = x;
+                  icon.y = y;
+                  title.parent.addChild(icon);
+               }
+               write(stats[i].name + "：" + stats[i].num,x + 23,y,6233605,compact ? 15 : 16);
             }
          }
          return y;
