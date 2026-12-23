@@ -1,23 +1,46 @@
 package localfix
 {
+   import com.wdcgame.engine.animation.IAnimatable;
+   import com.wdcgame.engine.animation.Juggler;
+   import com.wdcgame.engine.core.GameFrame;
+   import com.wdcgame.engine.display.GameObject;
+   import com.wdcgame.engine.managers.ResourceManager;
+   import com.wdcgame.engine.model.ManResourceVO;
+   import com.wdcgame.engine.model.ResourceVO;
    import com.wdcgame.net.AssetsURL;
-   import flash.display.*;
-   import flash.events.*;
-   import flash.geom.Matrix;
+   import dragonBones.Armature;
+   import dragonBones.factories.NativeFactory;
+   import flash.display.DisplayObject;
+   import flash.display.Sprite;
+   import flash.events.Event;
+   import flash.events.IOErrorEvent;
+   import flash.events.SecurityErrorEvent;
+   import flash.media.Sound;
+   import flash.media.SoundChannel;
+   import flash.media.SoundTransform;
+   import flash.net.URLLoader;
+   import flash.net.URLLoaderDataFormat;
    import flash.net.URLRequest;
+   import flash.utils.ByteArray;
    import flash.utils.getTimer;
+   import models.managers.DragonBoneManager;
+   import models.managers.MusicManager;
+   import models.vo.module.EntranceEffectVo;
+   import models.vo.module.ItemVoManager;
 
-   // 单机资源包仅有登场图标。衣柜试穿和副本出场共用一次性特效，不加入战斗资源等待队列。
-   public class EntranceBurst extends Sprite
+   // 同一个角色只保留最后一次试穿或登场，异步加载不占用副本的资源等待队列。
+   public class EntranceBurst extends Sprite implements IAnimatable
    {
-      private var start:int;
-      private var group:int;
-      private var rank:int;
-      private var tint:uint;
-      private var gold:uint;
-      private var emblem:Loader;
-      private var crest:Sprite;
       private static const KEY:String = "localEntranceBurst";
+      private var url:String;
+      private var request:URLLoader;
+      private var sound:Sound;
+      private var channel:SoundChannel;
+      private var back:Armature;
+      private var front:Armature;
+      private var clock:Juggler;
+      private var lastTime:int;
+      private var stopped:Boolean;
 
       public static function clear(target:Sprite) : void
       {
@@ -30,95 +53,179 @@ package localfix
       {
          if(!target) return;
          clear(target);
-         if(id > 0) target.addChild(new EntranceBurst(id));
+         if(id <= 0) return;
+         var effect:EntranceBurst = new EntranceBurst();
+         target.addChild(effect);
+         try
+         {
+            effect.loadEffect(id);
+         }
+         catch(error:Error)
+         {
+            effect.finish();
+         }
       }
 
-      public function EntranceBurst(id:int)
+      public function EntranceBurst()
       {
          super();
          name = KEY;
          mouseEnabled = mouseChildren = false;
-         group = int(id / 1000) % 100;
-         rank = id % 1000;
-         tint = uint([0,0xE2B2FF,0xFF9A32,0x69DEFF,0x60E7CC][group]);
-         gold = group == 3 ? 0xC7ECFF : 0xFFDE85;
-         crest = new Sprite();
-         addChild(crest);
-         emblem = new Loader();
-         emblem.contentLoaderInfo.addEventListener(Event.COMPLETE,loaded);
-         emblem.contentLoaderInfo.addEventListener(IOErrorEvent.IO_ERROR,failed);
-         emblem.contentLoaderInfo.addEventListener(SecurityErrorEvent.SECURITY_ERROR,failed);
-         crest.addChild(emblem);
-         emblem.load(new URLRequest(AssetsURL.getIconUrl("prop/"+id+".png")));
-         start = getTimer();
-         addEventListener(Event.ENTER_FRAME,draw);
          addEventListener(Event.REMOVED_FROM_STAGE,finish);
       }
 
-      private function loaded(event:Event) : void
+      private function loadEffect(id:int) : void
       {
-         if(emblem.content is Bitmap) Bitmap(emblem.content).smoothing = true;
-         emblem.x = -emblem.width * 0.5;
-         emblem.y = -emblem.height * 0.5;
-      }
-
-      private function failed(event:Event) : void
-      {
-         crest.visible = false;
-      }
-
-      private function finish(event:Event = null) : void
-      {
-         removeEventListener(Event.ENTER_FRAME,draw);
-         removeEventListener(Event.REMOVED_FROM_STAGE,finish);
-         emblem.contentLoaderInfo.removeEventListener(Event.COMPLETE,loaded);
-         emblem.contentLoaderInfo.removeEventListener(IOErrorEvent.IO_ERROR,failed);
-         emblem.contentLoaderInfo.removeEventListener(SecurityErrorEvent.SECURITY_ERROR,failed);
-         if(parent) parent.removeChild(this);
-         emblem.unload();
-      }
-
-      private function draw(event:Event) : void
-      {
-         var t:Number = (getTimer()-start)/1650;
-         if(t >= 1)
+         var cfg:EntranceEffectVo = ItemVoManager.getIns().getConfigVoById(id,"EntranceEffect") as EntranceEffectVo;
+         if(!cfg)
          {
             finish();
             return;
          }
-         var bloom:Number = 1 - Math.pow(1-t,5);
-         var radius:Number = (75+rank*6)*bloom;
-         alpha = Math.min(1,t*10,(1-t)*3.6);
-         crest.x = 52*bloom;
-         crest.y = -20-73*bloom-14*t;
-         crest.scaleX = crest.scaleY = (1+rank*0.1)*bloom;
-         crest.alpha = Math.min(1,t*5);
-         var g:Graphics = graphics;
-         g.clear();
-         var m:Matrix = new Matrix();
-         m.createGradientBox(192,54,0,-96,-29);
-         g.beginGradientFill("radial",[0xFFFFFF,tint,tint],[0.72,0.48,0],[0,90,255],m);
-         g.drawEllipse(-radius,-26,radius*2,52);
-         g.endFill();
-         for(var i:int=0;i<3;i++)
+         var res:ResourceVO = ResourceManager.getIns().getResourceByID(cfg.resourceId);
+         url = res && res.normal ? res.getManNormalURL() : AssetsURL.getAssetsUrl("man/" + cfg.resourceId + "/1.swf");
+         if(cfg.audio)
          {
-            var r:Number = radius*(1-0.14*i+0.07*Math.sin(t*8+i));
-            g.lineStyle(1.6-i*0.4,i==1 ? gold : tint,0.95-0.2*i);
-            g.drawEllipse(-r,-0.23*r,r*2,0.46*r);
+            sound = new Sound();
+            sound.addEventListener(Event.COMPLETE,playAudio);
+            sound.addEventListener(IOErrorEvent.IO_ERROR,stopAudio);
+            sound.addEventListener(SecurityErrorEvent.SECURITY_ERROR,stopAudio);
+            try { sound.load(new URLRequest(AssetsURL.getAssetsUrl(cfg.audio))); }
+            catch(error:Error) { stopAudio(); }
          }
-         for(i=0;i<24+rank*4;i++)
+         var cached:NativeFactory = DragonBoneManager.getIns().getFac(url);
+         if(cached)
          {
-            var u:Number = (t*1.2+i*0.618)%1;
-            var a:Number = i*2.4+u*(group==2 ? 5 : 1.5);
-            var px:Number = radius*Math.cos(a)*(1-0.45*u);
-            var py:Number = radius*0.22*Math.sin(a)-u*u*138;
-            var k:Number = (1-u)*(i%3+1);
-            g.lineStyle(1.2,i%2==0 ? gold : tint,1-u);
-            g.moveTo(px-k,py);
-            g.lineTo(px+k,py);
-            g.moveTo(px,py-k*1.8);
-            g.lineTo(px,py+k*1.8);
+            start(cached);
+            return;
          }
+         request = new URLLoader();
+         request.dataFormat = URLLoaderDataFormat.BINARY;
+         request.addEventListener(Event.COMPLETE,loaded);
+         request.addEventListener(IOErrorEvent.IO_ERROR,finish);
+         request.addEventListener(SecurityErrorEvent.SECURITY_ERROR,finish);
+         request.load(new URLRequest(url));
+      }
+
+      private function loaded(event:Event) : void
+      {
+         if(stopped) return;
+         try
+         {
+            // 120 型是打包的 DragonBones 数据，由游戏自身解析并缓存骨架工厂。
+            var resource:ManResourceVO = new ManResourceVO();
+            resource.Url = url;
+            resource.buildBytes(request.data as ByteArray,null,120,null);
+            releaseLoader();
+            resource.execute();
+            start(resource.dragonFactory);
+         }
+         catch(error:Error)
+         {
+            finish();
+         }
+      }
+
+      private function start(factory:NativeFactory) : void
+      {
+         // res 的 eff0 和 eff1 分别在角色背后和身前。两层共用时钟，各播放一次。
+         back = factory.buildArmature("res");
+         front = factory.buildArmature("res");
+         if(!back.animation.gotoAndPlay("eff0",0,-1,1) || !front.animation.gotoAndPlay("eff1",0,-1,1))
+         {
+            finish();
+            return;
+         }
+         var rear:DisplayObject = back.display as DisplayObject;
+         if(parent is GameObject)
+         {
+            clock = GameFrame.juggler;
+         }
+         else
+         {
+            // 衣柜的预览区域比副本小，保持脚底锚点并避免特效遮住上方页签。
+            rear.scaleX = rear.scaleY = scaleX = scaleY = 0.58;
+         }
+         parent.addChildAt(rear,0);
+         addChild(front.display as DisplayObject);
+         if(clock) clock.add(this);
+         else
+         {
+            lastTime = getTimer();
+            addEventListener(Event.ENTER_FRAME,previewFrame);
+         }
+         playAudio();
+      }
+
+      private function playAudio(event:Event = null) : void
+      {
+         if(stopped || !front || channel || !sound) return;
+         if(!event && (!sound.bytesLoaded || sound.bytesLoaded != sound.bytesTotal)) return;
+         var music:MusicManager = MusicManager.getIns();
+         if(!music.isCloseVom && music.curEffectVom > 0)
+            channel = sound.play(0,0,new SoundTransform(music.curEffectVom));
+      }
+
+      private function previewFrame(event:Event) : void
+      {
+         var now:int = getTimer();
+         advanceTime((now-lastTime)/1000);
+         lastTime = now;
+      }
+
+      public function advanceTime(seconds:Number) : void
+      {
+         if(stopped) return;
+         back.advanceTime(seconds);
+         front.advanceTime(seconds);
+         if(channel)
+         {
+            var music:MusicManager = MusicManager.getIns();
+            var volume:Number = music.isCloseVom ? 0 : music.curEffectVom;
+            if(channel.soundTransform.volume != volume) music.setVom(channel,volume);
+         }
+         if(back.animation.isComplete && front.animation.isComplete) finish();
+      }
+
+      private function releaseLoader() : void
+      {
+         if(!request) return;
+         request.removeEventListener(Event.COMPLETE,loaded);
+         request.removeEventListener(IOErrorEvent.IO_ERROR,finish);
+         request.removeEventListener(SecurityErrorEvent.SECURITY_ERROR,finish);
+         try { request.close(); } catch(error:Error) {}
+         request = null;
+      }
+
+      private function stopAudio(event:Event = null) : void
+      {
+         if(channel) channel.stop();
+         channel = null;
+         if(!sound) return;
+         sound.removeEventListener(Event.COMPLETE,playAudio);
+         sound.removeEventListener(IOErrorEvent.IO_ERROR,stopAudio);
+         sound.removeEventListener(SecurityErrorEvent.SECURITY_ERROR,stopAudio);
+         try { sound.close(); } catch(error:Error) {}
+         sound = null;
+      }
+
+      private function finish(event:Event = null) : void
+      {
+         if(stopped) return;
+         stopped = true;
+         removeEventListener(Event.REMOVED_FROM_STAGE,finish);
+         removeEventListener(Event.ENTER_FRAME,previewFrame);
+         if(clock) clock.remove(this);
+         releaseLoader();
+         stopAudio();
+         if(back)
+         {
+            var layer:DisplayObject = back.display as DisplayObject;
+            if(layer && layer.parent) layer.parent.removeChild(layer);
+            back.dispose();
+         }
+         if(front) front.dispose();
+         if(parent) parent.removeChild(this);
       }
    }
 }
