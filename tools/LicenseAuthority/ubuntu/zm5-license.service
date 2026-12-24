@@ -1,0 +1,23 @@
+[Unit]
+Description=ZM5 license authority
+After=network.target
+
+[Service]
+Type=simple
+User=zm5license
+Group=zm5license
+WorkingDirectory=/opt/zm5-license
+Environment=ZM5_AUTH_DATA=/var/lib/zm5-license
+Environment=DOTNET_NOLOGO=1
+ExecStart=/usr/bin/dotnet /opt/zm5-license/LicenseAuthority.dll
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/zm5-license
+
+[Install]
+WantedBy=multi-user.target

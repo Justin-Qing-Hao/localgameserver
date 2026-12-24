@@ -1,0 +1,13 @@
+# ZM5 license gateway
+LICENSE_DOMAIN {
+    @verify {
+        method POST
+        path /v1/check
+    }
+    handle @verify {
+        reverse_proxy 127.0.0.1:18751
+    }
+    handle {
+        respond 404
+    }
+}
