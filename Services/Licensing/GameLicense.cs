@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.NetworkInformation;
@@ -50,6 +51,31 @@ internal sealed class GameLicense
         return url;
     }
 
+    // 公网地址属于连接信息，授权可信性由 HTTPS 和内置公钥验签保证。
+    private static readonly Uri CloudEndpoint = new UriBuilder(Uri.UriSchemeHttps,
+        new IPAddress(new byte[] { 114, 55, 28, 31 }).ToString(), 443, "/v1/check").Uri;
+    private const string LocalEndpoint = "http://127.0.0.1:18751/v1/check";
+#if ZM5_LOCAL_LICENSE
+    internal static Uri BuiltInEndpoint => Endpoint(LocalEndpoint);
+#else
+    internal static Uri BuiltInEndpoint => CloudEndpoint;
+#endif
+
+    // 旧版一键更新只会覆盖文件。仅清理随 V1.0.51/52 发放的两种旧配置，
+    // 自定义文件、链接、只读目录一律保留，清理结果不参与地址选择。
+    internal static void RetireLegacyConfig(string directory)
+    {
+        try
+        {
+            var file=new FileInfo(Path.Combine(directory,"license-server.txt"));
+            if(!file.Exists || file.Length>256 ||
+                (file.Attributes & (FileAttributes.ReparsePoint | FileAttributes.ReadOnly))!=0) return;
+            var text=File.ReadAllText(file.FullName).Trim();
+            if(text==CloudEndpoint.AbsoluteUri || text==LocalEndpoint) file.Delete();
+        }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException) { }
+    }
+
     internal GameLicense(Uri endpoint,string publicKey,string machine,string proof,TimeProvider clock)
     {
         this.endpoint=endpoint;
@@ -94,7 +120,8 @@ internal sealed class GameLicense
     internal static async Task<GameLicense> ActivateAsync()
     {
         string dir=AppContext.BaseDirectory;
-        var endpoint=Endpoint(File.ReadAllText(Path.Combine(dir,"license-server.txt")));
+        var endpoint=BuiltInEndpoint;
+        RetireLegacyConfig(dir);
         using var reader=new StreamReader(typeof(GameLicense).Assembly.GetManifestResourceStream("AuthorityPublic.pem"));
         string publicKey=reader.ReadToEnd();
         string machine=MachineId();

@@ -30,6 +30,22 @@ internal static class LicenseChecks
 
     private static async Task Exercise(string dir)
     {
+        var oldConfig=Path.Combine(dir,"license-server.txt");
+        const string cloud="https://114.55.28.31/v1/check", local="http://127.0.0.1:18751/v1/check";
+        var target=GameLicense.BuiltInEndpoint;
+        Check(target.AbsoluteUri==cloud || target.AbsoluteUri==local,"built-in endpoint");
+        foreach (var old in new[]{cloud,local})
+        {
+            File.WriteAllText(oldConfig,old+"\r\n");
+            GameLicense.RetireLegacyConfig(dir);
+            Check(!File.Exists(oldConfig) && GameLicense.BuiltInEndpoint==target,"legacy config retired");
+        }
+        File.WriteAllText(oldConfig,"https://example.org/v1/check");
+        GameLicense.RetireLegacyConfig(dir);
+        Check(File.Exists(oldConfig) && GameLicense.BuiltInEndpoint==target,"custom file ignored and kept");
+        File.Delete(oldConfig);
+        GameLicense.RetireLegacyConfig(dir);
+        Console.WriteLine("PASS built-in endpoint and legacy file migration.");
         Authority.Initialize(dir);
         using var a=new TcpListener(IPAddress.Loopback,0);
         using var b=new TcpListener(IPAddress.Loopback,0);

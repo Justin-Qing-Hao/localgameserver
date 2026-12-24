@@ -116,7 +116,7 @@ systemctl reload caddy
 url="https://$domain/v1/check"
 for i in {1..12}; do
     if check_endpoint "$url" 2>/dev/null; then
-        echo "HTTPS 校验正常。玩家 Server/license-server.txt 填写 $url"
+        echo "HTTPS 校验正常。请确认玩家服务端构建时使用了 $url"
         exit 0
     fi
     sleep 5
