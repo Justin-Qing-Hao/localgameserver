@@ -20,7 +20,7 @@ foreach($rid in 'linux-x64','linux-arm64') {
     $files+=$native
 }
 foreach($file in $files){Copy-Item -LiteralPath "$publish/$file" -Destination "$stage/app/$file"}
-foreach($file in 'install.sh','Caddyfile.template','zm5-license.service','README.md'){
+foreach($file in 'install.sh','ip-https.sh','Caddyfile.template','zm5-license.service','README.md'){
     $body = [IO.File]::ReadAllText("$PSScriptRoot/$file").Replace("`r`n","`n")
     [IO.File]::WriteAllText("$stage/$file",$body)
 }

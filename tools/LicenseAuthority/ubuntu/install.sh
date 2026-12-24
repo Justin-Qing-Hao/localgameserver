@@ -4,14 +4,23 @@ umask 022
 cd -- "$(dirname -- "$0")"
 fail() { echo "$*" >&2; exit 1; }
 domain=${1:-}
+public_ip=''
 source_dir=${2:-}
 app=/opt/zm5-license
 data=/var/lib/zm5-license
 unit=/etc/systemd/system/zm5-license.service
 site=/etc/caddy/Caddyfile
 [[ $EUID == 0 ]] || fail "请使用 sudo bash install.sh 运行。"
-[[ $# -le 2 ]] || fail "用法：sudo bash install.sh [域名或 -] [首次迁移目录]"
+[[ $# -le 2 ]] || fail "用法：sudo bash install.sh [公网 IPv4、域名或 -] [首次迁移目录]"
 [[ $domain != - ]] || domain=''
+if [[ $domain =~ ^[0-9.]+$ ]]; then
+    python3 -c 'import ipaddress,sys
+ip=ipaddress.IPv4Address(sys.argv[1])
+sys.exit(0 if ip.is_global and not ip.is_multicast else 1)' "$domain" 2>/dev/null ||
+        fail "请输入公网 IPv4 地址。"
+    public_ip=$domain
+    domain=''
+fi
 if [[ -n $domain ]]; then
     [[ ${#domain} -le 253 && $domain =~ ^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$ ]] ||
         fail "只填写域名，不加 https、路径或端口。"
@@ -87,6 +96,10 @@ check_endpoint() {
 }
 check_endpoint http://127.0.0.1:18751/v1/check || fail "本机校验接口未就绪。"
 echo "授权服务已启用，管理页面仅允许本机访问。"
+if [[ -n $public_ip ]]; then
+    bash ./ip-https.sh "$public_ip"
+    exit 0
+fi
 if [[ -z $domain ]]; then
     echo "可通过 SSH 隧道测试，本次未改动公网 HTTPS 配置。"
     exit 0
