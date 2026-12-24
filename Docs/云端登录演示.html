@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>云端登录 · 流程预览</title>
+<style>
+*{box-sizing:border-box}
+body{background:#081824;color:#f7f0de;font:15px/1.65 "Microsoft YaHei",sans-serif;min-height:100vh;margin:0;padding:24px;display:grid;place-items:center}
+main{position:relative;isolation:isolate;width:min(100%,940px);min-height:590px;overflow:hidden;background:linear-gradient(165deg,#0c263d,#315e6c 56%,#ca9a70);border:1px solid #846f50;border-radius:12px;display:grid;grid-template-columns:1fr 390px;align-items:center;padding:38px;gap:20px}
+svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+header{align-self:start;padding:32px 0 0 20px}
+h1,h2{font-family:"STKaiti","KaiTi","Microsoft YaHei",serif;line-height:1.25}
+h1{font-size:46px;letter-spacing:.12em;margin:8px 0;text-shadow:0 3px 15px #061827}
+h2{font-size:29px;margin:0 0 8px;letter-spacing:.08em}
+p{color:#b6c9cd;margin:0 0 18px;font-size:14px}
+small{letter-spacing:.15em;color:#f9d79c}
+section{background:#0a1e2ef2;border:1px solid #b99b68;border-radius:10px;padding:28px;box-shadow:0 14px 52px #00152477}
+label{display:block;color:#edd6ac;font-size:14px;margin-top:12px}
+output,button{display:block;width:100%;border-radius:5px;padding:11px 14px;color:inherit;font:inherit}
+output{background:#061827;border:1px solid #445661;margin-top:4px;color:#ecf5f8}
+button{border:1px solid #fada99;background:linear-gradient(#f5d495,#dca454);color:#332007;cursor:pointer;margin-top:22px;font-weight:bold}
+button:hover{filter:brightness(1.12)}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+button.link{color:#f7d297;background:none;border:none;margin-top:8px;font-weight:normal;padding:6px}
+.slot{padding:15px;text-align:left;background:#123343;color:#fff2d3;border-color:#947d54;margin-top:12px}
+.slot span{float:right;color:#b6d5d9;font-weight:normal}
+footer{grid-column:1/-1;align-self:end;font-size:13px;color:#d8e1db}
+@media(max-width:760px){body{padding:10px}main{grid-template-columns:1fr;padding:18px}header{padding:0}h1{font-size:30px}section{padding:20px}}
+</style>
+<main>
+<svg aria-hidden="true" viewBox="0 0 940 590" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="mist"><stop stop-color="#ffdfa8" stop-opacity=".55"/><stop offset="1" stop-color="#ffdfa8" stop-opacity="0"/></radialGradient>
+<linearGradient id="ridge" x2="0" y2="1"><stop stop-color="#22495b"/><stop offset="1" stop-color="#102537"/></linearGradient>
+</defs>
+<circle cx="354" cy="205" r="178" fill="url(#mist)"/>
+<circle cx="354" cy="205" r="65" fill="#ffe1a9"/>
+<g fill="#ffc"><circle cx="288" cy="56" r="1"/><circle cx="425" cy="94" r="1.6"/><circle cx="60" cy="211" r="1.3"/><circle cx="217" cy="179" r="1.1"/><circle cx="506" cy="45" r="1.2"/></g>
+<path fill="#f2cb95" opacity=".5" d="M170 243Q354 236 392 216Q418 205 442 215L570 195L529 218Q433 224 401 236L238 249Z"/>
+<path fill="#40707a" d="M0 360L87 267L119 282L172 222L251 330L289 292L299 296L342 255L376 295L455 238L518 294L562 275L940 409V590H0Z"/>
+<path fill="#8fada2" opacity=".58" d="M0 340Q178 374 290 323T600 320L545 404L0 402Z"/>
+<path fill="url(#ridge)" d="M0 290L44 322L90 308L169 388L194 368L230 378L263 339L281 348L310 303L334 354L371 335L471 430L701 330L940 390V590H0Z"/>
+<g fill="#102739"><path d="M83 359V302H141V359ZM71 307Q108 297 112 284Q121 299 155 307L144 313H80ZM87 290V267H137V290ZM73 270Q103 264 112 248Q124 264 150 270L135 275H86ZM98 255V241H126V255ZM84 243Q108 235 112 216Q117 235 140 243Z"/></g>
+<path fill="#0a1d2d" d="M0 370L95 347L143 356L162 399L217 420L298 451L400 406L545 351L940 396V590H0Z"/>
+<g stroke="#133142" stroke-width="2" fill="none"><path d="M270 188q9 0 14 7q4-9 14-12M298 170q6 0 10 5q4-6 11-7M241 202q7 0 10 4q3-6 10-8"/></g>
+</svg>
+<header><small>云端存档 · 登录演示</small><h1>造梦西游 5</h1></header>
+<section id="login">
+<h2>账号登录</h2><p>登录后选择你的云端角色</p>
+<label>账号<output>云游客_01</output></label>
+<label>密码<output>••••••••••</output></label>
+<button data-page="roles">登录</button><button class="link" data-page="activate">首次使用激活码创建账号</button>
+</section>
+<section hidden id="activate">
+<h2>首次激活</h2><p>使用管理员发放的激活码绑定此设备</p>
+<label>设置账号<output>新玩家_02</output></label>
+<label>设置密码<output>••••••••••</output></label>
+<label>激活码<output>演示专用 · 无效示例</output></label>
+<button data-page="empty">激活并创建账号</button><button class="link" data-page="login">已有账号，返回登录</button>
+</section>
+<section hidden id="roles">
+<h2>选择角色</h2><p>云游客_01 · 上次使用“长风”</p>
+<button class="slot" data-page="done"><span>等级 126</span>长风</button>
+<button class="slot" data-page="done"><span>等级 58</span>小满</button>
+<button class="slot" data-page="create">＋ 新建角色</button>
+<button class="link" data-page="login">退出账号</button>
+</section>
+<section hidden id="empty">
+<h2>账号已激活</h2><p>新玩家_02 还没有云端角色</p>
+<button data-page="create">创建第一个角色</button><button class="link" data-page="login">退出账号</button>
+</section>
+<section hidden id="create"><h2>新建角色</h2><p>此处将打开游戏原有的创建角色界面。</p><button data-page="login">结束演示</button></section>
+<section hidden id="done"><h2>准备进入游戏</h2><p>此处将加载所选角色的云端存档，再进入游戏主界面。</p><button data-page="roles">返回角色列表</button><button class="link" data-page="login">结束演示</button></section>
+<footer>离线预览 · 仅使用示例数据，点击按钮体验流程。不会联网或保存账号。</footer>
+</main>
+<script>
+const screens = document.querySelectorAll('section');
+for (const button of document.querySelectorAll('[data-page]')) {
+  button.addEventListener('click', () => {
+    for (const screen of screens) screen.hidden = screen.id !== button.dataset.page;
+    document.getElementById(button.dataset.page).querySelector('button').focus();
+  });
+}
+</script>
+</html>
