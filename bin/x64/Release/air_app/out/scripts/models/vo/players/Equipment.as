@@ -99,6 +99,11 @@ package models.vo.players
          var _loc6_:Boolean = false;
          var _loc3_:ItemVo = null;
          var _loc5_:String = null;
+         // 系统配对的 PetLib 预览没有装备，仍需初始化空列表和强化显示状态。
+         if(!param1)
+         {
+            param1 = {};
+         }
          super.buildFromObject(param1);
          strengthPart = param1.strengthPart || {};
          showNewEquip = int(param1.showNewEquip);
