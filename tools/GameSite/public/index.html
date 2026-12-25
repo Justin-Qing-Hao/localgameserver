@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="造梦西游 5 单机版玩家指南。认识八位角色，翻阅关卡画卷，了解灵宠、法宝、玄铸台、日常挑战与本地存档。">
+<title>造梦西游 5 单机版 · 西游冒险指南</title>
+<link rel="icon" href="journey/mark.svg">
+<link rel="stylesheet" href="journey/site.css">
+<script defer src="journey/site.js"></script>
+</head>
+<body id="home">
+<header>
+<div class="wrap nav">
+<a class="logo" href="#home"><img src="journey/mark.svg" width="44" height="44" alt="">造梦西游 5</a>
+<nav id="links" aria-label="主页导航">
+<a href="#home" aria-current="location">首页</a><a href="#heroes">角色图鉴</a><a href="#world">关卡画卷</a><a href="#play">玩法指南</a><a href="#faq">常见问题</a>
+</nav>
+<button class="start" data-guide><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>启动指南</button>
+<button id="menu" aria-expanded="false" aria-controls="links" aria-label="导航菜单">☰</button>
+</div>
+</header>
+<main>
+<section class="banner" aria-label="游戏介绍">
+<div class="sky"></div>
+<img class="battle" src="journey/battle.webp" fetchpriority="high" alt="孙悟空与伙伴们踏上星空下的天阶，迎战强敌">
+<div class="wrap intro">
+<div class="overline"><i></i>横版动作冒险 <b>◆</b> 西游神话<i></i></div>
+<h1><img src="journey/title.png" alt="造梦西游 5"><span>单机版</span></h1>
+<p>从碧玉径到七星殿，重走天宫取经路。<br>挑选你的本命角色，带上灵宠，闯出自己的西游故事。</p>
+<div class="actions"><a href="#heroes" class="gold">探索角色 <span>⟶</span></a><a href="#world" class="clear">浏览关卡</a></div>
+<div class="meta"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M0 2L7 1v6H0zm8-1L16 0v7H8zM0 8h7v7l-7-1zm8 0h8v8l-8-1z"/></svg>Windows 单机版 <em></em> 本地存档 <em></em> 需联网验证</div>
+</div>
+<div class="edge"></div>
+</section>
+<noscript>请启用 JavaScript 以浏览角色、场景和启动说明。</noscript>
+<section id="heroes" class="paper section">
+<div class="wrap">
+<h2>角色图鉴</h2>
+<p class="sub">点选八位角色，看看各自的兵器与拿手招式。</p>
+<div id="portraits" class="portraits" role="group" aria-label="选择角色"></div>
+<article id="hero" aria-live="polite"></article>
+</div>
+</section>
+<section id="world" class="night section">
+<div class="wrap">
+<h2>关卡画卷</h2>
+<p class="sub">主线沿途的十二处风景，点击画面放大欣赏。</p>
+<div class="worldbar"><div id="filters" class="choices" role="group" aria-label="筛选场景"></div><span id="count" aria-live="polite"></span></div>
+<div id="gallery"></div>
+<div class="challenge"><h3>今日去哪里？</h3><p>想养法宝，去九宫玄塔逐层挑战。想练灵宠，先到神兽森林，再到灵宠试炼攒奖励。也可以从日常挑战进入十殿阎罗和天树王。</p><button id="pick">帮我选一个</button></div>
+<div id="suggestion" aria-live="polite" hidden></div>
+</div>
+</section>
+<section id="play" class="paper section">
+<div class="wrap">
+<h2>玩法指南</h2>
+<p class="sub">打不过下一关？换个方向试试。</p>
+<div class="choices" id="paths" role="group" aria-label="选择培养方向"></div>
+<article id="guide" aria-live="polite"></article>
+<div class="notes">
+<div><h3>一　先走主线</h3><p>从碧玉径、邀月廊打到昆仑宫。拿到装备时先看角色限制，再比较属性。记得回任务界面领取阶段奖励。</p></div>
+<div><h3>二　再探隐藏关</h3><p>主线常以三关为一组。走到第二关时留意场景里的岔路，隐藏关可以回头再探，继续主线时记得打完第三关。</p></div>
+<div><h3>三　用好速通</h3><p>精英关的挑战次数按关卡计算，噩梦关共享次数。再次速通前，先核对剩余次数、速通能量和需要补足的点券。</p></div>
+</div>
+</div>
+</section>
+<section id="faq" class="section">
+<div class="wrap slim">
+<h2>常见问题</h2>
+<details open><summary>单机版可以断网玩吗？</summary><p>角色、背包和关卡进度都保存在自己的电脑上，启动和游戏过程中需要联网验证授权。短暂断网请尽快恢复连接，长时间断网会让游戏服务停止，未结算的关卡可能需要重打。</p></details>
+<details><summary>如何获得客户端和激活码？</summary><p>本页用于介绍游戏，暂未开放公开下载。请通过获得本页地址的发布渠道联系管理员，领取 Windows 客户端和对应机器码的激活码。请勿在公开评论里发布机器码或激活码。</p></details>
+<details><summary>同一台电脑可以玩不同的角色吗？</summary><p>可以。进入存档界面，手动新建角色即可。同一账户的角色共享点券和部分货币，角色装备、背包和关卡进度各自保存。切档前先完成当前关卡的结算。</p></details>
+<details><summary>换电脑时怎么保留存档？</summary><p>退出游戏并确认本地游戏服务已停止，再备份整个 <code>Server/data</code> 文件夹。换机时先备份新电脑已有进度，再迁移旧档。换机可能需要重新绑定授权，请联系管理员。当前版本不提供云端同步。</p></details>
+<details><summary>收到更新包后怎么安装？</summary><p>完成结算并备份存档，把原始更新 ZIP 放到“一键更新.cmd”旁，不要手动解压。运行更新脚本，等待提示完成后再启动。多个增量包请保留完整的版本顺序。</p></details>
+<div class="footaction"><button data-guide class="gold">查看启动指南 <span>⟶</span></button></div>
+</div>
+</section>
+</main>
+<footer><div class="wrap"><span>造梦西游 5 单机版 · 非官方玩家项目 · V1.0.53<br>游戏名称与美术素材归各自权利人所有。</span><a href="#home">返回顶部 ↑</a></div></footer>
+<dialog id="start" aria-labelledby="guideTitle"><button data-close aria-label="关闭" class="close">×</button>
+<h3 id="guideTitle">首次启动指南</h3><p>Windows 64 位 · 需联网验证授权</p>
+<ol>
+<li><strong>准备游戏目录</strong>从管理员处取得完整客户端并解压，保持 air_app、Server 和 config 三个目录同级。按包内说明安装运行环境。</li>
+<li><strong>打开游戏</strong>双击游戏根目录的“一键启动.cmd”。程序会在后台启动本地游戏服务，无需另外打开浏览器。</li>
+<li><strong>完成首次激活</strong>将弹窗中的机器码私下发给管理员，在游戏里输入对应的激活码。后续在同一设备和 Windows 用户下会自动验证。</li>
+<li><strong>新建存档</strong>在存档页创建角色，从碧玉径出发。遇到关卡门槛时，先核对主线任务与奖励领取进度。</li>
+</ol><button class="gold" data-close>知道了</button></dialog>
+<dialog id="viewer" aria-labelledby="caption"><button data-close class="close" aria-label="关闭大图">×</button><img id="large" alt=""><div><button id="previous" aria-label="上一张">←</button><div id="caption" aria-live="polite"></div><button id="next" aria-label="下一张">→</button></div></dialog>
+</body>
+</html>
