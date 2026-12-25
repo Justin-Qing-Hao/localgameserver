@@ -62,6 +62,9 @@ internal static class LicenseChecks
         const string path="admin/licenses", machine="00112233445566778899AABBCCDDEEFF";
         string html=await admin.GetStringAsync("/");
         Check(html.Contains("游戏授权管理") && html.Contains("生成激活码") && html.Contains("授权记录"),"admin page");
+        Check(html.Contains("永久删除授权") && html.Contains("'DELETE'"),"delete controls");
+        Check((await player.DeleteAsync(path+"/1")).StatusCode==HttpStatusCode.NotFound,"no public delete");
+        Check((await admin.DeleteAsync(path+"/1")).StatusCode==HttpStatusCode.Unauthorized,"delete needs admin");
         Check((await player.GetAsync("/")).StatusCode==HttpStatusCode.NotFound,"public page isolated");
         Check((await player.GetAsync(path)).StatusCode==HttpStatusCode.NotFound,"admin isolated");
         Check((await admin.GetAsync(path)).StatusCode==HttpStatusCode.Unauthorized,"admin login");
@@ -103,9 +106,27 @@ internal static class LicenseChecks
         string next=await Issue();
         Check(next!=proof && await game.CheckAsync(default)==Verdict.Denied,"old code revoked");
         Check(await Session(machine,next).CheckAsync(default)==Verdict.Active,"new code works");
+        string activePath=path+"/"+(await Latest())["id"];
+        string oldPath=path+"/"+row["id"];
+        Check((await admin.DeleteAsync(oldPath)).StatusCode==HttpStatusCode.NoContent,"delete revoked");
+        Check((await admin.DeleteAsync(oldPath)).StatusCode==HttpStatusCode.NotFound,"repeat delete");
+        Check(await Session(machine,next).CheckAsync(default)==Verdict.Active,"new code unaffected");
+        Check((await admin.DeleteAsync(activePath)).StatusCode==HttpStatusCode.NoContent,"delete active");
+        Check(await Session(machine,next).CheckAsync(default)==Verdict.Denied,"deleted code denied");
+        Check((await admin.GetFromJsonAsync<JsonArray>(path)).Count==0,"deleted history absent");
+        await restart.StopAsync();
+        await using var reopened=Authority.Create(dir,checkPort,adminPort);
+        await reopened.StartAsync();
+        string pending=await Issue();
+        string pendingPath=path+"/"+(await Latest())["id"];
+        Check(pendingPath!=activePath && pendingPath!=oldPath,"no id reuse after restart");
+        Check((await admin.DeleteAsync(activePath)).StatusCode==HttpStatusCode.NotFound,"stale delete ignored");
+        Check((await admin.DeleteAsync(pendingPath)).StatusCode==HttpStatusCode.NoContent,"delete pending");
+        Check(await Session(machine,pending).CheckAsync(default)==Verdict.Denied,"deleted pending denied");
+        Console.WriteLine("PASS admin-only delete, reissue, restart and stale request.");
         Console.WriteLine("PASS issue, bind, history, restart, signed checks, outage, revoke and reissue. Waiting for live check.");
         await shutdown.WaitAsync(TimeSpan.FromSeconds(80));
-        await restart.StopAsync();
+        await reopened.StopAsync();
         Console.WriteLine("PASS revoked session stopped by the game host.");
     }
 }

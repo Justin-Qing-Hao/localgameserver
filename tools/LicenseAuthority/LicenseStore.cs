@@ -29,17 +29,26 @@ internal sealed class LicenseStore
             CREATE UNIQUE INDEX one_live_code ON licenses(machine) WHERE revoked IS NULL;
             """ : "SELECT id FROM licenses LIMIT 1";
         cmd.ExecuteNonQuery();
+        // 旧库使用 INTEGER PRIMARY KEY。删除最大编号后 SQLite 会复用它，
+        // 只记录已删除的最大编号，避免旧页面误操作同号的新授权。
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS license_counter (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1), last_deleted INTEGER NOT NULL);
+            """;
+        cmd.ExecuteNonQuery();
     }
 
     internal IResult Issue(string machine, string note)
     {
-        // 同一台机器必须先作废再补发。数据库只保留摘要及末六位。
+        // 同一台机器只允许一条有效授权。数据库只保留摘要及末六位。
         string code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO licenses(machine,proof,tail,note,issued)
-            VALUES($machine,$proof,$tail,$note,datetime('now'))
+            INSERT INTO licenses(id,machine,proof,tail,note,issued)
+            VALUES(max(coalesce((SELECT max(id) FROM licenses),0),
+                       coalesce((SELECT last_deleted FROM license_counter WHERE singleton=1),0))+1,
+                   $machine,$proof,$tail,$note,datetime('now'))
             ON CONFLICT DO NOTHING RETURNING id
             """;
         cmd.Parameters.AddWithValue("$machine",machine);
@@ -57,6 +66,24 @@ internal sealed class LicenseStore
         cmd.CommandText = "UPDATE licenses SET revoked=datetime('now') WHERE id=$id AND revoked IS NULL";
         cmd.Parameters.AddWithValue("$id",id);
         return cmd.ExecuteNonQuery()==1;
+    }
+
+    internal bool Delete(long id)
+    {
+        using var db = Open();
+        using var transaction = db.BeginTransaction();
+        using var cmd = db.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.Parameters.AddWithValue("$id",id);
+        cmd.CommandText = "DELETE FROM licenses WHERE id=$id";
+        if (cmd.ExecuteNonQuery()!=1) return false;
+        cmd.CommandText = """
+            INSERT INTO license_counter(singleton,last_deleted) VALUES(1,$id)
+            ON CONFLICT(singleton) DO UPDATE SET last_deleted=max(last_deleted,excluded.last_deleted)
+            """;
+        cmd.ExecuteNonQuery();
+        transaction.Commit();
+        return true;
     }
 
     // 数据库内容不能直接当作玩家校验凭据提交。

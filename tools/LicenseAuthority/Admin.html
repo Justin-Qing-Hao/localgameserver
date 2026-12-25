@@ -13,6 +13,7 @@ input{flex:1}button{background:#224ca3;color:white;cursor:pointer;border-color:t
 #issued{background:#ecf9f2;border-color:#afdac4}code{font-size:17px;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}td,th{padding:12px 9px;text-align:left;border-bottom:1px solid #e6ebf2}
 th{color:#556888;background:#f7f9fc}td button{padding:5px 10px;font-size:13px}
+td button+button{margin-left:6px}td:last-child,th:last-child{position:sticky;right:0;box-shadow:-1px 0 #e6ebf2}td:last-child{background:white}
 #status{color:#a03220}#list{overflow:auto;margin-top:16px}.ok{color:#08794a}.off{color:#a03220}
 </style>
 <main>
@@ -32,8 +33,8 @@ th{color:#556888;background:#f7f9fc}td button{padding:5px 10px;font-size:13px}
 const el=id=>document.getElementById(id)
 let key='',data=[],timer
 function err(e){el('status').textContent=e.message}
-async function api(path='',body){
- const r=await fetch('/admin/licenses'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)})
+async function api(path='',body,method=body?'POST':'GET'){
+ const r=await fetch('/admin/licenses'+path,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!r.ok)throw Error(({401:'管理口令无效',400:'机器码格式不正确',409:'该机器已有有效码，请先作废再补发',429:'操作频繁，请稍后重试'})[r.status]||'操作失败，请刷新核对授权记录')
  return r.status===200&&r.headers.get('content-type')?.includes('json')?r.json():null
 }
@@ -51,7 +52,21 @@ function render(){
    small.textContent=x.machine;cell.append(x.note||'未备注',document.createElement('br'),small)
    const badge=row.insertCell();badge.textContent=state(x);badge.className=x.revoked?'off':x.firstUse?'ok':''
    for(const s of [x.issued,x.firstUse,x.lastSeen,x.revoked])row.insertCell().textContent=date(s)
-   const btn=document.createElement('button');row.insertCell().append(btn)
+   const btn=document.createElement('button'),del=document.createElement('button')
+   row.insertCell().append(btn,del)
+   del.className='danger';del.textContent='删除'
+   del.onclick=async()=>{
+     const effect=x.revoked?'':'此码将失效，已在线的玩家下次校验时会停止游戏服务。\n'
+     if(!confirm('永久删除授权 #'+x.id+' · 尾号 '+x.tail+'（'+(x.note||'未备注')+'）？\n'+effect+'记录无法在后台恢复，玩家存档不受影响。只想停用并保留记录，请选择作废。'))return
+     del.disabled=true
+     try{
+       await api('/'+x.id,undefined,'DELETE')
+       if(el('issued').dataset.id==x.id)hide()
+       data=data.filter(item=>item.id!==x.id);render()
+       el('status').textContent=''
+       await refresh()
+     }catch(e){del.disabled=false;err(e)}
+   }
    btn.className=x.revoked?'light':'danger';btn.textContent=x.revoked?'填入机器码':'作废'
    btn.onclick=async()=>{
      if(x.revoked){el('machine').value=x.machine;el('note').value=x.note;el('machine').focus();return}
@@ -61,7 +76,8 @@ function render(){
  }
  el('summary').textContent='已激活 '+data.filter(x=>state(x)==='已激活').length+' 台 · 显示 '+rows.rows.length+' / '+data.length+' 条 · 每 15 秒刷新 · 本地时间'
 }
-async function refresh(){data=await api();render()}
+let refreshId=0
+async function refresh(){const id=++refreshId,rows=await api();if(id===refreshId){data=rows;render()}}
 el('signin').onsubmit=async e=>{
  e.preventDefault();key=el('password').value.trim();el('password').value=''
  try{await refresh();el('login').hidden=true;el('panel').hidden=el('exit').hidden=false;el('status').textContent=''

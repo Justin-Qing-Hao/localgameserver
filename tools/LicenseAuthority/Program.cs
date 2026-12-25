@@ -94,6 +94,7 @@ internal static class Authority
             return store.Issue(machine,note);
         });
         api.MapPost("/licenses/{id:long}/revoke",IResult (long id)=>store.Revoke(id)? Results.Ok():Results.NotFound());
+        api.MapDelete("/licenses/{id:long}",IResult (long id)=>store.Delete(id)? Results.NoContent():Results.NotFound());
         return app;
     }
 
