@@ -289,6 +289,7 @@ internal static class DailyHandlerContract
 			{
 				jsonObject2["week"] = text2;
 				jsonObject2["exchanged"] = 0;
+				jsonObject2.Remove("bestScore");
 			}
 		}
 		return jsonObject;
@@ -719,6 +720,62 @@ internal static class DailyHandlerContract
 		return jsonObject != null && jsonObject2 != null && !Entry(jsonObject2) && N(jsonObject["root"]) == N(jsonObject2["root"]) && HasId(S(jsonObject2["from"]), from);
 	}
 
+	private static string CheckRun(GameState s, JsonObject q, JsonObject stage, out JsonObject group, out int cost)
+	{
+		string key = S(stage["group"]);
+		group = (JsonObject)State(s)["groups"][key];
+		var rule = (JsonObject)Rules(s)["groups"][key];
+		bool paid = Used(group) >= Limit(s, rule);
+		cost = paid ? N(rule["paidCost"]) : 0;
+		if (paid && (cost <= 0 || N(q["localDailyCost"], -1) != cost))
+			return "免费次数已用完，请返回日常挑战确认点券消费";
+		return cost > Balance(s, "ticket") ? "点券不足，未扣次" : null;
+	}
+
+	private static void SpendRun(GameState s, JsonObject group, int cost)
+	{
+		if (cost == 0)
+			group["used"] = Used(group) + 1;
+		else
+		{
+			SetBalance(s, "ticket", Balance(s, "ticket") - cost);
+			group["paid"] = checked(N(group["paid"]) + 1);
+		}
+		State(s)["token"] = Guid.NewGuid().ToString("N");
+	}
+
+	private const int SweepScore = 100;
+
+	private static JsonObject SweepBlessing(GameState s, JsonObject q)
+	{
+		string reason = MutationGate(s, q);
+		if (reason != null) return Error(reason);
+		if (s.activeCopy != null) return Error("请先结束当前战斗");
+		int mid = N(q["mid"]);
+		var stage = Stage(s, mid);
+		if (S(stage?["kind"]) != "blessing" || !Entry(stage)) return Error("该关卡不能使用福禄寿速通");
+		reason = Eligible(s, stage);
+		if (reason != null) return Error(reason);
+		if (N(s.FeatureRow("VIP", N(s.info["vip"]?["level"]))?["flsSweep"]) <= 0)
+			return Error("当前 VIP 等级尚未开放福禄寿速通");
+
+		Writable(s);
+		reason = CheckRun(s, q, stage, out var group, out int cost);
+		if (N(group["bestScore"]) < SweepScore) return Error("本周该星积分达到100后可速通");
+		if (reason != null) return Error(reason);
+
+		// 速通与手动挑战共用该星的免费次数和点券价格，不消耗速通能量。
+		var buffs = BlessingRewards.Award(s, mid, SweepScore, out int buffId);
+		SpendRun(s, group, cost);
+		SyncDaily(s);
+		s.Save();
+		return new JsonObject {
+			["code"] = 200, ["buffId"] = buffId, ["buffs"] = buffs,
+			["dungeon"] = new JsonObject { ["id"] = mid, ["dailyCount"] = Used(group) },
+			["consume"] = cost > 0 ? new JsonArray(Coin("ticket", cost)) : new JsonArray()
+		};
+	}
+
 	internal static JsonObject Create(GameState s, JsonObject q)
 	{
 		int num = N(q?["mid"]);
@@ -754,7 +811,8 @@ internal static class DailyHandlerContract
 			}
 			bool flag2 = S(q?["localDailyToken"]) == S(jsonObject2["token"]) && S(q?["localDailyDay"]) == Day() && S(jsonObject2["lastDay"]) == Day();
 			bool flag3 = jsonObject3 != null && S(q?["localDailySession"]) == S(jsonObject3["token"]) && N(jsonObject3["root"]) == num && S(jsonObject3["status"]) != "active";
-			if (!flag2 && !flag3)
+			// 福禄寿每次再战都会重新读取次数，旧战斗会话不能代替本次的点券确认。
+			if (!flag2 && (!flag3 || S(jsonObject["kind"]) == "blessing"))
 			{
 				return Error("请从日常挑战面板重新选择关卡");
 			}
@@ -763,17 +821,8 @@ internal static class DailyHandlerContract
 				return Error("请先退出当前关卡");
 			}
 			Writable(s);
-			jsonObject4 = (JsonObject)jsonObject2["groups"][S(jsonObject["group"])];
-			JsonObject jsonObject5 = (JsonObject)Rules(s)["groups"][S(jsonObject["group"])];
-			num2 = ((Used(jsonObject4) >= Limit(s, jsonObject5)) ? N(jsonObject5["paidCost"]) : 0);
-			if (num2 > 0 && N(q?["localDailyCost"], -1) != num2)
-			{
-				return Error("免费次数已用完，请返回日常挑战确认点券消费");
-			}
-			if (num2 > Balance(s, "ticket"))
-			{
-				return Error("点券不足，未扣次");
-			}
+			text = CheckRun(s, q, jsonObject, out jsonObject4, out num2);
+			if (text != null) return Error(text);
 		}
 		else if (jsonObject3 == null || S(q?["localDailySession"]) != S(jsonObject3["token"]) || ((!(S(jsonObject3["status"]) == "transition") || N(jsonObject3["next"]) != num) && !(S(jsonObject3["status"]) == "won")) || !Edge(s, N(jsonObject3["mid"]), num) || s.activeCopy != null)
 		{
@@ -790,21 +839,12 @@ internal static class DailyHandlerContract
 		}
 		if (flag)
 		{
-			if (num2 == 0)
-			{
-				jsonObject4["used"] = Used(jsonObject4) + 1;
-			}
-			else
-			{
-				SetBalance(s, "ticket", Balance(s, "ticket") - num2);
-				jsonObject4["paid"] = checked(N(jsonObject4["paid"]) + 1);
-			}
+			SpendRun(s, jsonObject4, num2);
 			jsonObject3 = (JsonObject)(jsonObject2["session"] = new JsonObject
 			{
 				["token"] = Guid.NewGuid().ToString("N"),
 				["root"] = num
 			});
-			jsonObject2["token"] = Guid.NewGuid().ToString("N");
 		}
 		jsonObject3["mid"] = num;
 		jsonObject3["next"] = 0;
@@ -856,9 +896,10 @@ internal static class DailyHandlerContract
 		{
 			return Error("挑战记录不匹配，未重复结算");
 		}
-		int num2 = N(q?["sceneBuffScore"], -1);
-		bool flag = S(jsonObject2["kind"]) == "blessing";
-		if (flag && (S(q?["win"]) == "true" || N(q?["win"]) == 1) && (num2 < 0 || num2 > 9999))
+		// 客户端结算积分已包含 VIP 加成，按单次成绩解锁该星本周的速通。
+		int score = N(q?["sceneBuffScore"], -1);
+		bool blessing = S(jsonObject2["kind"]) == "blessing";
+		if (blessing && (S(q?["win"]) == "true" || N(q?["win"]) == 1) && (score < 0 || score > 9999))
 		{
 			return Error("祝福积分无效，未结算");
 		}
@@ -872,9 +913,12 @@ internal static class DailyHandlerContract
 		{
 			ProgressConsistency.RecordWin(s, N(jsonObject2["finishBId"]), N(jsonObject3["star"]), N(jsonObject3["starInfo"]));
 		}
-		if (flag2 & flag)
+		if (flag2 && blessing)
 		{
-			jsonObject3["buffs"] = BlessingRewards.Award(s, num, num2);
+			jsonObject3["buffs"] = BlessingRewards.Award(s, num, score, out int buffId);
+			jsonObject3["buffId"] = buffId;
+			var group = Writable(s)["groups"][S(jsonObject2["group"])];
+			if (buffId > 0 && score > N(group["bestScore"])) group["bestScore"] = score;
 		}
 		EndSession(s, q, num, flag2);
 		SyncDaily(s);
@@ -902,6 +946,8 @@ internal static class DailyHandlerContract
 		}
 		case "scene.dailyHandler.exchangeLocalCount":
 			return Exchange(s, q);
+		case "scene.copyHandler.sweepBuffCopy":
+			return SweepBlessing(s, q);
 		case "scene.dailyHandler.claimLocalTimeGift":
 			return ClaimGift(s, q);
 		case "scene.copyHandler.getTimeGift":
@@ -966,16 +1012,8 @@ internal static class DailyHandlerContract
 		string text = S(P_1["vipCounts"]);
 		if (text != "" && text != "-1")
 		{
-			JsonObject jsonObject = (JsonObject)P_0.user;
-			int num2 = Math.Max(0, N(jsonObject["rechargeMoney"]));
-			int num3 = 0;
-			foreach (KeyValuePair<string, JsonNode> item in (JsonObject)Rules(P_0)["vip"])
-			{
-				if (int.TryParse(item.Key, out var result) && num2 >= N(item.Value?["vipExp"]))
-				{
-					num3 = Math.Max(num3, result);
-				}
-			}
+			// 与入档、充值和客户端共用 VipProgress 换算后的等级。
+			int num3 = Math.Max(0, N(P_0.info["vip"]?["level"]));
 			string[] array = text.Split(';');
 			if (num3 < array.Length && int.TryParse(array[num3], out var result2))
 			{

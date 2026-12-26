@@ -166,19 +166,17 @@ class Item extends BasicView
    
    private function onClick(param1:MouseEvent) : void
    {
-      var e:MouseEvent = param1;
-      var send:* = function():void
+      var button:String = param1.currentTarget.name;
+      if(button == "btnSweep" && remain <= 0)
       {
-         newDispatchEvent("event-click",index,name);
-      };
-      var name:String = e.currentTarget.name;
-      if(name == "btnSweep" && remain <= 0)
-      {
-         this.againSure(0,"是否花费" + configVo.consume_count + "点券再次扫荡？").backFunction = send;
+         this.againSure(0,"是否花费" + configVo.consume_count + "点券再次扫荡？").backFunction = function():void
+         {
+            newDispatchEvent("event-click",index,"btnSweep");
+         };
       }
       else
       {
-         send();
+         newDispatchEvent("event-click",index,button);
       }
    }
    

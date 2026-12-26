@@ -904,6 +904,10 @@ package localfix
                   "group":g
                };
                record = manager.getLevelRecordById(int(st.id));
+               if(!record && isBlessingEntry(int(st.id)))
+               {
+                  record = cls("com.wdcgame.engine.managers.LevelModelManager").getIns().setRecordById(int(st.id),false);
+               }
                if(record)
                {
                   record.dailyCount = 0;
@@ -995,7 +999,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113))
+         if((!nativeValid() || !nativeName) && !canRefreshEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1010,7 +1014,7 @@ package localfix
          {
             return false;
          }
-         if((!nativeValid() || !nativeName) && !isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113))
+         if((!nativeValid() || !nativeName) && !canRefreshEntry(id))
          {
             alert("请从日常挑战重新选择关卡");
             return true;
@@ -1018,6 +1022,65 @@ package localfix
          return prepareNative(id,[id,int(player().pMode),false,1,null,null,false],false);
       }
       
+      private static function isBlessingEntry(id:int) : Boolean
+      {
+         return id == 200101 || id == 200201 || id == 200301;
+      }
+
+      private static function canRefreshEntry(id:int) : Boolean
+      {
+         return isBlessingEntry(id) || isYamaEntry(id) || isTreeEntry(id) || id >= 300101 && id <= 300113;
+      }
+
+      public static function sweepBlessing(id:int, done:Function) : void
+      {
+         var life:Object = nativeViewOwner;
+         var shown:int = nativeRemain(id);
+         if(nativeBusy || !isBlessingEntry(id) || nativeName != "fuLuShou" || !nativeOwns(life))
+         {
+            return;
+         }
+         nativeBusy = true;
+         readNative(epoch,nativeOwner,nativeRid,function(r:Object):void
+         {
+            var row:Object = nativeStages[id];
+            var price:int = 0;
+            if(!row || row.stage.locked || nativeModule(int(row.group.id)) != "fuLuShou")
+            {
+               nativeBusy = false;
+               alert(row ? String(row.stage.locked) : "该关卡暂未接入");
+               return;
+            }
+            if(int(row.group.remaining) == 0)
+            {
+               // 原版按钮仅在面板显示次数用尽时才确认点券，刷新后不能把免费点击转为扣款。
+               price = int(cls("models.vo.module.ItemVoManager").getIns().getLevelConfigVo(id).consume_count);
+               if(shown != 0 || price <= 0 || price != int(row.group.cost))
+               {
+                  nativeBusy = false;
+                  facade().sendNotification("UPDATE_NUM");
+                  alert("挑战次数或价格已变化，请重新确认");
+                  return;
+               }
+            }
+            var release:Function = function(response:Object = null):void
+            {
+               if(nativeOwns(life))
+               {
+                  nativeBusy = false;
+               }
+            };
+            proxy().sendMessage("scene.copyHandler.sweepBuffCopy",function(response:Object):void
+            {
+               if(player() === life.owner && String(cls("modules.utils.Unify").rid) == String(life.rid))
+               {
+                  release();
+                  done(response);
+               }
+            },{"mid":id,"token":r.token,"day":r.day,"localDailyCost":price},release,release);
+         },life);
+      }
+
       private static function isTreeEntry(id:int) : Boolean
       {
          return id == 700101 || id == 700201 || id == 700301;
@@ -1039,7 +1102,7 @@ package localfix
          {
             return true;
          }
-         if(!isYamaEntry(id) && !isTreeEntry(id) && !(id >= 300101 && id <= 300113) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
+         if(!canRefreshEntry(id) && (!nativeValid() || !nativeStages[id] || nativeModule(int(nativeStages[id].group.id)) != nativeName))
          {
             alert("该分支暂未接入日常挑战");
             return true;
@@ -1073,13 +1136,19 @@ package localfix
                return;
             }
             found = nativeStages[id];
-            if(!found || found.stage.locked || id >= 300101 && id <= 300113 && int(found.group.id) != (id == 300113 ? 27 : 25) || isYamaEntry(id) && int(found.group.id) != 5 || isTreeEntry(id) && int(found.group.id) != 7)
+            if(!found || found.stage.locked || id >= 300101 && id <= 300113 && int(found.group.id) != (id == 300113 ? 27 : 25) || isYamaEntry(id) && int(found.group.id) != 5 || isTreeEntry(id) && int(found.group.id) != 7 || isBlessingEntry(id) && nativeModule(int(found.group.id)) != "fuLuShou")
             {
                nativeBusy = false;
                alert(found ? String(found.stage.locked) : "该关卡暂未接入");
                return;
             }
             cost = int(found.group.remaining) > 0 ? 0 : int(found.group.cost);
+            if(isBlessingEntry(id) && cost > Number(owner.pointTicket))
+            {
+               nativeBusy = false;
+               alert("点券不足，未扣次");
+               return;
+            }
             token = String(r.token);
             day = String(r.day);
             admitting = false;
@@ -1100,7 +1169,7 @@ package localfix
                   }
                   checked = true;
                   nativeBusy = false;
-                  if(!result || int(result.code) != 200)
+                  if(!result || int(result.code) != 200 || result.canEnter === false)
                   {
                      return;
                   }
@@ -1135,7 +1204,7 @@ package localfix
                   }
                };
                message = "你确定花费" + cost + "点券再次挑战" + found.stage.name + "吗？";
-               if([200101,200201,200301].indexOf(id) >= 0)
+               if(isBlessingEntry(id))
                {
                   message += "\n原有同类祝福将被本次结果替换。";
                }
@@ -1266,7 +1335,7 @@ package localfix
       {
          var second:Boolean = false;
          // A quest or post-battle return can mount the panel before daily data is available.
-         if((name == "tenYama" || name == "treeKing" || name == "forest") && view && isLocal() && (!nativeValid() || nativeName != name))
+         if((name == "tenYama" || name == "treeKing" || name == "forest" || name == "fuLuShou") && view && isLocal() && (!nativeValid() || nativeName != name))
          {
             epoch += 1;
             resetNative();
@@ -1275,7 +1344,7 @@ package localfix
             nativeRid = String(cls("modules.utils.Unify").rid);
             nativeEpoch = epoch;
          }
-         if((!nativeValid() && name != "tenYama" && name != "treeKing" && name != "forest") || !view || !isLocal())
+         if((!nativeValid() && name != "tenYama" && name != "treeKing" && name != "forest" && name != "fuLuShou") || !view || !isLocal())
          {
             return;
          }

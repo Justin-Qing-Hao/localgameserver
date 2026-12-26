@@ -17,6 +17,11 @@ package modules.fuLuShou.model
       
       public function sweep(param1:Object) : void
       {
+         if(LocalDailyUI.isLocal())
+         {
+            LocalDailyUI.sweepBlessing(int(param1.mid),sweepBack);
+            return;
+         }
          sendMessage("scene.copyHandler.sweepBuffCopy",sweepBack,param1);
       }
       

@@ -235,8 +235,9 @@ internal sealed partial class StageModule
         int wallet = game.Wallet.Get("ticket");
         if (tickets > wallet) return Error(400,"点券不足");
         var drops=new JsonArray();
+        var bonus = BlessingRewards.ForDrops(game);
         foreach(int id in StageNumbers(row["dropId"]))
-            if(game.dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next());
+            if(game.dropCatalog.TryGet(id,out var def)) AddDropValues(drops,0,0,def,(uint)Random.Shared.Next(),bonus);
         if(drops.Count==0) return Error(400,"未生成奖励，未扣除能量");
         if (Elite(mid))
         {

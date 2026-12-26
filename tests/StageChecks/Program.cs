@@ -17,6 +17,7 @@ internal sealed partial class StageChecks
         new("power", "八职业、双角色与宠物战力", c => c.TestPower(), Quick: true),
         new("levels", "170 级、旧档经验、技能门槛与宠物经验", c => c.TestLevels(), Quick: true),
         new("stage", "主线、隐藏关、日常、精英与噩梦", c => c.TestStage(), Quick: true, AcceptsSave: true),
+        new("fls", "福禄寿挑战、点券、速通和祝福掉落", c => c.TestFls(), Quick: true),
         new("mall", "商城上下架、限购和发货", c => c.TestMall(), Quick: true),
         new("bag", "背包、宠物养成与装备", c => c.TestBag(), Quick: true),
         new("warehouse", "仓库材料与消耗品存取、重试和重登", c => c.TestWarehouse(), Quick: true),

@@ -9,7 +9,7 @@ internal sealed partial class StageModule
 
 	internal JsonArray BuildCopyDrops(int mid, int rnd)
 	{
-		var drops = BlessingRewards.BuildDrops(game, mid, rnd);
+		var drops = BuildBaseDrops(mid, rnd, BlessingRewards.ForDrops(game));
 		if (!WildStage(mid)) return drops;
 
 		// 只放大怪物实际掉落的蛮荒材料，宝箱在请求时另行生成，避免拾取和结算再次乘倍数。
@@ -20,20 +20,20 @@ internal sealed partial class StageModule
 		return drops;
 	}
 
-	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed)
+	private static void AddDropValues(JsonArray result, int monsterId, int deathIndex, DropDefinition drop, uint seed, BlessingRewards.DropBonus bonus = default)
 	{
 		if (drop.Exp > 0)
 		{
-			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "exp", drop.Exp));
+			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "exp", bonus.ExpCount(drop.Exp)));
 		}
 		if (drop.Spirit > 0)
 		{
-			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "spirit", drop.Spirit));
+			result.Add(CreateDrop(result.Count, monsterId, deathIndex, "coin", "spirit", bonus.SpiritCount(drop.Spirit)));
 		}
 		int itemCount = Math.Clamp(drop.ItemMaxNum, 0, 10);
 		for (int i = 0; i < itemCount; i++)
 		{
-			int itemId = drop.SelectItem(seed + (uint)i);
+			int itemId = bonus.Item(drop, seed + (uint)i);
 			if (itemId > 0)
 			{
 				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "item", itemId.ToString(CultureInfo.InvariantCulture), 1));
@@ -42,7 +42,7 @@ internal sealed partial class StageModule
 		int equipmentCount = Math.Clamp(drop.EquipMaxNum, 0, 10);
 		for (int j = 0; j < equipmentCount; j++)
 		{
-			int equipmentId = drop.SelectEquipment(seed + 1000 + (uint)j);
+			int equipmentId = bonus.Equipment(drop, seed + 1000 + (uint)j);
 			if (equipmentId > 0)
 			{
 				result.Add(CreateDrop(result.Count, monsterId, deathIndex, "equipment", equipmentId.ToString(CultureInfo.InvariantCulture), 1));
@@ -63,7 +63,7 @@ internal sealed partial class StageModule
 		};
 	}
 
-	internal JsonArray BuildBaseDrops(int mid, int rnd)
+	private JsonArray BuildBaseDrops(int mid, int rnd, BlessingRewards.DropBonus bonus)
 	{
 		JsonArray result = new JsonArray();
 		if (!game.dungeonCatalog.TryGet(mid, out var definition))
@@ -87,7 +87,7 @@ internal sealed partial class StageModule
 				{
 					if (game.dropCatalog.TryGet(dropId, out DropDefinition drop))
 					{
-						AddDropValues(result, monsterId, j, drop.ForStage(game, mid), StableHash(rnd, mid, monsterId, j, dropId));
+						AddDropValues(result, monsterId, j, drop.ForStage(game, mid), StableHash(rnd, mid, monsterId, j, dropId), bonus);
 					}
 				}
 			}

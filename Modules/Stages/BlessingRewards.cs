@@ -165,7 +165,7 @@ internal static class BlessingRewards
 		return result;
 	}
 
-	internal static JsonArray Award(GameState s, int mid, int score)
+	internal static JsonArray Award(GameState s, int mid, int score, out int buffId)
 	{
 		if (score < 0 || score > 9999)
 		{
@@ -216,6 +216,7 @@ internal static class BlessingRewards
 				((JsonObject)Writable(s)["entries"])[S(jsonObject3["effectType"])] = value;
 			}
 			Sync(s);
+			buffId = num;
 			return (s.info["buffs"] is JsonArray jsonArray) ? ((JsonArray)jsonArray.DeepClone()) : new JsonArray();
 		}
 	}
@@ -248,12 +249,8 @@ internal static class BlessingRewards
 
 	private static int Count(int count, double bonus)
 	{
-		double num = Math.Ceiling((double)count * (1.0 + bonus));
-		if (num < 0.0 || num > 2147483647.0)
-		{
-			throw new InvalidOperationException("Blessing count overflow");
-		}
-		return (int)num;
+		// 先对配置的小数做十进制乘法，避免 100 × 1.1 被向上取整到 111。
+		return bonus <= 0 ? count : checked((int)Math.Ceiling(count * (1m + (decimal)bonus)));
 	}
 
 
@@ -322,95 +319,13 @@ internal static class BlessingRewards
 		return DropDefinition.Select(array, array4, seed);
 	}
 
-	private static void Add(GameState s, JsonArray drops, int monster, int index, string type, string subtype, int count)
+	internal readonly record struct DropBonus(double Chance, double Spirit, double Exp)
 	{
-		if (count > 0)
-		{
-			drops.Add((JsonObject)StageModule.CreateDrop(drops.Count, monster, index, type, subtype, count));
-		}
+		internal int SpiritCount(int count) => Count(count, Spirit);
+		internal int ExpCount(int count) => Count(count, Exp);
+		internal int Item(DropDefinition row, uint seed) => Select(row, false, seed, Chance);
+		internal int Equipment(DropDefinition row, uint seed) => Select(row, true, seed, Chance);
 	}
 
-	internal static JsonArray BuildDrops(GameState s, int mid, int rnd)
-	{
-		double num = Bonus(s, 101);
-		double num2 = Bonus(s, 102);
-		double num3 = Bonus(s, 103);
-		if (num <= 0.0)
-		{
-			JsonArray jsonArray = (JsonArray)s.Stages.BuildBaseDrops(mid, rnd);
-			if (num2 > 0.0 || num3 > 0.0)
-			{
-				foreach (JsonNode item in jsonArray)
-				{
-					if (S(item?["type"]) == "coin")
-					{
-						string text = S(item["subType"]);
-						if (text == "exp" && num3 > 0.0)
-						{
-							item["count"] = Count(N(item["count"]), num3);
-						}
-						else if (text == "spirit" && num2 > 0.0)
-						{
-							item["count"] = Count(N(item["count"]), num2);
-						}
-					}
-				}
-			}
-			return jsonArray;
-		}
-		JsonArray jsonArray2 = new JsonArray();
-		if (!s.dungeonCatalog.TryGet(mid, out var row))
-		{
-			return jsonArray2;
-		}
-		int[] array = row.MonsterIds;
-		int[] array2 = row.MonsterCounts;
-		int[][] array3 = row.DropIds;
-		for (int i = 0; i < array.Length; i++)
-		{
-			int num4 = array[i];
-			int num5 = ((i < array2.Length) ? Math.Clamp(array2[i], 0, 999) : 0);
-			num5 = (int)StageContract.ScaleCount(s, mid, num4, num5);
-			if (num4 <= 0 || num5 <= 0)
-			{
-				continue;
-			}
-			int[] array4 = ((i < array3.Length) ? array3[i] : Array.Empty<int>());
-			for (int j = 0; j < num5; j++)
-			{
-				int[] array5 = array4;
-				foreach (int num6 in array5)
-				{
-					if (!s.dropCatalog.TryGet(num6, out var drop)) continue;
-					var row2 = drop.ForStage(s, mid);
-					if (row2 == null)
-					{
-						continue;
-					}
-					uint num7 = (uint)GameState.StableHash(new int[5] { rnd, mid, num4, j, num6 });
-					Add(s, jsonArray2, num4, j, "coin", "exp", Count(row2.Exp, num3));
-					Add(s, jsonArray2, num4, j, "coin", "spirit", Count(row2.Spirit, num2));
-					int num8 = Math.Clamp(row2.ItemMaxNum, 0, 10);
-					for (int l = 0; l < num8; l++)
-					{
-						int num9 = Select(row2, equipment: false, num7 + (uint)l, num);
-						if (num9 > 0)
-						{
-							Add(s, jsonArray2, num4, j, "item", num9.ToString(CultureInfo.InvariantCulture), 1);
-						}
-					}
-					num8 = Math.Clamp(row2.EquipMaxNum, 0, 10);
-					for (int m = 0; m < num8; m++)
-					{
-						int num10 = Select(row2, equipment: true, num7 + 1000 + (uint)m, num);
-						if (num10 > 0)
-						{
-							Add(s, jsonArray2, num4, j, "equipment", num10.ToString(CultureInfo.InvariantCulture), 1);
-						}
-					}
-				}
-			}
-		}
-		return jsonArray2;
-	}
+	internal static DropBonus ForDrops(GameState s) => new(Bonus(s, 101), Bonus(s, 102), Bonus(s, 103));
 }
