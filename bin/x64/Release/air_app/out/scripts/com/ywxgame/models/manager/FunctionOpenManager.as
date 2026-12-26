@@ -38,6 +38,10 @@ package com.ywxgame.models.manager
          var _loc8_:Array = param1.name.split("__");
          if(_loc8_[0] == "whiteDragonTask")
          {
+            if(!Unify.player || !Unify.player.p1 || !Unify.player.whiteDragon)
+            {
+               return false;
+            }
             _loc4_ = Unify.player.p1.charId;
             if(Unify.getRoleFrame(_loc4_) != _loc8_[1])
             {

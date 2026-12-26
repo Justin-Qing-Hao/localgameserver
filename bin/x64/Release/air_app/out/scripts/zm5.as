@@ -94,6 +94,7 @@ package
       
       public function init(param1:Event = null) : void
       {
+         removeEventListener("addedToStage",init);
          var _loc2_:* = this.parent is Loader;
          if(_loc2_ == false)
          {

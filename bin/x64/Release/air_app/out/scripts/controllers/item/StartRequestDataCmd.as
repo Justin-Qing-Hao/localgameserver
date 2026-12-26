@@ -3,6 +3,7 @@ package controllers.item
    import com.ywxgame.controller.BasicCommand;
    import com.ywxgame.models.manager.MailManager;
    import com.ywxgame.models.manager.TSManager;
+   import models.GameData;
    import modules.double11Dog.model.D11DProxy;
    import modules.shop.model.ShopProxy;
    import modules.wishPool.model.WishPoolProxy;
@@ -21,7 +22,7 @@ package controllers.item
          var _loc4_:int = 0;
          var _loc2_:String = null;
          "CMD_START_REQUEST_DATA";
-         var _loc3_:Array = ["mail","shop","double11Dog","wishPool","teacherStudent"];
+         var _loc3_:Array = GameData.isDevelopLocal ? ["mail","shop"] : ["mail","shop","double11Dog","wishPool","teacherStudent"];
          _loc4_ = 0;
          while(_loc4_ < _loc3_.length)
          {
