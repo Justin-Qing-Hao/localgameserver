@@ -27,6 +27,7 @@ internal sealed partial class StageChecks
         new("spirit", "器灵进阶", c => c.TestSpirit()),
         new("wing", "翅膀、羽毛与时装套装", c => c.TestWing()),
         new("formation", "阵旗、阵眼与洗练", c => c.TestFormation()),
+        new("relic", "法宝洗练、免费重置与圣光祈愿", c => c.TestRelic(), Quick: true),
         new("tower", "镇妖塔关闭与灵符交易、镶嵌", c => c.TestTower(), AcceptsSave: true),
         new("halo", "光环激活、培养与皮肤", c => c.TestHalo(), AcceptsSave: true),
         new("fairy", "幻兽培养、光环与喂养", c => c.TestFairy()),

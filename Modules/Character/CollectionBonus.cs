@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
@@ -20,11 +19,6 @@ internal static class CollectionBonus
 	private static JsonObject Obj(JsonNode n)
 	{
 		return n as JsonObject;
-	}
-
-	private static JsonObject Table(GameState s, string name)
-	{
-		return s.Config.Game(name);
 	}
 
 	private static bool Marked(GameState s, JsonObject info)
@@ -84,65 +78,6 @@ internal static class CollectionBonus
 		return jsonObject;
 	}
 
-	private static JsonObject Row(GameState s, string table, JsonNode id)
-	{
-		return Obj(Table(s, table)[S(id)]);
-	}
-
 	internal static bool IsLegacyRole(GameState game, JsonObject role) =>
 		Marked(game, game.info) && N(role?["charId"]) == N(game.info["__localMaxBuildV1"]?["charId"]);
-
-	private static JsonObject Relic(GameState P_0, JsonObject P_1)
-	{
-		string text = S(P_1?["entityId"]);
-		if (text == "")
-		{
-			text = (string)P_0.pendingMagicWeaponEntityId;
-		}
-		return P_0.Equipment.FindMagicWeapon(text) as JsonObject;
-	}
-
-	internal static int NativeRelicCap(GameState P_0, JsonObject P_1)
-	{
-		var relic = Relic(P_0, P_1);
-		JsonObject jsonObject = Row(P_0, "Magicweapon", relic?["id"]);
-		double num = 0.0;
-		string[] array = S(jsonObject?["growthRate"]).Replace(",", ";").Split(';');
-		foreach (string s in array)
-		{
-			if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
-			{
-				num = Math.Max(num, result);
-			}
-		}
-		return WashLimits.Get(relic, "growthRate", 1, Math.Max(1, (int)num)).Max;
-	}
-
-	internal static string NativeRelicElements(GameState P_0, JsonObject P_1)
-	{
-		JsonObject jsonObject = Relic(P_0, P_1);
-		int num = N(Row(P_0, "Magicweapon", jsonObject?["id"])?["quality"], N(jsonObject?["quality"]));
-		int num2 = Math.Clamp(N(Obj(Table(P_0, "MagicweaponEments")[num.ToString(CultureInfo.InvariantCulture)])?["num"], 1), 1, 5);
-		List<int> list = new List<int>();
-		string[] array = S(jsonObject?["fiveElements"]).Replace(";", ",").Split(',');
-		foreach (string s in array)
-		{
-			if (int.TryParse(s, out var result) && result >= 1 && result <= 5 && !list.Contains(result) && list.Count < num2)
-			{
-				list.Add(result);
-			}
-		}
-		for (int j = 1; j <= 5; j++)
-		{
-			if (list.Count >= num2)
-			{
-				break;
-			}
-			if (!list.Contains(j))
-			{
-				list.Add(j);
-			}
-		}
-		return string.Join(",", list);
-	}
 }

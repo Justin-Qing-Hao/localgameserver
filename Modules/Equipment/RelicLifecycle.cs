@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json.Nodes;
 
-internal static class RelicLifecycle
+internal static partial class RelicLifecycle
 {
 
 	private static JsonObject Info(GameState s)
@@ -94,6 +94,7 @@ internal static class RelicLifecycle
 
 	private static void Stats(JsonObject item, JsonObject cfg)
 	{
+		item["srValue"] ??= 0;
 		int num = N(item["level"]);
 		int num2 = N(item["growthRate"]);
 		int[] array = Range(cfg["growthRate"]);

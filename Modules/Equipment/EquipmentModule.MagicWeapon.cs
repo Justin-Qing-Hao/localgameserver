@@ -1,8 +1,5 @@
 #nullable enable annotations
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using static GameState;
@@ -17,74 +14,6 @@ internal sealed partial class EquipmentModule
 	private JsonObject UpgradeMagicWeapon(JsonObject payload, bool advance)
 	{
 		return RelicLifecycle.Upgrade(game, payload, advance);
-	}
-
-	private JsonObject ResetMagicAttribute(JsonObject payload, bool confirm, bool luckyOnly = false, bool immediate = false)
-	{
-		string text = ReadString(payload, "entityId", game.pendingMagicWeaponEntityId);
-		JsonObject jsonObject = FindMagicWeapon(text);
-		if (jsonObject == null)
-		{
-			return Error(404, "Magic weapon " + text + " was not found");
-		}
-		JsonObject jsonObject2;
-		if (confirm && (game.pendingMagicWeapon == null || game.pendingMagicWeaponEntityId != text))
-			return Error(400, "没有待确认的洗练结果");
-		if (confirm && ReadInt(payload, "confirm", 1) == 0)
-		{
-			game.pendingMagicWeapon = null;
-			game.pendingMagicWeaponEntityId = string.Empty;
-			return new JsonObject { ["code"]=200, ["magicWeapon"]=jsonObject.DeepClone() };
-		}
-		if (confirm)
-		{
-			jsonObject2 = game.pendingMagicWeapon.DeepClone().AsObject();
-		}
-		else
-		{
-			jsonObject2 = jsonObject.DeepClone().AsObject();
-			if (luckyOnly)
-			{
-				if(ReadInt(payload,"attr",0)==1)
-					jsonObject2["growthRate"]=CollectionBonus.NativeRelicCap(game,payload);
-				else if(payload["fiveList"] is JsonArray selected && selected.Count==4 &&
-					selected.All(x=>int.TryParse(x?.ToString(),out int v)&&v>=1&&v<=5) &&
-					selected.Select(x=>x.ToString()).Distinct().Count()==4)
-					jsonObject2["fiveElements"]=string.Join(",",selected.Select(x=>x.ToString()));
-				else return Error(400,"请选择四种不同祝福");
-			}
-			else
-			{
-				jsonObject2["growthRate"] = Math.Min(CollectionBonus.NativeRelicCap(game, payload), Math.Max(1, ReadInt(jsonObject2, "growthRate", 1) + 1));
-				jsonObject2["fiveElements"] = CollectionBonus.NativeRelicElements(game, payload);
-			}
-		}
-		RelicLifecycle.Refresh(game,jsonObject2);
-		if (confirm || immediate)
-		{
-			jsonObject.Clear();
-			foreach (KeyValuePair<string, JsonNode> item in jsonObject2)
-			{
-				jsonObject[item.Key] = item.Value?.DeepClone();
-			}
-			game.pendingMagicWeaponEntityId = string.Empty;
-			game.pendingMagicWeapon = null;
-			game.SaveActiveRoleLoadout(game.info["p1"]?.AsObject() ?? new JsonObject());
-			game.Save();
-		}
-		else
-		{
-			game.pendingMagicWeaponEntityId = text;
-			game.pendingMagicWeapon = jsonObject2.DeepClone().AsObject();
-		}
-		return new JsonObject
-		{
-			["code"] = 200,
-			["type"] = ReadInt(payload, "type", 0),
-			["newMagicWeapon"] = jsonObject2,
-			["magicWeapon"] = (confirm ? jsonObject.DeepClone() : jsonObject2.DeepClone()),
-			["consume"] = new JsonArray()
-		};
 	}
 
 	private JsonObject InlayRune(JsonObject payload)

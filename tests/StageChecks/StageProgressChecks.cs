@@ -138,10 +138,13 @@ internal sealed partial class StageChecks
         var relic=Call(magic+"compose",new(){["magicWeaponId"]=130010001,["index"]=0})["give"][0]["data"];
         string eid=relic["entityId"].ToString();
         Call(magic+"upgrade",new(){["entityId"]=eid,["type"]=0});
-        Call(magic+"tryResetAttr",new(){["entityId"]=eid});
+        game.EnsureBagItemCountAtLeast(101301002,1);
+        Call(magic+"tryResetAttr",new(){["entityId"]=eid,["attr"]=2,["type"]=1,["itemId"]=101301002});
         Call(magic+"confirmResetAttr",new(){["confirm"]=0});
         Call(magic+"confirmResetAttr",new(){["confirm"]=1},false);
-        var reset=Call(magic+"tryResetAttrFree",new(){["entityId"]=eid})["newMagicWeapon"];
+        foreach(int mat in new[]{101002001,101003001,101004001}) game.EnsureBagItemCountAtLeast(mat,6);
+        game.EnsureBagItemCountAtLeast(101301004,1);
+        var reset=Call(magic+"tryResetAttrFree",new(){["entityId"]=eid,["attr"]=3})["newMagicWeapon"];
         game=new GameState(path,cfg);
         Enter();
         Check(Status(1101)==3 && game.Equipment.FindMagicWeapon(eid)["growthRate"].ToString()==reset["growthRate"].ToString(),"relic persistence");

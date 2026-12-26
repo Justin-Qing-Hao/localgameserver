@@ -799,8 +799,10 @@ internal sealed partial class EquipmentModule
             daily["formationResetNum"] = 0;
             daily["formation2ResetNum"] = 0;
             daily["runeResetNum"] = 0;
+            daily["amuletResetCnt"] = 0;
             game.info["__formationWashDay"] = day;
         }
+        daily["amuletResetCnt"] ??= 0;
         return daily;
     }
 
