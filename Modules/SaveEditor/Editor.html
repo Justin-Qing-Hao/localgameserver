@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>存档编辑器 · 造梦西游 5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203738;background:#f0f3f0;font:14px/1.6 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}header{background:#133c3c;color:white}
+.wrap{max-width:1440px;margin:auto;padding:0 3vw}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .wrap{min-height:82px;padding-block:14px}h1,h2,h3,p{margin:0}h1{font:600 24px SimSun,serif;letter-spacing:2px}h2{font-size:22px}h3{font-size:16px}
+.seal{font:bold 23px KaiTi,serif;border:2px solid #eac98d;color:#eac98d;border-radius:9px;padding:5px}
+.push{margin-left:auto}button,input,select{font:inherit;border:1px solid #d3deda;border-radius:7px;background:white;padding:8px 12px;color:inherit;min-width:0}
+button,select,label{cursor:pointer}button:hover{border-color:#188074;color:#0c7366}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #c89542;outline-offset:2px}input:invalid{border-color:#b95134;background:#fff6ee}
+header select,header button{background:#205051;border-color:#58817b;color:white}header button:hover{color:#ffd599}
+#mode{accent-color:#af561f;width:17px;height:17px;vertical-align:middle}.warn{color:#ffcf8b}
+main{display:grid;grid-template-columns:256px minmax(440px,1fr) 258px;align-items:start;gap:18px;margin:22px 0 100px}
+section,aside,nav{border:1px solid #dde5df;border-radius:13px;background:white;padding:20px;box-shadow:0 3px 10px #112b2605}
+nav,aside{position:sticky;top:12px;max-height:calc(100vh - 135px);overflow:auto}nav{padding:14px;display:flex;flex-direction:column;gap:10px}
+nav input[type=search],nav select{width:100%}#list{overflow:auto;min-height:90px}#list button{display:block;width:100%;text-align:left;border:none;margin:3px 0;padding:10px;overflow-wrap:anywhere}
+#list button:hover{background:#f4f7f3}#list .on,#list .on:hover{background:#e0f1eb;color:#09665d;box-shadow:inset 3px 0 #128979}small,.sub{font-size:12px;color:#637a78;display:block;overflow-wrap:anywhere}
+.tag{font-size:12px;letter-spacing:1px;color:#167764;background:#eef6f2;border-radius:5px;padding:3px 8px}
+#tools{margin:18px 0 10px;gap:7px}#tools button{padding:5px 10px;font-size:13px}
+table{width:100%;border-collapse:collapse;text-align:left}th{font-size:12px;color:#607371;background:#f5f7f5;font-weight:500}
+td,th{padding:11px 7px;border-bottom:1px solid #e9eeeb}td:first-child{min-width:72px}td input,td select{width:100%;padding:7px}td input{font-family:Consolas,monospace;font-size:15px}
+tr.changed{background:#fffaef}td:last-child{width:29%}.ext td:last-child{width:23%}.bound{width:19%}.bound input{border-color:#dfb57f}
+#note{margin-top:18px;padding:13px;background:#f6f7f3;border-radius:8px;color:#5e716c;font-size:13px}
+.score{padding:13px 0;border-bottom:1px solid #e3ebe5}.score b{font-size:19px}.up{color:#007969}.down,.err{color:#ae3c2a}
+footer{position:fixed;bottom:0;width:100%;background:white;box-shadow:0 -1px 15px #2c382e12;border-top:1px solid #dbe6e0}
+footer .wrap{min-height:74px;padding-block:10px}#msg{flex:1;min-width:140px;overflow-wrap:anywhere}#save,#ok{background:#117466;color:white;border:none;padding:10px 24px;font-weight:600}
+dialog{border:0;border-radius:12px;max-width:min(530px,94vw);color:inherit;padding:25px}dialog::backdrop{background:#102b2c80}#summary{margin:17px 0;max-height:44vh;overflow:auto}#summary p{padding:6px 0;border-top:1px solid #e8efec}
+@media(max-width:1080px){main{grid-template-columns:220px minmax(0,1fr)}aside{position:static;grid-column:2;max-height:none}nav{grid-row:span 2}section{padding:13px}}
+@media(max-width:760px){main{display:block;margin-bottom:160px}nav{position:static;max-height:280px;margin-bottom:10px}section{overflow:auto}aside{margin-top:10px}header .push{margin:0}footer .row{gap:5px}#msg{flex-basis:100%}table{min-width:390px}.ext{min-width:515px}footer button{font-size:13px;padding:6px}}
+</style></head>
+<body><header><div class="wrap row"><span class="seal">梦</span><h1>存档编辑器</h1>
+<select class="push" id="slot" aria-label="选择存档"></select><button id="reload">重新读取</button>
+<label class="warn"><input id="mode" type="checkbox"> 变态模式</label></div></header>
+<div class="wrap"><main>
+<nav><select id="category" aria-label="系统"></select><input id="query" type="search" placeholder="搜索名称、部位或编号" aria-label="搜索">
+<div class="row"><small id="count"></small><label class="push sub"><input id="modified" type="checkbox"> 只看已改</label></div>
+<div id="list"></div></nav>
+<section><div id="details"></div><div class="row" id="tools"></div><div id="grid"></div><p id="note">正在读取本地存档…</p></section>
+<aside><div class="row"><h3>战力预览</h3><span class="tag push" id="state">当前</span></div><div id="scores"></div>
+<small style="margin-top:14px">人物与宠物独立计算。未穿戴的装备、未镶嵌的灵符等，装配后才计入战力。</small></aside>
+</main></div>
+<footer><div class="wrap row"><div id="msg" role="status"></div><button id="undo">全部撤销</button><button id="save" disabled>保存修改</button></div></footer>
+<dialog id="confirmSave"><h2>确认修改</h2><div id="summary"></div>
+<p>保存前会自动备份。请先回到选档界面，保存后重新进入存档。已编辑对象的待确认洗练会失效。</p>
+<div class="row" style="margin-top:18px"><button class="push" id="cancel">取消</button><button id="ok">备份并保存</button></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=n=>Number(n).toLocaleString('zh-CN');
+function tag(type,txt='',css=''){const el=document.createElement(type);el.textContent=txt;el.className=css;return el}
+function message(txt,bad=false){$('msg').textContent=txt;$('msg').className=bad?'err':''}
+function button(txt,fn){let b=tag('button',txt);b.onclick=fn;return b}
+let data,slot,groups=[],current=0,changes={},seq=0,timer,busy=false;
+const dirty=()=>Object.keys(changes).length>0;
+function expanded(){return $('mode').checked}
+async function api(action,params={}){
+ const r=await fetch('/save-editor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,slot,...params})});
+ const j=await r.json();if(!r.ok)throw Error(j.error||'请检查本地服务端');return j
+}
+function scores(after){
+ const box=$('scores');box.replaceChildren();
+ for(const [name,old] of Object.entries(data.before)){
+  const v=after?.[name]??old,d=v-old,p=tag('div','','score');
+  p.append(tag('small',name),tag('b',fmt(v)));
+  if(d)p.append(tag('span','  '+(d>0?'+':'')+fmt(d),d>0?'up':'down'),tag('small','修改前 '+fmt(old)));
+  box.append(p)
+ }
+ $('state').textContent=after?'修改后':'当前'
+}
+function clearChanges(){clearTimeout(timer);seq++;changes={};$('save').disabled=true;$('undo').disabled=true}
+async function load(prefer,notice=''){
+ if(busy)return;busy=true;clearChanges();$('slot').disabled=true;$('mode').checked=false;
+ try{
+  let r=await api('slots');$('slot').replaceChildren();groups=[];data=null;
+  for(let s of r.slots)$('slot').add(new Option('存档 '+(s.index+1)+' · '+(s.name||'角色')+'  Lv.'+s.level,s.index));
+  if(!r.slots.length)throw Error('还没有可编辑的存档，请先创建并进入一次角色。');
+  slot=[prefer,r.active,r.slots[0].index].find(n=>r.slots.some(s=>s.index===n));$('slot').value=slot;
+  data=await api('read');groups=data.groups;groups.forEach((g,i)=>g.i=i);
+  let cats=[...new Set(groups.map(g=>g.category))];$('category').replaceChildren(new Option('全部系统',''));
+  for(let c of cats)$('category').add(new Option(c+'  ·  '+groups.filter(g=>g.category===c).length,c));
+  $('query').value='';$('modified').checked=false;current=0;list(true);scores();message(notice||'修改后自动预览，确认保存才会写入存档。')
+ }catch(e){for(let k of ['list','scores','details','grid','tools','category'])$(k).replaceChildren();$('note').textContent=e.message;message(e.message,true)}
+ finally{busy=false;$('slot').disabled=false}
+}
+function list(select=false){
+ let term=$('query').value.trim().toLowerCase(),c=$('category').value;
+ let shown=groups.filter(g=>(!c||g.category===c)&&(!$('modified').checked||changes[g.i])&&[g.category,g.name,g.location,g.id,g.entity,...g.fields.map(f=>f.name)].join(' ').toLowerCase().includes(term));
+ $('count').textContent=shown.length+' 项';
+ if(select)current=shown[0]?.i;
+ let box=$('list'),scroll=box.scrollTop;box.replaceChildren();
+ for(let g of shown){
+  let b=button((changes[g.i]?'● ':'')+g.name,()=>{current=g.i;list();render()});
+  b.append(tag('small',g.category+' · '+g.location+(g.entity?' · '+g.entity.slice(-5):'')));
+  if(g.i===current)b.className='on';box.append(b)
+ }
+ box.scrollTop=select?0:scroll;if(select)render()
+}
+function val(f,k='value'){return changes[current]?.[f.key]?.[k]??f[k]}
+function set(f,k,v){
+ let group=changes[current]??={},edit=group[f.key]??={};
+ if(v===f[k])delete edit[k];else edit[k]=v;
+ if(!Object.keys(edit).length)delete group[f.key];
+ if(!Object.keys(group).length)delete changes[current]
+}
+function runeSum(g){return g.fields.slice(1).reduce((n,f)=>n+Number(val(f)),0)}
+function editInput(f,k,row){
+ let x=tag('input');x.type='number';x.required=true;x.step='1';x.value=val(f,k);x.setAttribute('aria-label',f.name+' '+k);
+ if(k!=='value'){x.min=f.floor;x.max=f.cap;x.title='可设置 '+f.floor+' 到 '+f.cap}
+ else if(f.key.startsWith('wish')){
+  x=tag('select');x.setAttribute('aria-label',f.name);
+  ['白虎 · 攻击','青龙','玄武 · 魔法','朱雀 · 生命','黄麟 · 防御'].forEach((n,i)=>x.add(new Option(n,i+1)));x.value=val(f)
+ }
+ x.oninput=()=>{set(f,k,x.value===''?'':Number(x.value));mark();changed()};return x
+}
+function mark(){
+ const g=groups[current];if(!g)return;
+ for(const [i,tr] of [...$('grid').querySelectorAll('tbody tr')].entries()){
+  const f=g.fields[i],x=tr.lastChild.firstChild;
+  tr.className=changes[current]?.[f.key]?'changed':'';
+  if(f.key==='total'){x.textContent=fmt(runeSum(g));x.className=runeSum(g)<val(f,'min')||runeSum(g)>val(f,'max')?'err':''}
+  else if(x.tagName==='INPUT'){
+   // 升星前的旧资质可能低于新下限。保留未编辑的原值，只检查本次修改的词条。
+   x.min=changes[current]?.[f.key]?val(f,'min'):Math.min(f.value,f.min);
+   x.max=changes[current]?.[f.key]?val(f,'max'):Math.max(f.value,f.max)
+  }
+ }
+}
+function render(){
+ for(let id of ['details','tools','grid','note'])$(id).replaceChildren();
+ const g=groups[current];if(!g){$('note').textContent='没有匹配项，请调整筛选条件。';return}
+ $('details').append(tag('span',g.category+' · '+g.location,'tag'),tag('h2',g.name),tag('small',[g.id,g.entity].filter(Boolean).join(' / ')));
+ const adjustable=g.fields.filter(f=>f.cap!=null),ext=expanded()&&adjustable.length;
+ let tools=$('tools');
+ if(adjustable.length){
+  tools.append(button(g.category==='灵符'?'均分总上限':'本项洗练全满',()=>{
+   if(g.category==='灵符'){let [total,...parts]=g.fields,max=Number(val(total,'max'));parts.forEach((f,i)=>set(f,'value',Math.floor(max/parts.length)+(i<max%parts.length?1:0)))}
+   else for(let f of adjustable)set(f,'value',val(f,'max'));render();changed()
+  }));
+  if(ext)tools.append(button('上限 × 10',()=>{for(let f of adjustable)set(f,'max',Math.min(f.cap,Math.max(f.high*10,val(f,'max'))));render();changed()}),
+    button('恢复原范围',()=>{for(let f of adjustable){set(f,'min',f.low);set(f,'max',f.high)}render();changed()}))
+ }
+ tools.append(button('撤销本项',()=>{delete changes[current];render();changed()}));
+ let table=tag('table','',ext?'ext':''),h=table.createTHead().insertRow(),body=table.createTBody();
+ for(let n of ['属性','原值',ext?'原范围':'有效范围',...(ext?['下限','上限']:[]),'修改值'])h.append(tag('th',n));
+ for(let f of g.fields){
+  let row=body.insertRow(),name=row.insertCell();name.append(tag('b',f.name));if(f.bonus)name.append(tag('small','附加 +'+fmt(f.bonus)));
+  row.insertCell().textContent=fmt(f.value);let range=row.insertCell();
+  range.textContent=g.category==='灵符'&&f.key!=='total'?'至少 1':(ext?f.low:val(f,'min'))+' – '+(ext?f.high:val(f,'max'));
+  if(!ext&&(val(f,'min')!==f.low||val(f,'max')!==f.high))range.append(tag('small','自定义范围','up'));
+  if(ext)for(let k of ['min','max']){let cell=row.insertCell();cell.className='bound';if(f.cap!=null)cell.append(editInput(f,k,row))}
+  row.insertCell().append(f.key==='total'?tag('b'):editInput(f,'value',row))
+ }
+ $('grid').append(table);mark();
+ let hints={'灵符':'两个词条共享总额，每项至少为 1。','灵宠':'资质按等级转化为战力，天赋另加培养值，根骨影响已学潜能。修改等级会清空本级经验。','宠物装备':'这里只改洗练基础值，另加已封魂魄属性。','魂魄':'已封魂的装备会同步更新附加值。','羽毛':'只能调整已洗出的词条，保留孔位和条数。','法宝':'成长率从第 2 级起影响属性，祝福不可重复。','基础':g.location==='所有存档共享'?'直接改余额不会累计充值或增加 VIP 进度。':g.location==='角色基础值'?'改等级会清零旧经验。可同时指定新经验，达到升级要求时自动结算。':''};
+ $('note').textContent=(hints[g.category]||'')+(ext?' 变态模式只修改当前对象的洗练范围，后续洗练也使用新范围。进阶或升星换编号后恢复新配置。':' 可跨系统修改，最后统一保存。')
+}
+
+function body(){return {changes,version:data.version,expanded:expanded()}}
+function changed(){
+ clearTimeout(timer);let id=++seq;list();$('undo').disabled=!dirty();$('save').disabled=true;scores();
+ if(!dirty()){message('尚无修改');return}
+ message('正在核算战力…');
+ timer=setTimeout(async()=>{
+  try{
+   if($('grid').querySelector('input:invalid')||Object.values(changes).some(g=>Object.values(g).some(f=>Object.values(f).some(v=>!Number.isSafeInteger(v)))))throw Error('请输入范围内的整数，扩展上限后再填写超出原范围的数值。');
+   const result=await api('preview',body());if(seq!==id)return;
+   scores(result.after);$('save').disabled=false;
+   const diff=Object.entries(result.after).filter(([k,n])=>n!==result.before[k]).map(([k,n])=>{let d=n-result.before[k];return k+' '+(d>0?'+':'')+fmt(d)});
+   message('已修改 '+Object.keys(changes).length+' 项 · '+(diff.slice(0,2).join('，')||'战力无变化'))
+  }catch(e){if(seq===id)message(e.message,true)}
+ },280)
+}
+$('mode').onchange=()=>{
+ if(!expanded()&&Object.values(changes).some(g=>Object.values(g).some(f=>'min' in f||'max' in f))){
+  $('mode').checked=true;message('有待保存的范围修改，请先保存或撤销。',true);return
+ }
+ render();if(dirty())changed()
+};
+$('category').onchange=$('query').oninput=$('modified').onchange=()=>list(true);
+$('undo').onclick=()=>{clearChanges();$('modified').checked=false;list();render();scores();message('本次修改已撤销')};
+$('slot').onchange=$('reload').onclick=()=>{
+ if(dirty()&&!confirm('放弃未保存的修改并读取存档？')){$('slot').value=slot;return}
+ load(Number($('slot').value))
+};
+$('save').onclick=()=>{
+ let panel=$('summary');panel.replaceChildren(tag('h3',$('slot').selectedOptions[0].text));
+ for(let [i,edits] of Object.entries(changes)){
+  const g=groups[i];panel.append(tag('p',g.name+' · '+g.location));
+  if(edits.level&&!edits.exp)panel.append(tag('small','本级经验将清零'));
+  for(let [k,e] of Object.entries(edits)){
+   let f=g.fields.find(f=>f.key===k);
+   for(let [a,v] of Object.entries(e))panel.append(tag('div',f.name+({min:'下限',max:'上限',value:''})[a]+'　'+fmt(f[a])+' → '+fmt(v)))
+  }
+ }
+ $('confirmSave').showModal()
+};
+$('cancel').onclick=()=>$('confirmSave').close();
+$('ok').onclick=async()=>{
+ if(busy)return;busy=true;$('ok').disabled=$('cancel').disabled=true;
+ try{
+  let r=await api('save',body());busy=false;clearChanges();await load(slot,'已保存，请重新进档。备份位于 Server/data/editor-backups/'+r.backup)
+ }catch(e){message(e.message,true)}
+ finally{busy=false;$('ok').disabled=$('cancel').disabled=false;$('confirmSave').close()}
+};
+$('confirmSave').oncancel=e=>{if(busy)e.preventDefault()};
+window.onbeforeunload=e=>{if(dirty()){e.preventDefault();e.returnValue=''}};
+load();
+</script></body></html>

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "claimLimit": 1,
+  "permanent": true,
+  "paidPurchase": false,
+  "requiresOnlineShare": false,
+  "scope": "record",
+  "functionOpen": {
+    "level": 6,
+    "content": "奋进礼包",
+    "id": 130,
+    "activityId": 2020,
+    "name": "giftBag",
+    "hideAfterDungeonId": 0,
+    "taskId": 1,
+    "dungeonId": "3",
+    "roleConditions": 0
+  },
+  "groups": {
+    "2021": {
+      "id": 2021,
+      "name": "假日狂欢",
+      "rewardId": 8212,
+      "shopId": 99107,
+      "reward": {
+        "count": "1,3,15,5",
+        "type": "item",
+        "subType": "101098007,101001001,101037001,101018001",
+        "id": 8212,
+        "describe1": "-1",
+        "describe": "2025假日狂欢-暑"
+      }
+    },
+    "2022": {
+      "id": 2022,
+      "name": "起航惊喜",
+      "rewardId": 8213,
+      "shopId": 99108,
+      "reward": {
+        "count": "1,2,2,3",
+        "type": "item",
+        "subType": "101006201,101035001,101005001,101032002",
+        "id": 8213,
+        "describe1": "-1",
+        "describe": "2025起航惊喜-暑"
+      }
+    },
+    "2023": {
+      "id": 2023,
+      "name": "勤奋有礼",
+      "rewardId": 8214,
+      "shopId": 99109,
+      "reward": {
+        "count": "1,2,4,1",
+        "type": "item",
+        "subType": "101013002,101301001,101035002,101012002",
+        "id": 8214,
+        "describe1": "-1",
+        "describe": "2025勤奋有礼-暑"
+      }
+    }
+  }
+}

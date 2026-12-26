@@ -1,0 +1,52 @@
+shopHandler.getMall 200  code,rows,version
+shopHandler.getMysteryShop 200  code,mysteryShop
+shopHandler.buyMysteryShop 503 Mystery shop is disabled in local mode code,error
+shopHandler.buyMall 500 此商品不在当前客户端商城配置中 code,error,msg
+shopHandler.batchBuyMall 500 批量购买数据无效 code,error,msg
+shopHandler.buy 500 Unknown shop item 0 code,error
+characterHandler.getPower 200  atkpoint,code,fightPower,localStrong,normalAtkpoint,p1,p2,power
+playerHandler.getAtkPoint 200  atkpoint,code,fightPower,localStrong,normalAtkpoint,p1,p2,power
+characterHandler.heartUpgrade 400 心法不存在 code,error,msg
+characterHandler.setShowTitle 400 称号显示参数错误 code,error
+characterHandler.setShowFashion 400 角色或时装显示选项无效 code,error
+characterHandler.changeJob 500 请先选择有效角色 code,error,msg
+skillHandler.skillUpgrade 500 请先选择有效角色 code,error,msg
+skillHandler.equipSecretSill 400 请选择角色和秘籍 code,error
+petHandler.soul 400 魂魄或部位不匹配 code,error
+petHandler.getPetFightPower 400 Missing entityId code,error
+petHandler.rebirthWithSystem 400 请选择灵宠 code,error
+petHandler.evolve 400 请选择宠物 code,error
+petHandler.refinePetElf 400 未找到选中的真灵 code,error
+petHandler.studyAoyi 400 请选择灵宠 code,error
+petHandler.enableSwitch 400 请选择宠物 code,error
+animalHandler.restPet 404 Pet  was not found code,error
+fairyHandler.upgrade 404 Fairy was not found code,error
+petHandler.unknown 200  code,pet
+characterHandler.putOnEquip 500 装备不在背包中，请刷新后重试 code,error,msg
+equipHandler.refine 404 Equipment  was not found code,error
+equipHandler.intensify 404 Equipment  was not found code,error
+equipHandler.inlayEquip 404 Equipment  was not found code,error
+magicWeaponHandler.inlayRune 400 法宝不存在 code,error,msg
+formationHandler.equip 400 背包中没有该阵旗 code,error,msg
+wingHandler.feathterAdvance 404 Feather was not found code,error
+itemHandler.sellObject 500 装备出售数量必须为1 code,error,msg
+itemHandler.useItem 400 道具资料不存在，未扣物 code,error,msg
+questHandler.commitQuest 400 任务尚未完成 code,msg
+copyHandler.copyBuyCount 400 关卡或购买数量无效 code,error
+copyHandler.buyDungeonTreasureCnt 400 关卡或购买数量无效 code,error
+copyHandler.tutorialComplete 400 新手关标识无效 code,error,msg
+copyHandler.abandonSingleCopy 200  abandoned,code
+copyHandler.getCard 200  code,items
+copyHandler.turnCard 400 没有可领取的通关奖励 code,error
+copyHandler.finishSingleCopy 400 没有进行中的关卡，未重复结算 code,error,msg
+copyHandler.canEnterCopy 200  canEnter,code
+copyHandler.createSinglePlayerCopy 403 关卡尚未解锁 code,msg
+equipHandler.equipRecast 404 Equipment was not found code,error
+equipHandler.recast 404 Equipment was not found code,error
+titleHandler.activeTitle 404 称号不存在 code,error
+equipHandler.activateTitle 404 称号不存在 code,error
+animalHandler.freePet 400 Missing entityId code,error
+animalHandler.freeHorse 400 Missing entityId code,error
+shopHandler.buy 400 角色达到20级后可挑战三打白骨精 code,error,msg
+petHandler.takeOffEquip 400 灵宠不存在 code,message,msg
+copyHandler.sweep 400 该关卡未开放速通 code,error

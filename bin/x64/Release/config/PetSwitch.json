@@ -1,0 +1,1362 @@
+{
+ "171651301": {
+  "switchId": 85826125,
+  "level": 20,
+  "id": 85825637,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170131201": {
+  "switchId": 85066089,
+  "level": 20,
+  "id": 85065601,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170761201": {
+  "switchId": 85381081,
+  "level": 20,
+  "id": 85380593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171541201": {
+  "switchId": 85771065,
+  "level": 20,
+  "id": 85770577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170231301": {
+  "switchId": 85116141,
+  "level": 20,
+  "id": 85115653,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171341301": {
+  "switchId": 85671133,
+  "level": 20,
+  "id": 85670645,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171551201": {
+  "switchId": 85776073,
+  "level": 20,
+  "id": 85775585,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170931201": {
+  "switchId": 85466089,
+  "level": 20,
+  "id": 85465601,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171241201": {
+  "switchId": 85621081,
+  "level": 20,
+  "id": 85620593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170551301": {
+  "switchId": 85276141,
+  "level": 20,
+  "id": 85275653,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171661301": {
+  "switchId": 85831133,
+  "level": 20,
+  "id": 85830645,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170621201": {
+  "switchId": 85311097,
+  "level": 20,
+  "id": 85310609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170451201": {
+  "switchId": 85226089,
+  "level": 20,
+  "id": 85225601,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170241301": {
+  "switchId": 85121149,
+  "level": 20,
+  "id": 85120661,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171031301": {
+  "switchId": 85516141,
+  "level": 20,
+  "id": 85515653,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170441201": {
+  "switchId": 85221081,
+  "level": 20,
+  "id": 85220593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170941201": {
+  "switchId": 85471097,
+  "level": 20,
+  "id": 85470609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171251201": {
+  "switchId": 85626089,
+  "level": 20,
+  "id": 85625601,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171041301": {
+  "switchId": 85521149,
+  "level": 20,
+  "id": 85520661,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171861201": {
+  "switchId": 85931065,
+  "level": 20,
+  "id": 85930577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171351301": {
+  "switchId": 85676141,
+  "level": 20,
+  "id": 85675653,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171111201": {
+  "switchId": 85556105,
+  "level": 20,
+  "id": 85555617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170141201": {
+  "switchId": 85071097,
+  "level": 20,
+  "id": 85070609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171561201": {
+  "switchId": 85781081,
+  "level": 20,
+  "id": 85780593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170731301": {
+  "switchId": 85366157,
+  "level": 20,
+  "id": 85365669,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170561301": {
+  "switchId": 85281149,
+  "level": 20,
+  "id": 85280661,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171731201": {
+  "switchId": 85866089,
+  "level": 20,
+  "id": 85865601,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "170631201": {
+  "switchId": 85316105,
+  "level": 20,
+  "id": 85315617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171831301": {
+  "switchId": 85916141,
+  "level": 20,
+  "id": 85915653,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170461201": {
+  "switchId": 85231097,
+  "level": 20,
+  "id": 85230609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170251301": {
+  "switchId": 85126157,
+  "level": 20,
+  "id": 85125669,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171361301": {
+  "switchId": 85681149,
+  "level": 20,
+  "id": 85680661,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170321201": {
+  "switchId": 85161113,
+  "level": 20,
+  "id": 85160625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170151201": {
+  "switchId": 85076105,
+  "level": 20,
+  "id": 85075617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170741301": {
+  "switchId": 85371165,
+  "level": 20,
+  "id": 85370677,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171051301": {
+  "switchId": 85526157,
+  "level": 20,
+  "id": 85525669,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171261201": {
+  "switchId": 85631097,
+  "level": 20,
+  "id": 85630609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170641201": {
+  "switchId": 85321113,
+  "level": 20,
+  "id": 85320625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171841301": {
+  "switchId": 85921149,
+  "level": 20,
+  "id": 85920661,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170311201": {
+  "switchId": 85156105,
+  "level": 20,
+  "id": 85155617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170261301": {
+  "switchId": 85131165,
+  "level": 20,
+  "id": 85130677,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171721201": {
+  "switchId": 85861081,
+  "level": 20,
+  "id": 85860593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171531301": {
+  "switchId": 85766157,
+  "level": 20,
+  "id": 85765669,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170331201": {
+  "switchId": 85166121,
+  "level": 20,
+  "id": 85165633,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171121201": {
+  "switchId": 85561113,
+  "level": 20,
+  "id": 85560625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171741201": {
+  "switchId": 85871097,
+  "level": 20,
+  "id": 85870609,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171231301": {
+  "switchId": 85616173,
+  "level": 20,
+  "id": 85615685,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171061301": {
+  "switchId": 85531165,
+  "level": 20,
+  "id": 85530677,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170951201": {
+  "switchId": 85476105,
+  "level": 20,
+  "id": 85475617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170651201": {
+  "switchId": 85326121,
+  "level": 20,
+  "id": 85325633,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171851301": {
+  "switchId": 85926157,
+  "level": 20,
+  "id": 85925669,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170161201": {
+  "switchId": 85081113,
+  "level": 20,
+  "id": 85080625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170431301": {
+  "switchId": 85216173,
+  "level": 20,
+  "id": 85215685,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171541301": {
+  "switchId": 85771165,
+  "level": 20,
+  "id": 85770677,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170341201": {
+  "switchId": 85171129,
+  "level": 20,
+  "id": 85170641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171131201": {
+  "switchId": 85566121,
+  "level": 20,
+  "id": 85565633,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171431201": {
+  "switchId": 85716105,
+  "level": 20,
+  "id": 85715617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170441301": {
+  "switchId": 85221181,
+  "level": 20,
+  "id": 85220693,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170751301": {
+  "switchId": 85376173,
+  "level": 20,
+  "id": 85375685,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170961201": {
+  "switchId": 85481113,
+  "level": 20,
+  "id": 85480625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170821201": {
+  "switchId": 85411129,
+  "level": 20,
+  "id": 85410641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171861301": {
+  "switchId": 85931165,
+  "level": 20,
+  "id": 85930677,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171451201": {
+  "switchId": 85726121,
+  "level": 20,
+  "id": 85725633,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171241301": {
+  "switchId": 85621181,
+  "level": 20,
+  "id": 85620693,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171551301": {
+  "switchId": 85776173,
+  "level": 20,
+  "id": 85775685,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170351201": {
+  "switchId": 85176137,
+  "level": 20,
+  "id": 85175649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171141201": {
+  "switchId": 85571129,
+  "level": 20,
+  "id": 85570641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171441201": {
+  "switchId": 85721113,
+  "level": 20,
+  "id": 85720625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170451301": {
+  "switchId": 85226189,
+  "level": 20,
+  "id": 85225701,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170761301": {
+  "switchId": 85381181,
+  "level": 20,
+  "id": 85380693,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171931201": {
+  "switchId": 85966121,
+  "level": 20,
+  "id": 85965633,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171151201": {
+  "switchId": 85576137,
+  "level": 20,
+  "id": 85575649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170661201": {
+  "switchId": 85331129,
+  "level": 20,
+  "id": 85330641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171251301": {
+  "switchId": 85626189,
+  "level": 20,
+  "id": 85625701,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171751201": {
+  "switchId": 85876105,
+  "level": 20,
+  "id": 85875617,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171561301": {
+  "switchId": 85781181,
+  "level": 20,
+  "id": 85780693,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170841201": {
+  "switchId": 85421145,
+  "level": 20,
+  "id": 85420657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170831201": {
+  "switchId": 85416137,
+  "level": 20,
+  "id": 85415649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170141301": {
+  "switchId": 85071197,
+  "level": 20,
+  "id": 85070709,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170931301": {
+  "switchId": 85466189,
+  "level": 20,
+  "id": 85465701,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171461201": {
+  "switchId": 85731129,
+  "level": 20,
+  "id": 85730641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170361201": {
+  "switchId": 85181145,
+  "level": 20,
+  "id": 85180657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170511201": {
+  "switchId": 85256137,
+  "level": 20,
+  "id": 85255649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170461301": {
+  "switchId": 85231197,
+  "level": 20,
+  "id": 85230709,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171761201": {
+  "switchId": 85881113,
+  "level": 20,
+  "id": 85880625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "170131301": {
+  "switchId": 85066189,
+  "level": 20,
+  "id": 85065701,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170211201": {
+  "switchId": 85106153,
+  "level": 20,
+  "id": 85105537,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170521201": {
+  "switchId": 85261145,
+  "level": 20,
+  "id": 85260657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171941201": {
+  "switchId": 85971129,
+  "level": 20,
+  "id": 85970641,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170151301": {
+  "switchId": 85076205,
+  "level": 20,
+  "id": 85075589,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170941301": {
+  "switchId": 85471197,
+  "level": 20,
+  "id": 85470709,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171631201": {
+  "switchId": 85816137,
+  "level": 20,
+  "id": 85815649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170531201": {
+  "switchId": 85266153,
+  "level": 20,
+  "id": 85265537,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171731301": {
+  "switchId": 85866189,
+  "level": 20,
+  "id": 85865701,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171161201": {
+  "switchId": 85581145,
+  "level": 20,
+  "id": 85580657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170631301": {
+  "switchId": 85316205,
+  "level": 20,
+  "id": 85315589,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171261301": {
+  "switchId": 85631197,
+  "level": 20,
+  "id": 85630709,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170861201": {
+  "switchId": 85431161,
+  "level": 20,
+  "id": 85430545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170851201": {
+  "switchId": 85426153,
+  "level": 20,
+  "id": 85425537,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171951201": {
+  "switchId": 85976137,
+  "level": 20,
+  "id": 85975649,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170641301": {
+  "switchId": 85321213,
+  "level": 20,
+  "id": 85320597,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170951301": {
+  "switchId": 85476205,
+  "level": 20,
+  "id": 85475589,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171641201": {
+  "switchId": 85821145,
+  "level": 20,
+  "id": 85820657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170221201": {
+  "switchId": 85111161,
+  "level": 20,
+  "id": 85110545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171741301": {
+  "switchId": 85871197,
+  "level": 20,
+  "id": 85870709,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171331201": {
+  "switchId": 85666153,
+  "level": 20,
+  "id": 85665537,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170161301": {
+  "switchId": 85081213,
+  "level": 20,
+  "id": 85080597,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171431301": {
+  "switchId": 85716205,
+  "level": 20,
+  "id": 85715589,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170231201": {
+  "switchId": 85116041,
+  "level": 20,
+  "id": 85115553,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170541201": {
+  "switchId": 85271161,
+  "level": 20,
+  "id": 85270545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171961201": {
+  "switchId": 85981145,
+  "level": 20,
+  "id": 85980657,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170331301": {
+  "switchId": 85166093,
+  "level": 20,
+  "id": 85165605,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170961301": {
+  "switchId": 85481213,
+  "level": 20,
+  "id": 85480597,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171651201": {
+  "switchId": 85826153,
+  "level": 20,
+  "id": 85825537,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170551201": {
+  "switchId": 85276041,
+  "level": 20,
+  "id": 85275553,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171751301": {
+  "switchId": 85876205,
+  "level": 20,
+  "id": 85875589,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171341201": {
+  "switchId": 85671161,
+  "level": 20,
+  "id": 85670545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170651301": {
+  "switchId": 85326093,
+  "level": 20,
+  "id": 85325605,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171921201": {
+  "switchId": 85961113,
+  "level": 20,
+  "id": 85960625,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171441301": {
+  "switchId": 85721213,
+  "level": 20,
+  "id": 85720597,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170241201": {
+  "switchId": 85121049,
+  "level": 20,
+  "id": 85120561,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171031201": {
+  "switchId": 85516041,
+  "level": 20,
+  "id": 85515553,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170341301": {
+  "switchId": 85171101,
+  "level": 20,
+  "id": 85170613,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171131301": {
+  "switchId": 85566093,
+  "level": 20,
+  "id": 85565605,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171661201": {
+  "switchId": 85831161,
+  "level": 20,
+  "id": 85830545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171041201": {
+  "switchId": 85521049,
+  "level": 20,
+  "id": 85520561,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171761301": {
+  "switchId": 85881213,
+  "level": 20,
+  "id": 85880597,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702003"
+ },
+ "171351201": {
+  "switchId": 85676041,
+  "level": 20,
+  "id": 85675553,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171141301": {
+  "switchId": 85571101,
+  "level": 20,
+  "id": 85570613,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171451301": {
+  "switchId": 85726093,
+  "level": 20,
+  "id": 85725605,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170731201": {
+  "switchId": 85366057,
+  "level": 20,
+  "id": 85365569,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170561201": {
+  "switchId": 85281049,
+  "level": 20,
+  "id": 85280561,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171821201": {
+  "switchId": 85911161,
+  "level": 20,
+  "id": 85910545,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170831301": {
+  "switchId": 85416109,
+  "level": 20,
+  "id": 85415621,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170661301": {
+  "switchId": 85331101,
+  "level": 20,
+  "id": 85330613,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171831201": {
+  "switchId": 85916041,
+  "level": 20,
+  "id": 85915553,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170251201": {
+  "switchId": 85126057,
+  "level": 20,
+  "id": 85125569,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171931301": {
+  "switchId": 85966093,
+  "level": 20,
+  "id": 85965605,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171361201": {
+  "switchId": 85681049,
+  "level": 20,
+  "id": 85680561,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170351301": {
+  "switchId": 85176109,
+  "level": 20,
+  "id": 85175621,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171461301": {
+  "switchId": 85731101,
+  "level": 20,
+  "id": 85730613,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171221201": {
+  "switchId": 85611065,
+  "level": 20,
+  "id": 85610577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171051201": {
+  "switchId": 85526057,
+  "level": 20,
+  "id": 85525569,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170841301": {
+  "switchId": 85421117,
+  "level": 20,
+  "id": 85420629,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171151301": {
+  "switchId": 85576109,
+  "level": 20,
+  "id": 85575621,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171841201": {
+  "switchId": 85921049,
+  "level": 20,
+  "id": 85920561,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170261201": {
+  "switchId": 85131065,
+  "level": 20,
+  "id": 85130577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171941301": {
+  "switchId": 85971101,
+  "level": 20,
+  "id": 85970613,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171531201": {
+  "switchId": 85766057,
+  "level": 20,
+  "id": 85765569,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170361301": {
+  "switchId": 85181117,
+  "level": 20,
+  "id": 85180629,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171631301": {
+  "switchId": 85816109,
+  "level": 20,
+  "id": 85815621,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170751201": {
+  "switchId": 85376073,
+  "level": 20,
+  "id": 85375585,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170741201": {
+  "switchId": 85371065,
+  "level": 20,
+  "id": 85370577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170851301": {
+  "switchId": 85426125,
+  "level": 20,
+  "id": 85425637,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171161301": {
+  "switchId": 85581117,
+  "level": 20,
+  "id": 85580629,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171851201": {
+  "switchId": 85926057,
+  "level": 20,
+  "id": 85925569,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171231201": {
+  "switchId": 85616073,
+  "level": 20,
+  "id": 85615585,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171951301": {
+  "switchId": 85976109,
+  "level": 20,
+  "id": 85975621,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170421201": {
+  "switchId": 85211065,
+  "level": 20,
+  "id": 85210577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170531301": {
+  "switchId": 85266125,
+  "level": 20,
+  "id": 85265637,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171641301": {
+  "switchId": 85821117,
+  "level": 20,
+  "id": 85820629,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170121201": {
+  "switchId": 85061081,
+  "level": 20,
+  "id": 85060593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170111201": {
+  "switchId": 85056073,
+  "level": 20,
+  "id": 85055585,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170541301": {
+  "switchId": 85271133,
+  "level": 20,
+  "id": 85270645,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171331301": {
+  "switchId": 85666125,
+  "level": 20,
+  "id": 85665637,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "171061201": {
+  "switchId": 85531065,
+  "level": 20,
+  "id": 85530577,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170921201": {
+  "switchId": 85461081,
+  "level": 20,
+  "id": 85460593,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "171961301": {
+  "switchId": 85981117,
+  "level": 20,
+  "id": 85980629,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702002"
+ },
+ "170431201": {
+  "switchId": 85216073,
+  "level": 20,
+  "id": 85215585,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ },
+ "170861301": {
+  "switchId": 85431133,
+  "level": 20,
+  "id": 85430645,
+  "consume_type": "item",
+  "consume_count": "1",
+  "consume_subType": "101702001"
+ }
+}

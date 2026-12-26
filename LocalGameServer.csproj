@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>LocalGameServer</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>AnyCPU;x64</Platforms>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+    <!-- 仅开发者显式构建本机测试版。玩家目录中的文件不能改变校验目标。 -->
+    <DefineConstants Condition="'$(LocalLicenseTest)' == 'true'">$(DefineConstants);ZM5_LOCAL_LICENSE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Modules\SaveEditor\Editor.html" LogicalName="SaveEditor.html" />
+    <EmbeddedResource Include="Services/Licensing/AuthorityPublic.pem" LogicalName="AuthorityPublic.pem" />
+    <Compile Include="*.cs;Properties\*.cs;Infrastructure\Network\*.cs;Services\*.cs;Services\Licensing\*.cs;Modules\**\*.cs" />
+  </ItemGroup>
+  <Target Name="BuildLicensePrompt" AfterTargets="Build" Condition="'$(OS)'=='Windows_NT'">
+    <Exec Command="&quot;$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319\csc.exe&quot; /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Security.dll /out:&quot;$(TargetDir)LicensePrompt.exe&quot; &quot;$(ProjectDir)tools\Launcher\LicensePrompt.cs&quot;" />
+  </Target>
+  <Target Name="PublishLicensePrompt" AfterTargets="Publish" Condition="'$(OS)'=='Windows_NT'">
+    <Copy SourceFiles="$(TargetDir)LicensePrompt.exe" DestinationFolder="$(PublishDir)" />
+  </Target>
+</Project>

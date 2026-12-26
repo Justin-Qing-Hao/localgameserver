@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "stages": {
+    "10001": {
+      "name": "御马监",
+      "targets": [
+        {
+          "monsterId": 300101,
+          "petId": 170111101,
+          "canCatch": 1,
+          "count": 1
+        }
+      ]
+    },
+    "10002": {
+      "name": "御花园",
+      "targets": [
+        {
+          "monsterId": 300801,
+          "petId": 170511101,
+          "canCatch": 1,
+          "count": 1
+        }
+      ]
+    },
+    "10003": {
+      "name": "阆风幽境",
+      "targets": [
+        {
+          "monsterId": 301201,
+          "petId": 170611101,
+          "canCatch": 1,
+          "count": 1
+        }
+      ]
+    },
+    "10004": {
+      "name": "翠竹径",
+      "targets": [
+        {
+          "monsterId": 302601,
+          "petId": 171711101,
+          "canCatch": 1,
+          "count": 1
+        }
+      ]
+    },
+    "10011": {
+      "name": "天马苑",
+      "targets": []
+    },
+    "10012": {
+      "name": "灵花圃",
+      "targets": []
+    },
+    "10013": {
+      "name": "清风廊",
+      "targets": []
+    },
+    "10014": {
+      "name": "幽竹谷",
+      "targets": []
+    }
+  },
+  "rules": {
+    "170111101": {
+      "UpQualityTargetId": 170121101,
+      "id": 170111101,
+      "catchSuccRate": "0.5;1;1",
+      "catchPropId": "101017001;101017002;101017003",
+      "catchTargetId": 170111101,
+      "catchUpQualityRate": "0.15;0.33;1"
+    },
+    "170511101": {
+      "UpQualityTargetId": 170521101,
+      "id": 170511101,
+      "catchSuccRate": "0.5;1;1",
+      "catchPropId": "101017001;101017002;101017003",
+      "catchTargetId": 170511101,
+      "catchUpQualityRate": "0.07;0.2;1"
+    },
+    "170611101": {
+      "UpQualityTargetId": 170631101,
+      "id": 170611101,
+      "catchSuccRate": "1",
+      "catchPropId": "101017004",
+      "catchTargetId": 170621101,
+      "catchUpQualityRate": "0.15"
+    },
+    "171711101": {
+      "UpQualityTargetId": 171731101,
+      "id": 171711101,
+      "catchSuccRate": "1",
+      "catchPropId": "101017005",
+      "catchTargetId": 171721101,
+      "catchUpQualityRate": "0.15"
+    }
+  },
+  "items": {
+    "101017001": {
+      "id": 101017001,
+      "name": "木灵葫芦",
+      "propType": 1017,
+      "isConsume": 1,
+      "isBattle": 1,
+      "attributeT1": "summonMIds",
+      "attributeV1": "9003"
+    },
+    "101017002": {
+      "id": 101017002,
+      "name": "火灵葫芦",
+      "propType": 1017,
+      "isConsume": 1,
+      "isBattle": 1,
+      "attributeT1": "summonMIds",
+      "attributeV1": "9004"
+    },
+    "101017003": {
+      "id": 101017003,
+      "name": "紫金葫芦",
+      "propType": 1017,
+      "isConsume": 1,
+      "isBattle": 1,
+      "attributeT1": "summonMIds",
+      "attributeV1": "9005"
+    },
+    "101017005": {
+      "id": 101017005,
+      "name": "青篁葫芦",
+      "propType": 1017,
+      "isConsume": 1,
+      "isBattle": 1,
+      "attributeT1": "summonMIds",
+      "attributeV1": "9007"
+    },
+    "101017004": {
+      "id": 101017004,
+      "name": "灵金葫芦",
+      "propType": 1017,
+      "isConsume": 1,
+      "isBattle": 1,
+      "attributeT1": "summonMIds",
+      "attributeV1": "9006"
+    }
+  }
+}

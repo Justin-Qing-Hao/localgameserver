@@ -1,0 +1,13 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="LocalGameServer.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Folder Name="/tests/">
+    <Project Path="tests/NetworkChecks/NetworkChecks.csproj" />
+    <Project Path="tests/StageChecks/StageChecks.csproj" />
+  </Folder>
+</Solution>

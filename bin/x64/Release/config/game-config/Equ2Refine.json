@@ -1,0 +1,72 @@
+{
+  "101214001": {
+    "id": 101214001,
+    "expMax": 10,
+    "part": "-1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 0,
+    "type": 2,
+    "name": "一阶破玄玉"
+  },
+  "101215001": {
+    "id": 101215001,
+    "expMax": 10,
+    "part": "-1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 0,
+    "type": 2,
+    "name": "一阶清灵玉"
+  },
+  "101005301": {
+    "id": 101005301,
+    "expMax": 30,
+    "part": "armor_1;ornament_1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 10,
+    "type": 1,
+    "name": "翠虚石"
+  },
+  "101005302": {
+    "id": 101005302,
+    "expMax": 30,
+    "part": "helmet_1;ornament_1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 10,
+    "type": 1,
+    "name": "清玉石"
+  },
+  "101005303": {
+    "id": 101005303,
+    "expMax": 30,
+    "part": "weapon_1;ornament_1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 10,
+    "type": 1,
+    "name": "玄金石"
+  },
+  "101213001": {
+    "id": 101213001,
+    "expMax": 10,
+    "part": "-1",
+    "exp": 10,
+    "stoneStage": 1,
+    "stageUpExp": 0,
+    "type": 2,
+    "name": "一阶培元玉"
+  },
+  "101005001": {
+    "id": 101005001,
+    "expMax": 10,
+    "part": "armor_1;helmet_1;weapon_1;ornament_1",
+    "exp": 10,
+    "stoneStage": -1,
+    "stageUpExp": 10,
+    "type": 1,
+    "name": "万能强化石"
+  }
+}

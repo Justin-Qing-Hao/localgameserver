@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>选择游戏文件 · 商城编辑器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#18364a;font:15px/1.7 "Microsoft YaHei",sans-serif}
+header{background:#103449;color:white;padding:20px 5%;font-weight:bold;font-size:20px}
+main{background:white;border:1px solid #dce6ec;border-radius:14px;max-width:800px;margin:5vh auto;padding:clamp(18px,4vw,42px)}
+h1{font-size:24px;margin:0}p,small{color:#536d7c}label{display:block;font-weight:bold;margin:22px 0 6px}
+div{display:flex;gap:10px}input,button{font:inherit;padding:9px 14px;border:1px solid #bed0da;border-radius:8px}
+input{flex:1;min-width:0;color:inherit}button{background:white;color:#006e61;cursor:pointer}button:hover{border-color:#008b78}
+button[type=submit],a{background:#007965;color:white;border:none;margin-top:22px}a{display:inline-block;text-decoration:none;padding:9px 18px;border-radius:8px}
+button:disabled{opacity:.55;cursor:wait}pre{font:13px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#edf6f5;padding:16px;border-radius:8px}
+#notice{color:#ad4218;margin-top:12px}small{overflow-wrap:anywhere}
+</style>
+<header>造梦西游 · 商城编辑器</header>
+<main><h1>选择游戏文件</h1>
+<p>选择同一套游戏中的Prop.json，或粘贴完整路径。编辑器会检查配套文件，确认前不会写入。</p>
+<form id="choose">
+<label for="prop">物品表 · Prop.json</label>
+<div><input id="prop" required placeholder="请选择 Prop.json" autocomplete="off"><button type="button" data-kind="prop">浏览…</button></div>
+<small>config\game-config\Prop.json　仅读取物品，不修改此文件。</small><br>
+<button type="submit">检查文件</button>
+</form>
+<div role="status" id="notice"></div>
+<section hidden id="result"><strong>配套文件已找到</strong><pre id="paths"></pre>
+<small>上架、下架和恢复会更新以上配置并自动备份。</small><br>
+<a id="enter" href="/">进入商城编辑器 →</a></section></main>
+<script>
+const $=id=>document.getElementById(id)
+let session=''
+function reset(){session='';$('result').hidden=true;$('notice').textContent=''}
+async function post(url,data){
+ const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const text=await res.text()
+ if(!res.ok)throw Error(text)
+ return text
+}
+async function busy(action){
+ reset()
+ const controls=document.querySelectorAll('form input,form button')
+ controls.forEach(x=>x.disabled=true)
+ try{await action()}catch(e){$('notice').textContent=e.message}
+ finally{controls.forEach(x=>x.disabled=false)}
+}
+$('choose').oninput=reset
+$('notice').textContent=sessionStorage.getItem('mallError')||''
+sessionStorage.removeItem('mallError')
+for(const b of document.querySelectorAll('[data-kind]'))b.onclick=()=>busy(async()=>{
+ const kind=b.dataset.kind
+ $('notice').textContent='请在 Windows 文件选择窗口中选择文件…'
+ const file=await post('/pick',{kind})
+ if(file)$(kind).value=file
+ $('notice').textContent=''
+})
+$('choose').onsubmit=e=>{
+ e.preventDefault()
+ busy(async()=>{
+  const value=id=>$(id).value.trim().replace(/^"|"$/g,'')
+  const data=JSON.parse(await post('/open',{prop:value('prop')}))
+  session=data.id
+  $('paths').textContent=data.tables.join('\n')
+  $('result').hidden=false
+ })
+}
+$('enter').onclick=()=>sessionStorage.setItem('mallSession',session)
+</script></html>

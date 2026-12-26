@@ -1,0 +1,286 @@
+const fs=require('node:fs'), path=require('node:path'), http=require('node:http')
+const {execFile}=require('node:child_process')
+const {randomUUID}=require('node:crypto')
+const tables=['config/cg1_20261214_1_newConfig/Mall.json','config/game-config/Mall.json','config/game-config/MallClientContract.json']
+const files=tables
+const check=(ok,message)=>{if(!ok)throw Error(message)}
+const propTables=['config/game-config/Prop.json','config/cg1_20261214_1_newConfig/Prop.json']
+function locate(file,name){
+ let dir=path.dirname(file)
+ while(true){
+   if(fs.existsSync(path.join(dir,name)))return dir
+   const parent=path.dirname(dir)
+   if(parent===dir)return null
+   dir=parent
+ }
+}
+function autoEditor(base=process.env.MALL_GAME_ROOT || __dirname){
+ const dir=path.resolve(base)
+ const root=[dir,path.dirname(dir),path.resolve(dir,'../..')].find(candidate=>
+   ['air_app','config'].every(name=>fs.existsSync(path.join(candidate,name))))
+ check(root,'请把商城编辑器放在 air_app、Server、config 所在的游戏根目录')
+ return createEditor(null,path.join(root,propTables[0]))
+}
+
+function createEditor(proxy,prop){
+ function selected(file,name){
+   check(typeof file==='string' && path.isAbsolute(file) && path.basename(file).toLowerCase()===name.toLowerCase(), '请选择 '+name)
+   check(fs.statSync(file).isFile(),'找不到 '+name)
+   return fs.realpathSync(file)
+ }
+ prop=selected(prop,'Prop.json')
+ const configDir=locate(prop,'game-config/Mall.json')
+ check(configDir,'找不到 game-config/Mall.json')
+ const candidates=fs.readdirSync(configDir,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^cg1_.*_newConfig$/i.test(d.name)&&
+   ['Mall.json','Prop.json'].every(f=>fs.existsSync(path.join(configDir,d.name,f)))).map(d=>d.name)
+ const selectedDir=candidates.find(d=>path.dirname(prop)===path.join(configDir,d))
+ check(selectedDir||candidates.length===1,candidates.length?'发现多套配置，请选择目标 cg1 目录中的 Prop.json':'没有找到 cg1 配置目录中的 Mall.json 和 Prop.json')
+ const versionDir=selectedDir||candidates[0]
+ function destFor(f){
+   return path.join(configDir,f.slice('config/'.length).replace(/^cg1_[^/]+/,versionDir))
+ }
+ for(const f of [...files,...propTables])check(fs.existsSync(destFor(f)),'缺少配套文件 '+destFor(f))
+ const get=f=>fs.readFileSync(destFor(f),'utf8').replace(/^\uFEFF/,'')
+ const read=f=>JSON.parse(get(f))
+ const readProps=()=>JSON.parse(fs.readFileSync(prop,'utf8').replace(/^\uFEFF/,''))
+function catalog(){
+ const props=readProps(), references=propTables.map(read)
+ const mall=read(tables[1]), listed=new Map()
+ for(const r of Object.values(mall))if(r.sell_type==='item'){
+   let key=String(r.sell_subType)
+   if(!listed.has(key)||r.underTime=='-1')listed.set(key,r)
+ }
+ return Object.values(props).map(p=>{
+   let id=String(p.id), r=listed.get(id)
+   return {id,name:p.name,kind:p.nameType||String(p.propType),quality:p.quality,desc:p.describe||'',valid:references.every(t=>t[id]?.name===p.name),listed:r?r.id:null,price:r?.consume_count,currency:r?.consume_subType,limited:r&&r.underTime!='-1'}
+ })
+}
+function shelf(){
+ return Object.values(read(tables[1])).map(r=>({...r,local:Number(r.id)>=91001&&Number(r.id)<100000,off:Object.hasOwn(r,'localOriginalLevel')}))
+}
+function saleDate(value){
+ const parts=typeof value==='string'&&/^([1-9]\d{3})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?$/.exec(value)
+ check(parts,'请填写完整的起止时间')
+ const [,y,m,d,h,min,sec='00']=parts
+ const stamp=y+'-'+m+'-'+d+'T'+h+':'+min+':'+sec
+ const date=new Date(stamp+'Z')
+ check(Number.isFinite(+date)&&date.toISOString().slice(0,19)===stamp,'销售日期无效')
+ return {stamp,text:y+'/'+Number(m)+'/'+Number(d)+'-'+stamp.slice(11)}
+}
+function edit({id,price,schedule,...limits},test=false){
+ check(typeof id==='string'&&/^\d+$/.test(id),'无效商品编号')
+ check(Number.isInteger(price)&&price>=1&&price<=1000000,'价格必须为 1 至 1000000 的整数')
+ const fields=['dayPurchaseMaxNum','weekPurchaseMaxNum','purchaseMaxNum']
+ for(const field of fields){
+   const n=limits[field]
+   check(n===-1||(Number.isInteger(n)&&n>=1&&n<=2147483647),'限购次数请留空或填写正整数')
+ }
+ check(fields.filter(k=>limits[k]>0).length<=1,'每件商品只能选择一种限购周期')
+ check(schedule===null||Array.isArray(schedule)&&schedule.length===2,'销售时间设置无效')
+ const dates=schedule?.map(saleDate)
+ if(dates)check(dates[0].stamp<dates[1].stamp,'结束时间必须晚于开始时间')
+ const docs=tables.map(read),base=docs[1][id]
+ for(const doc of docs){
+   const r=doc[id]
+   check(r&&base&&String(r.id)===id&&['sell_type','sell_subType','consume_subType'].every(k=>r[k]===base[k]),'商品配置不一致 '+id)
+   r.consume_count=String(price)
+   for(const field of fields)r[field]=limits[field]
+   if(dates){
+     r.shelfTime=dates[0].text
+     r.underTime=dates[1].text
+     r.localSchedule=true
+     delete r.localTimes
+   }else if(r.localSchedule){
+     r.localTimes=[r.shelfTime,r.underTime]
+     r.shelfTime=r.underTime='-1'
+     delete r.localSchedule
+   }
+ }
+ return build(serialize(docs),'已修改 1',test)
+}
+function change(ids,off,test=false,mode=''){
+ check(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length&&typeof off==='boolean','请选择商品')
+ const docs=tables.map(read)
+ for(const id of ids){
+   check(typeof id==='string'&&/^\d+$/.test(id),'无效商品编号')
+   for(const d of docs){
+     const r=d[id]
+     if(mode==='openTime'||mode==='restoreTime'){
+       check(r&&String(r.id)===id&&!Object.hasOwn(r,'localOriginalLevel'),'请先恢复下架商品 '+id)
+       if(mode==='openTime'){
+         check(!r.localTimes&&(r.shelfTime!='-1'||r.underTime!='-1'),'非限时商品 '+id)
+         r.localTimes=[r.shelfTime,r.underTime]
+         delete r.localSchedule
+         r.shelfTime=r.underTime='-1'
+       }else{
+         check(Array.isArray(r.localTimes)&&r.localTimes.length===2,'没有原时间 '+id)
+         ;[r.shelfTime,r.underTime]=r.localTimes
+         r.localSchedule=true
+         delete r.localTimes
+       }
+       continue
+     }
+     check(r&&String(r.id)===id&&Object.hasOwn(r,'localOriginalLevel')!==off,'商品状态已变化，请刷新 '+id)
+     if(off){
+       r.localOriginalLevel=r.showLevel
+       r.showLevel=2147483647
+     }else{
+       r.showLevel=r.localOriginalLevel
+       delete r.localOriginalLevel
+     }
+   }
+ }
+ return build(serialize(docs),(mode==='openTime'?'已开放限时商品 ':mode==='restoreTime'?'已恢复销售时间 ':off?'已下架 ':'已恢复 ')+ids.length,test)
+}
+function serialize(docs){
+ return docs.map(d=>'{\n'+Object.entries(d).map(([k,v])=>JSON.stringify(k)+': '+JSON.stringify(v)).join(',\n')+'\n}\n')
+}
+function publish(items,test=false){
+ check(Array.isArray(items)&&items.length,'请先选择物品')
+ const props=new Map(catalog().map(p=>[p.id,p]))
+ const docs=tables.map(read), mall=docs[0], ids=new Set(), additions=[]
+ let next=91019
+ for(const {id,price} of items){
+   const p=props.get(id)
+   check(p?.valid&&!ids.has(id),'物品重复或两端物品不一致 '+id)
+   check(Number.isSafeInteger(price)&&price>=1&&price<=1000000,'请输入 1 至 1000000 的整数单价')
+   ids.add(id)
+ }
+ for(const d of docs){
+   check(JSON.stringify(d[3])===JSON.stringify(mall[3])&&mall[3].sell_subType==='101001001','基础商品配置异常')
+   for(const r of Object.values(d))check(r.sell_type!=='item'||!ids.has(String(r.sell_subType)),'已有商城配置 '+r.name)
+ }
+ let order=Math.max(500,...Object.values(mall).filter(x=>+x.id>=91001&&+x.id<100000).map(x=>Number(x.order)||0))
+ for(const {id,price} of items){
+   while(docs.some(d=>d[next]))next++
+   const r={...mall[3],id:String(next++),sell_subType:id,name:props.get(id).name,consume_count:String(price),order:++order,recommend:0,recommendOrder:9999,label:0}
+   if(Object.hasOwn(r,'localOriginalLevel')){r.showLevel=r.localOriginalLevel;delete r.localOriginalLevel}
+   delete r.localTimes
+   delete r.localSchedule
+   r.shelfTime=r.underTime='-1'
+   r.purchaseMaxNum=r.dayPurchaseMaxNum=r.weekPurchaseMaxNum=-1
+   additions.push(r)
+ }
+ const lines=additions.map(r=>',\n"'+r.id+'": '+JSON.stringify(r)).join('')
+ const configs=tables.map(f=>{
+   const data=get(f).trimEnd().slice(0,-1)+lines+'\n}\n'
+   check(JSON.parse(data)[additions.at(-1).id].name===additions.at(-1).name,'配置校验失败')
+   return data
+ })
+ return build(configs,'已上架 '+items.length,test)
+}
+function build(configs,message,test){
+ const work=fs.mkdtempSync(path.join(ensure(path.join(configDir,'../mall-editor-backups')),'run-'))
+ function ensure(dir){fs.mkdirSync(dir,{recursive:true});return dir}
+ function stage(f,data){const dest=path.join(work,f);ensure(path.dirname(dest));fs.writeFileSync(dest,data)}
+ tables.forEach((f,i)=>stage(f,configs[i]))
+ const live=files.map(f=>fs.readFileSync(destFor(f)))
+ files.forEach((f,i)=>stage('backup/'+f,live[i]))
+ configs.forEach(data=>JSON.parse(data))
+ if(test)return work
+ check(files.every((f,i)=>live[i].equals(fs.readFileSync(destFor(f)))),'打包期间配置发生变化，请刷新重试')
+ let written=[]
+ try{
+   for(const f of files){
+     const dest=destFor(f)
+     fs.copyFileSync(path.join(work,f),dest+'.malltmp',fs.constants.COPYFILE_EXCL)
+     fs.renameSync(dest+'.malltmp',dest)
+     written.push(f)
+   }
+ }catch(e){
+   for(const f of written.reverse())fs.copyFileSync(path.join(work,'backup',f),destFor(f))
+   throw e
+ }
+ return message+' 种商品。请重新一键启动游戏。备份位于 '+path.join(work,'backup')
+}
+ check(catalog().some(p=>p.valid),'Prop.json 中没有与游戏匹配的物品')
+ shelf()
+ return {catalog,shelf,publish,change,edit,paths:{prop,tables:tables.map(destFor)}}
+}
+function selfTest(){
+ const release=path.resolve(__dirname,'../../bin/x64/Release')
+ const {catalog,shelf,change,publish}=createEditor(null,process.argv[4]||path.join(release,propTables[0]))
+if(process.argv.includes('--check-shelf')){
+ const original=shelf()
+ const ids=['3','91001']
+ const tmp=change(ids,true,true)
+ console.log(original.length,tmp)
+ for(const f of tables)check(ids.every(id=>JSON.parse(fs.readFileSync(path.join(tmp,f)))[id].showLevel===2147483647),'下架校验失败')
+}else if(process.argv.includes('--check')){
+ const all=catalog(), p=all.filter(x=>x.valid&&!x.listed).slice(0,2)
+ console.log('Prop',all.length,'available',all.filter(x=>x.valid&&!x.listed).length)
+ for(const bad of [[{id:p[0].id,price:0}],[{id:'101002001',price:5}]]){
+   let rejected=false
+   try{publish(bad,true)}catch{rejected=true}
+   check(rejected,'校验失效')
+ }
+ const result=publish(p.map((x,i)=>({id:x.id,price:i+12})),true)
+ console.log('verified',result)
+}
+}
+function pick(name){
+ const ps=`Add-Type -AssemblyName System.Windows.Forms
+ $d=New-Object System.Windows.Forms.OpenFileDialog
+ $d.Filter='${name}|${name}'
+ $d.Title='Select ${name}'
+ $owner=New-Object System.Windows.Forms.Form
+ $owner.TopMost=$true
+ if($d.ShowDialog($owner) -eq 'OK'){[Console]::Write([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($d.FileName)))}
+ $d.Dispose()
+ $owner.Dispose()`
+ return new Promise((resolve,reject)=>execFile('powershell.exe',['-NoProfile','-STA','-Command',ps],{windowsHide:true},
+   (err,out)=>err?reject(Error('无法打开文件窗口，请直接粘贴完整路径')):resolve(Buffer.from(out.trim(),'base64').toString())))
+}
+module.exports={createEditor,autoEditor}
+if(require.main===module){
+ if(process.argv.includes('--check')||process.argv.includes('--check-shelf')){selfTest();return}
+ const port=Number(process.env.MALL_EDITOR_PORT||17865),host='127.0.0.1:'+port
+ const sessions=new Map()
+ http.createServer(async(req,res)=>{
+  res.setHeader('Cache-Control','no-store')
+  res.setHeader('X-Frame-Options','DENY')
+  try{
+   check(req.headers.host===host,'仅允许本机访问')
+   if(req.method==='GET'&&req.url==='/session.js'){
+     res.setHeader('Content-Type','text/javascript; charset=utf-8')
+     return res.end(fs.readFileSync(path.join(__dirname,'session.js')))
+   }
+   if(req.method==='GET'&&['/','/files'].includes(req.url)){
+     res.setHeader('Content-Type','text/html; charset=utf-8')
+     return res.end(fs.readFileSync(path.join(__dirname,req.url==='/'?'index.html':'files.html')))
+   }
+   const editor=sessions.get(req.headers['x-mall-session'])
+   if(req.method==='GET'&&['/items','/shelf','/paths'].includes(req.url)){
+     check(editor,'请重新选择商城文件')
+     res.setHeader('Content-Type','application/json')
+     return res.end(JSON.stringify(req.url==='/paths'?editor.paths:req.url==='/items'?editor.catalog():editor.shelf()))
+   }
+   if(req.method==='GET'&&req.url==='/manage'){
+     res.setHeader('Content-Type','text/html; charset=utf-8')
+     return res.end(fs.readFileSync(path.join(__dirname,'manage.html')))
+   }
+   if(req.method==='POST'&&['/publish','/edit','/shelf','/pick','/open','/auto'].includes(req.url)&&req.headers.origin==='http://'+host&&req.headers['content-type']==='application/json'){
+     req.setEncoding('utf8')
+     let body=''
+     for await(const chunk of req){body+=chunk;check(body.length<1000000,'数据过大')}
+     const data=JSON.parse(body)
+     if(req.url==='/pick')return res.end(await pick(data.kind==='proxy'?'MallProxy.as':'Prop.json'))
+     if(req.url==='/open'||req.url==='/auto'){
+       const selected=req.url==='/auto'?autoEditor():createEditor(data.proxy,data.prop),id=randomUUID()
+       if(sessions.size>=64)sessions.delete(sessions.keys().next().value)
+       sessions.set(id,selected)
+       return res.end(JSON.stringify({id,...selected.paths}))
+     }
+     check(editor,'请重新选择商城文件')
+     if(req.url==='/edit')return res.end(editor.edit(data))
+     return res.end(req.url==='/publish'?editor.publish(data):editor.change(data.ids,data.off,false,data.mode))
+   }
+   res.writeHead(404).end()
+  }catch(e){res.writeHead(400,{'Content-Type':'text/plain;charset=utf-8'});res.end(e.message.slice(0,600))}
+ }).listen(port,'127.0.0.1',()=>{
+   const url='http://'+host+'/'
+   console.log(url)
+   if(process.argv.includes('--open'))execFile('explorer.exe',[url])
+ })
+}
+
